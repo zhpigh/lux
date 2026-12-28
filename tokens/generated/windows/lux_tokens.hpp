@@ -31,6 +31,9 @@ struct SpringSpec { float stiffness; float damping; float mass; float apple_resp
 struct SpiritMotion { int duration_ms; CubicBezier curve; int fps; float pivot_primary_x; float pivot_primary_y; float pivot_secondary_x; float pivot_secondary_y; float primary_peak_deg; int secondary_delay_ms; };
 struct VectorPath { std::string_view d; bool is_fill; float opacity; float stroke_width; };
 struct VectorIcon { std::string_view view_box; float default_size; const VectorPath* paths; std::size_t path_count; };
+enum class FormFactor : std::uint8_t { Watch, Phone, Tablet, Desktop, Tv, ExtensionMenubar };
+enum class InputMode : std::uint8_t { Crown = 0, Touch = 1, SplitTouch = 2, Pointer = 3, RemoteFocus = 4, CompactPointer = 5 };
+struct FormFactorSpec { InputMode input_mode; float font_scale; float min_target_px; float spacing_scale; float radius_scale; float focus_ring_width_px; float motion_duration_scale; int motion_max_ms; bool prefer_oled_canvas; };
 
 struct Palette {
     Rgba transparent; Rgba bg_canvas; Rgba bg_canvas_mobile_group;
@@ -274,6 +277,16 @@ inline constexpr SpiritMotion kSpiritMgoMirror{380, kMirrorEase, 30, 256.0f, 256
 inline constexpr SpiritMotion kSpiritSen{360, kEaseInOut, 30, 212.0f, 186.0f, 300.0f, 186.0f, 0.0f, 0};
 inline constexpr SpiritMotion kSpiritJvs{380, kSpiritEase, 30, 242.0f, 278.0f, 204.0f, 262.0f, -4.0f, 30};
 inline constexpr SpiritMotion kSpiritNeo{380, kSpiritEase, 30, 214.0f, 174.0f, 256.0f, 282.0f, 5.5f, 25};
+}
+
+namespace form_factors {
+inline constexpr FormFactorSpec kWatch{InputMode::Crown, 0.9f, 44.0f, 0.75f, 1.25f, 2.0f, 0.7f, 160, true};
+inline constexpr FormFactorSpec kPhone{InputMode::Touch, 1.05f, 44.0f, 1.0f, 1.15f, 2.0f, 1.0f, 320, false};
+inline constexpr FormFactorSpec kTablet{InputMode::SplitTouch, 1.0f, 40.0f, 1.05f, 1.05f, 2.0f, 1.0f, 320, false};
+inline constexpr FormFactorSpec kDesktop{InputMode::Pointer, 1.0f, 28.0f, 1.0f, 1.0f, 2.0f, 1.0f, 320, false};
+inline constexpr FormFactorSpec kTv{InputMode::RemoteFocus, 1.5f, 64.0f, 1.5f, 1.35f, 3.0f, 1.15f, 350, false};
+inline constexpr FormFactorSpec kExtensionMenubar{InputMode::CompactPointer, 0.92f, 24.0f, 0.85f, 0.9f, 1.5f, 0.85f, 220, false};
+constexpr const FormFactorSpec& spec(FormFactor f) noexcept { switch (f) { case FormFactor::Watch: return kWatch; case FormFactor::Phone: return kPhone; case FormFactor::Tablet: return kTablet; case FormFactor::Desktop: return kDesktop; case FormFactor::Tv: return kTv; case FormFactor::ExtensionMenubar: return kExtensionMenubar; } return kDesktop; }
 }
 
 namespace icons {

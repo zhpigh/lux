@@ -14,6 +14,9 @@ export interface LuxSpringSpec { readonly stiffness: number; readonly damping: n
 export interface LuxSpiritMotion { readonly durationMs: number; readonly curve: LuxCubicBezier; readonly fps: number; readonly pivotPrimaryX: number; readonly pivotPrimaryY: number; readonly pivotSecondaryX: number; readonly pivotSecondaryY: number; readonly primaryPeakDeg: number; readonly secondaryDelayMs: number; }
 export interface LuxVectorPath { readonly d: string; readonly isFill: boolean; readonly opacity: number; readonly strokeWidth: number; }
 export interface LuxVectorIcon { readonly viewBox: string; readonly defaultSize: number; readonly paths: readonly LuxVectorPath[]; }
+export enum LuxFormFactor { Watch = 'watch', Phone = 'phone', Tablet = 'tablet', Desktop = 'desktop', Tv = 'tv', ExtensionMenubar = 'extensionMenubar' }
+export enum LuxInputMode { Crown = 'crown', Touch = 'touch', SplitTouch = 'splitTouch', Pointer = 'pointer', RemoteFocus = 'remoteFocus', CompactPointer = 'compactPointer' }
+export interface LuxFormFactorSpec { readonly inputMode: LuxInputMode; readonly fontScale: number; readonly minTargetPx: number; readonly spacingScale: number; readonly radiusScale: number; readonly focusRingWidthPx: number; readonly motionDurationScale: number; readonly motionMaxMs: number; readonly preferOledCanvas: boolean; }
 
 export interface LuxPalette {
   readonly transparent: LuxRgba; readonly bgCanvas: LuxRgba; readonly bgCanvasMobileGroup: LuxRgba;
@@ -252,6 +255,16 @@ export class LuxMotion {
   static readonly spiritSen: LuxSpiritMotion = { durationMs: 360, curve: LuxMotion.easeInOut, fps: 30, pivotPrimaryX: 212.0, pivotPrimaryY: 186.0, pivotSecondaryX: 300.0, pivotSecondaryY: 186.0, primaryPeakDeg: 0.0, secondaryDelayMs: 0 };
   static readonly spiritJvs: LuxSpiritMotion = { durationMs: 380, curve: LuxMotion.spiritEase, fps: 30, pivotPrimaryX: 242.0, pivotPrimaryY: 278.0, pivotSecondaryX: 204.0, pivotSecondaryY: 262.0, primaryPeakDeg: -4.0, secondaryDelayMs: 30 };
   static readonly spiritNeo: LuxSpiritMotion = { durationMs: 380, curve: LuxMotion.spiritEase, fps: 30, pivotPrimaryX: 214.0, pivotPrimaryY: 174.0, pivotSecondaryX: 256.0, pivotSecondaryY: 282.0, primaryPeakDeg: 5.5, secondaryDelayMs: 25 };
+}
+
+export class LuxFormFactors {
+  static readonly watch: LuxFormFactorSpec = { inputMode: LuxInputMode.Crown, fontScale: 0.9, minTargetPx: 44.0, spacingScale: 0.75, radiusScale: 1.25, focusRingWidthPx: 2.0, motionDurationScale: 0.7, motionMaxMs: 160, preferOledCanvas: true };
+  static readonly phone: LuxFormFactorSpec = { inputMode: LuxInputMode.Touch, fontScale: 1.05, minTargetPx: 44.0, spacingScale: 1.0, radiusScale: 1.15, focusRingWidthPx: 2.0, motionDurationScale: 1.0, motionMaxMs: 320, preferOledCanvas: false };
+  static readonly tablet: LuxFormFactorSpec = { inputMode: LuxInputMode.SplitTouch, fontScale: 1.0, minTargetPx: 40.0, spacingScale: 1.05, radiusScale: 1.05, focusRingWidthPx: 2.0, motionDurationScale: 1.0, motionMaxMs: 320, preferOledCanvas: false };
+  static readonly desktop: LuxFormFactorSpec = { inputMode: LuxInputMode.Pointer, fontScale: 1.0, minTargetPx: 28.0, spacingScale: 1.0, radiusScale: 1.0, focusRingWidthPx: 2.0, motionDurationScale: 1.0, motionMaxMs: 320, preferOledCanvas: false };
+  static readonly tv: LuxFormFactorSpec = { inputMode: LuxInputMode.RemoteFocus, fontScale: 1.5, minTargetPx: 64.0, spacingScale: 1.5, radiusScale: 1.35, focusRingWidthPx: 3.0, motionDurationScale: 1.15, motionMaxMs: 350, preferOledCanvas: false };
+  static readonly extensionMenubar: LuxFormFactorSpec = { inputMode: LuxInputMode.CompactPointer, fontScale: 0.92, minTargetPx: 24.0, spacingScale: 0.85, radiusScale: 0.9, focusRingWidthPx: 1.5, motionDurationScale: 0.85, motionMaxMs: 220, preferOledCanvas: false };
+  static spec(formFactor: LuxFormFactor): LuxFormFactorSpec { switch (formFactor) { case LuxFormFactor.Watch: return LuxFormFactors.watch; case LuxFormFactor.Phone: return LuxFormFactors.phone; case LuxFormFactor.Tablet: return LuxFormFactors.tablet; case LuxFormFactor.Desktop: return LuxFormFactors.desktop; case LuxFormFactor.Tv: return LuxFormFactors.tv; case LuxFormFactor.ExtensionMenubar: return LuxFormFactors.extensionMenubar; } }
 }
 
 export class LuxIcons {

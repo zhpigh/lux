@@ -70,6 +70,9 @@ def emit_swift(bundle: TokenBundle) -> str:
         "public struct LuxSpiritMotion: Equatable, Sendable { public let durationMs: Int; public let curve: LuxCubicBezier; public let fps: Int; public let pivotPrimaryX: Double; public let pivotPrimaryY: Double; public let pivotSecondaryX: Double; public let pivotSecondaryY: Double; public let primaryPeakDeg: Double; public let secondaryDelayMs: Int }",
         "public struct LuxVectorPath: Equatable, Sendable { public let d: String; public let isFill: Bool; public let opacity: Double; public let strokeWidth: Double }",
         "public struct LuxVectorIcon: Equatable, Sendable { public let viewBox: String; public let defaultSize: Double; public let paths: [LuxVectorPath] }",
+        "public enum LuxFormFactor: String, CaseIterable, Sendable { case " + ", ".join(bundle.form_factors.keys()) + " }",
+        "public enum LuxInputMode: String, CaseIterable, Sendable { case crown, touch, splitTouch, pointer, remoteFocus, compactPointer }",
+        "public struct LuxFormFactorSpec: Equatable, Sendable { public let inputMode: LuxInputMode; public let fontScale: Double; public let minTargetPx: Double; public let spacingScale: Double; public let radiusScale: Double; public let focusRingWidthPx: Double; public let motionDurationScale: Double; public let motionMaxMs: Int; public let preferOledCanvas: Bool }",
         "",
         "public struct LuxPalette: Equatable, Sendable {",
     ]
@@ -171,6 +174,19 @@ def emit_swift(bundle: TokenBundle) -> str:
             f'pivotSecondaryX: {fmt_float(sv["pivotSecondary"][0])}, pivotSecondaryY: {fmt_float(sv["pivotSecondary"][1])}, '
             f'primaryPeakDeg: {fmt_float(sv["primaryPeakDeg"])}, secondaryDelayMs: {sv["secondaryDelayMs"]})'
         )
+    lines.append("}")
+    lines.append("")
+
+    lines.append("public enum LuxFormFactors {")
+    for fk, fv in bundle.form_factors.items():
+        lines.append(
+            f'    public static let {fk} = LuxFormFactorSpec(inputMode: .{fv["inputMode"]}, fontScale: {fmt_float(fv["fontScale"])}, '
+            f'minTargetPx: {fmt_float(fv["minTargetPx"])}, spacingScale: {fmt_float(fv["spacingScale"])}, radiusScale: {fmt_float(fv["radiusScale"])}, '
+            f'focusRingWidthPx: {fmt_float(fv["focusRingWidthPx"])}, motionDurationScale: {fmt_float(fv["motionDurationScale"])}, '
+            f'motionMaxMs: {fv["motionMaxMs"]}, preferOledCanvas: {str(fv["preferOledCanvas"]).lower()})'
+        )
+    ff_cases = "; ".join(f"case .{fk}: return {fk}" for fk in bundle.form_factors.keys())
+    lines.append(f"    public static func spec(for formFactor: LuxFormFactor) -> LuxFormFactorSpec {{ switch formFactor {{ {ff_cases} }} }}")
     lines.append("}")
     lines.append("")
 

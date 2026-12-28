@@ -45,6 +45,9 @@ def emit_kotlin(bundle: TokenBundle) -> str:
         "data class LuxSpiritMotion(val durationMs: Int, val curve: LuxCubicBezier, val fps: Int, val pivotPrimaryX: Float, val pivotPrimaryY: Float, val pivotSecondaryX: Float, val pivotSecondaryY: Float, val primaryPeakDeg: Float, val secondaryDelayMs: Int)",
         "data class LuxVectorPath(val d: String, val isFill: Boolean, val opacity: Float, val strokeWidth: Float)",
         "data class LuxVectorIcon(val viewBox: String, val defaultSize: Float, val paths: List<LuxVectorPath>)",
+        "enum class LuxFormFactor { " + ", ".join(to_snake(k).upper() for k in bundle.form_factors.keys()) + " }",
+        "enum class LuxInputMode { CROWN, TOUCH, SPLIT_TOUCH, POINTER, REMOTE_FOCUS, COMPACT_POINTER }",
+        "data class LuxFormFactorSpec(val inputMode: LuxInputMode, val fontScale: Float, val minTargetPx: Float, val spacingScale: Float, val radiusScale: Float, val focusRingWidthPx: Float, val motionDurationScale: Float, val motionMaxMs: Int, val preferOledCanvas: Boolean)",
         "",
         "data class LuxPalette(",
     ]
@@ -141,6 +144,18 @@ def emit_kotlin(bundle: TokenBundle) -> str:
     lines.append("}")
     lines.append("")
 
+    lines.append("object LuxFormFactors {")
+    for fk, fv in bundle.form_factors.items():
+        lines.append(
+            f'    val {fk} = LuxFormFactorSpec(LuxInputMode.{to_snake(fv["inputMode"]).upper()}, {fmt_float(fv["fontScale"])}f, '
+            f'{fmt_float(fv["minTargetPx"])}f, {fmt_float(fv["spacingScale"])}f, {fmt_float(fv["radiusScale"])}f, '
+            f'{fmt_float(fv["focusRingWidthPx"])}f, {fmt_float(fv["motionDurationScale"])}f, {fv["motionMaxMs"]}, {str(fv["preferOledCanvas"]).lower()})'
+        )
+    ff_cases = "; ".join(f"LuxFormFactor.{to_snake(fk).upper()} -> {fk}" for fk in bundle.form_factors.keys())
+    lines.append(f"    fun spec(formFactor: LuxFormFactor): LuxFormFactorSpec = when (formFactor) {{ {ff_cases} }}")
+    lines.append("}")
+    lines.append("")
+
     lines.append("object LuxIcons {")
     for bk, bv in bundle.raw_icons["brands"].items():
         base = to_camel(bk)
@@ -183,6 +198,9 @@ def emit_arkts(bundle: TokenBundle) -> str:
         "export interface LuxSpiritMotion { readonly durationMs: number; readonly curve: LuxCubicBezier; readonly fps: number; readonly pivotPrimaryX: number; readonly pivotPrimaryY: number; readonly pivotSecondaryX: number; readonly pivotSecondaryY: number; readonly primaryPeakDeg: number; readonly secondaryDelayMs: number; }",
         "export interface LuxVectorPath { readonly d: string; readonly isFill: boolean; readonly opacity: number; readonly strokeWidth: number; }",
         "export interface LuxVectorIcon { readonly viewBox: string; readonly defaultSize: number; readonly paths: readonly LuxVectorPath[]; }",
+        "export enum LuxFormFactor { " + ", ".join(f"{to_pascal(k)} = '{k}'" for k in bundle.form_factors.keys()) + " }",
+        "export enum LuxInputMode { Crown = 'crown', Touch = 'touch', SplitTouch = 'splitTouch', Pointer = 'pointer', RemoteFocus = 'remoteFocus', CompactPointer = 'compactPointer' }",
+        "export interface LuxFormFactorSpec { readonly inputMode: LuxInputMode; readonly fontScale: number; readonly minTargetPx: number; readonly spacingScale: number; readonly radiusScale: number; readonly focusRingWidthPx: number; readonly motionDurationScale: number; readonly motionMaxMs: number; readonly preferOledCanvas: boolean; }",
         "",
         "export interface LuxPalette {",
     ]
@@ -269,6 +287,19 @@ def emit_arkts(bundle: TokenBundle) -> str:
             f"pivotSecondaryX: {fmt_float(sv['pivotSecondary'][0])}, pivotSecondaryY: {fmt_float(sv['pivotSecondary'][1])}, "
             f"primaryPeakDeg: {fmt_float(sv['primaryPeakDeg'])}, secondaryDelayMs: {sv['secondaryDelayMs']} }};"
         )
+    lines.append("}")
+    lines.append("")
+
+    lines.append("export class LuxFormFactors {")
+    for fk, fv in bundle.form_factors.items():
+        lines.append(
+            f"  static readonly {fk}: LuxFormFactorSpec = {{ inputMode: LuxInputMode.{to_pascal(fv['inputMode'])}, fontScale: {fmt_float(fv['fontScale'])}, "
+            f"minTargetPx: {fmt_float(fv['minTargetPx'])}, spacingScale: {fmt_float(fv['spacingScale'])}, radiusScale: {fmt_float(fv['radiusScale'])}, "
+            f"focusRingWidthPx: {fmt_float(fv['focusRingWidthPx'])}, motionDurationScale: {fmt_float(fv['motionDurationScale'])}, "
+            f"motionMaxMs: {fv['motionMaxMs']}, preferOledCanvas: {str(fv['preferOledCanvas']).lower()} }};"
+        )
+    ff_cases = " ".join(f"case LuxFormFactor.{to_pascal(fk)}: return LuxFormFactors.{fk};" for fk in bundle.form_factors.keys())
+    lines.append(f"  static spec(formFactor: LuxFormFactor): LuxFormFactorSpec {{ switch (formFactor) {{ {ff_cases} }} }}")
     lines.append("}")
     lines.append("")
 

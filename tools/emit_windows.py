@@ -53,6 +53,9 @@ def emit_cpp20(bundle: TokenBundle) -> str:
         "struct SpiritMotion { int duration_ms; CubicBezier curve; int fps; float pivot_primary_x; float pivot_primary_y; float pivot_secondary_x; float pivot_secondary_y; float primary_peak_deg; int secondary_delay_ms; };",
         "struct VectorPath { std::string_view d; bool is_fill; float opacity; float stroke_width; };",
         "struct VectorIcon { std::string_view view_box; float default_size; const VectorPath* paths; std::size_t path_count; };",
+        "enum class FormFactor : std::uint8_t { " + ", ".join(to_pascal(k) for k in bundle.form_factors.keys()) + " };",
+        "enum class InputMode : std::uint8_t { Crown = 0, Touch = 1, SplitTouch = 2, Pointer = 3, RemoteFocus = 4, CompactPointer = 5 };",
+        "struct FormFactorSpec { InputMode input_mode; float font_scale; float min_target_px; float spacing_scale; float radius_scale; float focus_ring_width_px; float motion_duration_scale; int motion_max_ms; bool prefer_oled_canvas; };",
         "",
         "struct Palette {",
     ]
@@ -147,6 +150,18 @@ def emit_cpp20(bundle: TokenBundle) -> str:
             f'{fmt_float(sv["pivotPrimary"][0])}f, {fmt_float(sv["pivotPrimary"][1])}f, {fmt_float(sv["pivotSecondary"][0])}f, {fmt_float(sv["pivotSecondary"][1])}f, '
             f'{fmt_float(sv["primaryPeakDeg"])}f, {sv["secondaryDelayMs"]}}};'
         )
+    lines.append("}")
+    lines.append("")
+
+    lines.append("namespace form_factors {")
+    for fk, fv in bundle.form_factors.items():
+        lines.append(
+            f'inline constexpr FormFactorSpec k{to_pascal(fk)}{{InputMode::{to_pascal(fv["inputMode"])}, {fmt_float(fv["fontScale"])}f, '
+            f'{fmt_float(fv["minTargetPx"])}f, {fmt_float(fv["spacingScale"])}f, {fmt_float(fv["radiusScale"])}f, '
+            f'{fmt_float(fv["focusRingWidthPx"])}f, {fmt_float(fv["motionDurationScale"])}f, {fv["motionMaxMs"]}, {str(fv["preferOledCanvas"]).lower()}}};'
+        )
+    ff_cases = " ".join(f"case FormFactor::{to_pascal(fk)}: return k{to_pascal(fk)};" for fk in bundle.form_factors.keys())
+    lines.append(f"constexpr const FormFactorSpec& spec(FormFactor f) noexcept {{ switch (f) {{ {ff_cases} }} return kDesktop; }}")
     lines.append("}")
     lines.append("")
 

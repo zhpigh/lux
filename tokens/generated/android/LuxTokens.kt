@@ -14,6 +14,9 @@ data class LuxSpringSpec(val stiffness: Float, val damping: Float, val mass: Flo
 data class LuxSpiritMotion(val durationMs: Int, val curve: LuxCubicBezier, val fps: Int, val pivotPrimaryX: Float, val pivotPrimaryY: Float, val pivotSecondaryX: Float, val pivotSecondaryY: Float, val primaryPeakDeg: Float, val secondaryDelayMs: Int)
 data class LuxVectorPath(val d: String, val isFill: Boolean, val opacity: Float, val strokeWidth: Float)
 data class LuxVectorIcon(val viewBox: String, val defaultSize: Float, val paths: List<LuxVectorPath>)
+enum class LuxFormFactor { WATCH, PHONE, TABLET, DESKTOP, TV, EXTENSION_MENUBAR }
+enum class LuxInputMode { CROWN, TOUCH, SPLIT_TOUCH, POINTER, REMOTE_FOCUS, COMPACT_POINTER }
+data class LuxFormFactorSpec(val inputMode: LuxInputMode, val fontScale: Float, val minTargetPx: Float, val spacingScale: Float, val radiusScale: Float, val focusRingWidthPx: Float, val motionDurationScale: Float, val motionMaxMs: Int, val preferOledCanvas: Boolean)
 
 data class LuxPalette(
     val transparent: LuxRgba, val bgCanvas: LuxRgba, val bgCanvasMobileGroup: LuxRgba,
@@ -253,6 +256,16 @@ object LuxMotion {
     val spiritSen = LuxSpiritMotion(360, easeInOut, 30, 212.0f, 186.0f, 300.0f, 186.0f, 0.0f, 0)
     val spiritJvs = LuxSpiritMotion(380, spiritEase, 30, 242.0f, 278.0f, 204.0f, 262.0f, -4.0f, 30)
     val spiritNeo = LuxSpiritMotion(380, spiritEase, 30, 214.0f, 174.0f, 256.0f, 282.0f, 5.5f, 25)
+}
+
+object LuxFormFactors {
+    val watch = LuxFormFactorSpec(LuxInputMode.CROWN, 0.9f, 44.0f, 0.75f, 1.25f, 2.0f, 0.7f, 160, true)
+    val phone = LuxFormFactorSpec(LuxInputMode.TOUCH, 1.05f, 44.0f, 1.0f, 1.15f, 2.0f, 1.0f, 320, false)
+    val tablet = LuxFormFactorSpec(LuxInputMode.SPLIT_TOUCH, 1.0f, 40.0f, 1.05f, 1.05f, 2.0f, 1.0f, 320, false)
+    val desktop = LuxFormFactorSpec(LuxInputMode.POINTER, 1.0f, 28.0f, 1.0f, 1.0f, 2.0f, 1.0f, 320, false)
+    val tv = LuxFormFactorSpec(LuxInputMode.REMOTE_FOCUS, 1.5f, 64.0f, 1.5f, 1.35f, 3.0f, 1.15f, 350, false)
+    val extensionMenubar = LuxFormFactorSpec(LuxInputMode.COMPACT_POINTER, 0.92f, 24.0f, 0.85f, 0.9f, 1.5f, 0.85f, 220, false)
+    fun spec(formFactor: LuxFormFactor): LuxFormFactorSpec = when (formFactor) { LuxFormFactor.WATCH -> watch; LuxFormFactor.PHONE -> phone; LuxFormFactor.TABLET -> tablet; LuxFormFactor.DESKTOP -> desktop; LuxFormFactor.TV -> tv; LuxFormFactor.EXTENSION_MENUBAR -> extensionMenubar }
 }
 
 object LuxIcons {

@@ -253,3 +253,11 @@
 .lux-switch.compact { min-width: 28.0px; min-height: 16.0px; }
 .lux-pop-menu, .lux-modal, .lux-sheet, .lux-toast { background-color: @lux-bg-elevated; border: 0.5px solid @lux-border-strong; opacity: 1.0; }
 .lux-status-dot { min-width: 6.0px; min-height: 6.0px; border-radius: 9999.0px; }
+
+/* Form-Factor Density & Focus-Ring Tiers */
+.lux-ff-watch { font-size: 12.6px; min-height: 44.0px; outline-width: 2.0px; }
+.lux-ff-phone { font-size: 14.7px; min-height: 44.0px; outline-width: 2.0px; }
+.lux-ff-tablet { font-size: 14.0px; min-height: 40.0px; outline-width: 2.0px; }
+.lux-ff-desktop { font-size: 14.0px; min-height: 28.0px; outline-width: 2.0px; }
+.lux-ff-tv { font-size: 21.0px; min-height: 64.0px; outline-width: 3.0px; }
+.lux-ff-extension-menubar { font-size: 12.88px; min-height: 24.0px; outline-width: 1.5px; }
