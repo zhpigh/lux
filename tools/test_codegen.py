@@ -12,6 +12,7 @@ Verifies:
 
 from __future__ import annotations
 
+import os
 import pathlib
 import re
 import shutil
@@ -129,7 +130,8 @@ class TestLuxTokensAndCodegen(unittest.TestCase):
             self.assertIn(c, opaque["enforcedComponents"])
 
     def test_official_svg_manifest_fidelity(self) -> None:
-        logos_root = pathlib.Path("/Users/zhanping/.orca/bots/lux/skills/lux-ui-design/assets/logos")
+        env_logos = os.environ.get("LUX_LOGOS_DIR")
+        logos_root = pathlib.Path(env_logos) if env_logos else (REPO_ROOT / "assets" / "logos")
         for brand in REQUIRED_BRANDS:
             b = self.bundle.raw_icons["brands"][brand]
             for variant, fname in (("markMono", "mark-mono.svg"), ("trayMono", "tray-mono.svg")):

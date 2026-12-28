@@ -1,7 +1,7 @@
 # LuxUI 主壳与 14 大核心基础组件跨端契约（`lux.contracts.shell-components.v1`）
 
 > **权威真相源**：色彩与光学基准遵循 `jvs-global-visual-standard.md`，几何尺寸与发丝线基准遵循 `unified-component-metrics-ssot.md`，动效与悬浮球/灵动岛遵循 `jvs-motion-orb-dynamic-island.md`。  
-> **机读契约**：[component-api.json](file:///Users/zhanping/orca/workspaces/lux-ui/w2-contracts-slots/contracts/schema/component-api.json)  
+> **机读契约**：[component-api.json](schema/component-api.json)  
 > **覆盖 5 端官方原生 UI 语言（硬锁定）**：macOS/iOS/iPadOS **Swift**（AppKit+SwiftUI / UIKit+SwiftUI）、Windows **C++20**（官方 Win32 + Direct2D WARP + DirectWrite + `Windows.UI.Composition`，暴露稳定 C ABI 给纯 Rust 业务核）、Android **Kotlin + Jetpack Compose**（去 Material 化）、HarmonyOS **ArkTS + ArkUI**、Linux **GTK4**。  
 > **零魔法数字与零 GPL 红线**：全系洁净室 MIT / Apache-2.0 自研，零 WebView，单端体积 `< 10 MB`，待机 `0%` CPU/GPU；**所有组件 100% 读取 `lux-tokens.json` 生成常量，严禁组件内硬编码魔法数字或私写色值**。
 
