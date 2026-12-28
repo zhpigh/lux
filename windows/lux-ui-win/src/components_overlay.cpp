@@ -95,7 +95,7 @@ void LuxPopMenu::emit(RenderList& out, const Palette& pal, float dpi_scale) cons
     panel.radius = tokens::metrics::kPopMenuRadius;
     panel.fill = pal.bg_elevated;
     panel.border = {bw, pal.border_strong};
-    panel.shadow = {0.0f, 8.0f, 24.0f, ColorRgba::rgba(0, 0, 0, 96), false};
+    panel.shadow = {0.0f, 8.0f, 24.0f, tokens::kOverlayShadowMd, false};
     if (pal.theme == ResolvedTheme::Dark) {
         panel.inset_highlight = {0.0f, 0.5f, 0.0f, pal.card_top_highlight, true};
     }
@@ -213,7 +213,7 @@ void LuxModal::emit(RenderList& out, const Palette& pal, const Rect& viewport, f
     card.radius = tokens::metrics::kModalRadius;
     card.fill = pal.bg_elevated;
     card.border = {bw, pal.border};
-    card.shadow = {0.0f, 16.0f, 40.0f, ColorRgba::rgba(0, 0, 0, 110), false};
+    card.shadow = {0.0f, 16.0f, 40.0f, tokens::kOverlayShadowLg, false};
     card.backdrop_blur = false;
     card.opacity = 1.0f;
     out.push_cmd(std::move(card));
@@ -309,7 +309,7 @@ void LuxToastStack::emit(RenderList& out, const Palette& pal, const Rect& viewpo
         box.radius = tokens::metrics::kCardRadius;
         box.fill = pal.bg_elevated;
         box.border = {bw, pal.border_strong};
-        box.shadow = {0.0f, 6.0f, 18.0f, ColorRgba::rgba(0, 0, 0, 80), false};
+        box.shadow = {0.0f, 6.0f, 18.0f, tokens::kOverlayShadowSoft, false};
         box.backdrop_blur = false;
         box.opacity = 1.0f;
         out.push_cmd(std::move(box));
