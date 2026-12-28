@@ -30,6 +30,7 @@ import codegen
 from token_model import (
     REQUIRED_BRANDS,
     REQUIRED_COMPONENTS,
+    REQUIRED_FORM_FACTORS,
     THEMES,
     Rgba,
     fmt_float,
@@ -198,6 +199,44 @@ class TestLuxTokensAndCodegen(unittest.TestCase):
                 for label, txt in (("Swift", swift_txt), ("C++20", cpp_txt), ("Kotlin", kt_txt), ("ArkTS", ets_txt), ("C", c_txt)):
                     self.assertIn(d, txt, f"Missing UI icon path {uk} in {label}")
 
+    def test_form_factors_matrix_and_parity(self) -> None:
+        ffs = self.bundle.form_factors
+        self.assertEqual(set(ffs.keys()), set(REQUIRED_FORM_FACTORS))
+        self.assertTrue(ffs["watch"]["preferOledCanvas"])
+        self.assertLessEqual(ffs["watch"]["motionMaxMs"], 160)
+        self.assertGreaterEqual(ffs["phone"]["minTargetPx"], 44.0)
+        self.assertEqual(ffs["desktop"]["fontScale"], 1.0)
+        self.assertEqual(ffs["desktop"]["minTargetPx"], 28.0)
+        self.assertGreaterEqual(ffs["tv"]["fontScale"], 1.5)
+        self.assertGreaterEqual(ffs["tv"]["minTargetPx"], 64.0)
+        self.assertGreaterEqual(ffs["tv"]["focusRingWidthPx"], 3.0)
+        self.assertEqual(ffs["extensionMenubar"]["minTargetPx"], 24.0)
+
+        gen = REPO_ROOT / "tokens" / "generated"
+        swift_txt = (gen / "apple" / "LuxTokens.swift").read_text(encoding="utf-8")
+        cpp_txt = (gen / "windows" / "lux_tokens.hpp").read_text(encoding="utf-8")
+        kt_txt = (gen / "android" / "LuxTokens.kt").read_text(encoding="utf-8")
+        ets_txt = (gen / "harmony" / "LuxTokens.ets").read_text(encoding="utf-8")
+        c_txt = (gen / "linux" / "lux_tokens.h").read_text(encoding="utf-8")
+        css_txt = (gen / "linux" / "lux_tokens.css").read_text(encoding="utf-8")
+
+        for fk, fv in ffs.items():
+            fs, mt, ss, rs, fw, ms = (
+                fmt_float(fv["fontScale"]),
+                fmt_float(fv["minTargetPx"]),
+                fmt_float(fv["spacingScale"]),
+                fmt_float(fv["radiusScale"]),
+                fmt_float(fv["focusRingWidthPx"]),
+                fmt_float(fv["motionDurationScale"]),
+            )
+            mm, oled = fv["motionMaxMs"], str(fv["preferOledCanvas"]).lower()
+            self.assertIn(f"public static let {fk} = LuxFormFactorSpec(inputMode: .{fv['inputMode']}, fontScale: {fs}, minTargetPx: {mt}, spacingScale: {ss}, radiusScale: {rs}, focusRingWidthPx: {fw}, motionDurationScale: {ms}, motionMaxMs: {mm}, preferOledCanvas: {oled})", swift_txt)
+            self.assertIn(f"k{to_pascal(fk)}{{InputMode::{to_pascal(fv['inputMode'])}, {fs}f, {mt}f, {ss}f, {rs}f, {fw}f, {ms}f, {mm}, {oled}}};", cpp_txt)
+            self.assertIn(f"val {fk} = LuxFormFactorSpec(LuxInputMode.{to_snake(fv['inputMode']).upper()}, {fs}f, {mt}f, {ss}f, {rs}f, {fw}f, {ms}f, {mm}, {oled})", kt_txt)
+            self.assertIn(f"static readonly {fk}: LuxFormFactorSpec = {{ inputMode: LuxInputMode.{to_pascal(fv['inputMode'])}, fontScale: {fs}, minTargetPx: {mt}, spacingScale: {ss}, radiusScale: {rs}, focusRingWidthPx: {fw}, motionDurationScale: {ms}, motionMaxMs: {mm}, preferOledCanvas: {oled} }};", ets_txt)
+            self.assertIn(f"LUX_FF_SPEC_{to_snake(fk).upper()} = {{LUX_INPUT_{to_snake(fv['inputMode']).upper()}, {fs}f, {mt}f, {ss}f, {rs}f, {fw}f, {ms}f, {mm}, {oled}}};", c_txt)
+            self.assertIn(f".lux-ff-{to_snake(fk).replace('_', '-')} {{", css_txt)
+
     def test_deterministic_idempotency_and_line_limits(self) -> None:
         run1 = codegen.generate_all(REPO_ROOT)
         run2 = codegen.generate_all(REPO_ROOT)
@@ -231,6 +270,9 @@ class TestLuxTokensAndCodegen(unittest.TestCase):
                 "static_assert(lux::tokens::component_style(lux::tokens::Component::PopMenu, lux::tokens::Theme::Dark).bg.argb == 0xFF222224u);\n"
                 "static_assert(lux::tokens::motion::kSpiritJvs.duration_ms == 380);\n"
                 "static_assert(lux::tokens::icons::kJvsMarkMono.path_count == 2);\n"
+                "static_assert(lux::tokens::form_factors::spec(lux::tokens::FormFactor::Tv).min_target_px == 64.0f);\n"
+                "static_assert(lux::tokens::form_factors::spec(lux::tokens::FormFactor::Watch).prefer_oled_canvas);\n"
+                "static_assert(lux::tokens::form_factors::spec(lux::tokens::FormFactor::ExtensionMenubar).min_target_px == 24.0f);\n"
             )
             res = subprocess.run(["clang++", "-std=c++20", "-Wall", "-Wextra", "-Werror", "-x", "c++", "-fsyntax-only", "-"], input=probe_cpp, capture_output=True, text=True)
             self.assertEqual(res.returncode, 0, res.stderr)
@@ -238,7 +280,7 @@ class TestLuxTokensAndCodegen(unittest.TestCase):
         if shutil.which("cc"):
             probe_c = (
                 f'#include "{gen / "linux" / "lux_tokens.h"}"\n'
-                "int main(void) { LuxComponentStyle s = lux_component_style(LUX_COMP_POP_MENU, LUX_THEME_DARK); return (int)(s.bg.r + LUX_ICON_JVS_MARK_MONO.path_count); }\n"
+                "int main(void) { LuxComponentStyle s = lux_component_style(LUX_COMP_POP_MENU, LUX_THEME_DARK); const LuxFormFactorSpec* f = lux_form_factor_spec(LUX_FF_TV); return (int)(s.bg.r + f->min_target_px + LUX_ICON_JVS_MARK_MONO.path_count); }\n"
             )
             res = subprocess.run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-x", "c", "-fsyntax-only", "-"], input=probe_c, capture_output=True, text=True)
             self.assertEqual(res.returncode, 0, res.stderr)

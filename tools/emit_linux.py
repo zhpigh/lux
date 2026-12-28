@@ -44,6 +44,9 @@ def emit_linux_h(bundle: TokenBundle) -> str:
         "typedef struct LuxSpiritMotion { int duration_ms; LuxCubicBezier curve; int fps; float pivot_primary_x, pivot_primary_y, pivot_secondary_x, pivot_secondary_y, primary_peak_deg; int secondary_delay_ms; } LuxSpiritMotion;",
         "typedef struct LuxVectorPath { const char* d; bool is_fill; float opacity; float stroke_width; } LuxVectorPath;",
         "typedef struct LuxVectorIcon { const char* view_box; float default_size; const LuxVectorPath* paths; size_t path_count; } LuxVectorIcon;",
+        "typedef enum LuxFormFactor { " + ", ".join(f"LUX_FF_{to_snake(k).upper()}" for k in bundle.form_factors.keys()) + " } LuxFormFactor;",
+        "typedef enum LuxInputMode { LUX_INPUT_CROWN = 0, LUX_INPUT_TOUCH = 1, LUX_INPUT_SPLIT_TOUCH = 2, LUX_INPUT_POINTER = 3, LUX_INPUT_REMOTE_FOCUS = 4, LUX_INPUT_COMPACT_POINTER = 5 } LuxInputMode;",
+        "typedef struct LuxFormFactorSpec { LuxInputMode input_mode; float font_scale, min_target_px, spacing_scale, radius_scale, focus_ring_width_px, motion_duration_scale; int motion_max_ms; bool prefer_oled_canvas; } LuxFormFactorSpec;",
         "",
         "typedef struct LuxPalette {",
     ]
@@ -125,6 +128,15 @@ def emit_linux_h(bundle: TokenBundle) -> str:
             f'{fmt_float(sv["pivotPrimary"][0])}f, {fmt_float(sv["pivotPrimary"][1])}f, {fmt_float(sv["pivotSecondary"][0])}f, {fmt_float(sv["pivotSecondary"][1])}f, {fmt_float(sv["primaryPeakDeg"])}f, {sv["secondaryDelayMs"]}}};'
         )
     _ = c_curve
+
+    for fk, fv in bundle.form_factors.items():
+        lines.append(
+            f'static const LuxFormFactorSpec LUX_FF_SPEC_{to_snake(fk).upper()} = {{LUX_INPUT_{to_snake(fv["inputMode"]).upper()}, '
+            f'{fmt_float(fv["fontScale"])}f, {fmt_float(fv["minTargetPx"])}f, {fmt_float(fv["spacingScale"])}f, {fmt_float(fv["radiusScale"])}f, '
+            f'{fmt_float(fv["focusRingWidthPx"])}f, {fmt_float(fv["motionDurationScale"])}f, {fv["motionMaxMs"]}, {str(fv["preferOledCanvas"]).lower()}}};'
+        )
+    ff_cases = " ".join(f"case LUX_FF_{to_snake(fk).upper()}: return &LUX_FF_SPEC_{to_snake(fk).upper()};" for fk in bundle.form_factors.keys())
+    lines.append(f"static inline const LuxFormFactorSpec* lux_form_factor_spec(LuxFormFactor f) {{ switch (f) {{ {ff_cases} default: return &LUX_FF_SPEC_DESKTOP; }} }}")
 
     icon_entries: list[tuple[str, str, float, list[dict]]] = []
     for bk, bv in bundle.raw_icons["brands"].items():
@@ -218,5 +230,12 @@ def emit_linux_css(bundle: TokenBundle) -> str:
         f".lux-switch.compact {{ min-width: {fmt_float(m['switchCompactWidth'])}px; min-height: {fmt_float(m['switchCompactHeight'])}px; }}",
         f".lux-pop-menu, .lux-modal, .lux-sheet, .lux-toast {{ background-color: @lux-bg-elevated; border: {fmt_float(m['hairline2x'])}px solid @lux-border-strong; opacity: 1.0; }}",
         f".lux-status-dot {{ min-width: {fmt_float(m['statusDotSize'])}px; min-height: {fmt_float(m['statusDotSize'])}px; border-radius: {fmt_float(m['radiusPill'])}px; }}",
+        "",
+        "/* Form-Factor Density & Focus-Ring Tiers */",
     ])
+    for fk, fv in bundle.form_factors.items():
+        cls = to_snake(fk).replace("_", "-")
+        lines.append(
+            f".lux-ff-{cls} {{ font-size: {fmt_float(fv['fontScale'] * 14.0)}px; min-height: {fmt_float(fv['minTargetPx'])}px; outline-width: {fmt_float(fv['focusRingWidthPx'])}px; }}"
+        )
     return "\n".join(lines) + "\n"

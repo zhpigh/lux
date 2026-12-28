@@ -39,6 +39,9 @@ public struct LuxSpringSpec: Equatable, Sendable { public let stiffness: Double;
 public struct LuxSpiritMotion: Equatable, Sendable { public let durationMs: Int; public let curve: LuxCubicBezier; public let fps: Int; public let pivotPrimaryX: Double; public let pivotPrimaryY: Double; public let pivotSecondaryX: Double; public let pivotSecondaryY: Double; public let primaryPeakDeg: Double; public let secondaryDelayMs: Int }
 public struct LuxVectorPath: Equatable, Sendable { public let d: String; public let isFill: Bool; public let opacity: Double; public let strokeWidth: Double }
 public struct LuxVectorIcon: Equatable, Sendable { public let viewBox: String; public let defaultSize: Double; public let paths: [LuxVectorPath] }
+public enum LuxFormFactor: String, CaseIterable, Sendable { case watch, phone, tablet, desktop, tv, extensionMenubar }
+public enum LuxInputMode: String, CaseIterable, Sendable { case crown, touch, splitTouch, pointer, remoteFocus, compactPointer }
+public struct LuxFormFactorSpec: Equatable, Sendable { public let inputMode: LuxInputMode; public let fontScale: Double; public let minTargetPx: Double; public let spacingScale: Double; public let radiusScale: Double; public let focusRingWidthPx: Double; public let motionDurationScale: Double; public let motionMaxMs: Int; public let preferOledCanvas: Bool }
 
 public struct LuxPalette: Equatable, Sendable {
     public let transparent: LuxRgba; public let bgCanvas: LuxRgba
@@ -291,6 +294,16 @@ public enum LuxMotion {
     public static let spiritSen = LuxSpiritMotion(durationMs: 360, curve: easeInOut, fps: 30, pivotPrimaryX: 212.0, pivotPrimaryY: 186.0, pivotSecondaryX: 300.0, pivotSecondaryY: 186.0, primaryPeakDeg: 0.0, secondaryDelayMs: 0)
     public static let spiritJvs = LuxSpiritMotion(durationMs: 380, curve: spiritEase, fps: 30, pivotPrimaryX: 242.0, pivotPrimaryY: 278.0, pivotSecondaryX: 204.0, pivotSecondaryY: 262.0, primaryPeakDeg: -4.0, secondaryDelayMs: 30)
     public static let spiritNeo = LuxSpiritMotion(durationMs: 380, curve: spiritEase, fps: 30, pivotPrimaryX: 214.0, pivotPrimaryY: 174.0, pivotSecondaryX: 256.0, pivotSecondaryY: 282.0, primaryPeakDeg: 5.5, secondaryDelayMs: 25)
+}
+
+public enum LuxFormFactors {
+    public static let watch = LuxFormFactorSpec(inputMode: .crown, fontScale: 0.9, minTargetPx: 44.0, spacingScale: 0.75, radiusScale: 1.25, focusRingWidthPx: 2.0, motionDurationScale: 0.7, motionMaxMs: 160, preferOledCanvas: true)
+    public static let phone = LuxFormFactorSpec(inputMode: .touch, fontScale: 1.05, minTargetPx: 44.0, spacingScale: 1.0, radiusScale: 1.15, focusRingWidthPx: 2.0, motionDurationScale: 1.0, motionMaxMs: 320, preferOledCanvas: false)
+    public static let tablet = LuxFormFactorSpec(inputMode: .splitTouch, fontScale: 1.0, minTargetPx: 40.0, spacingScale: 1.05, radiusScale: 1.05, focusRingWidthPx: 2.0, motionDurationScale: 1.0, motionMaxMs: 320, preferOledCanvas: false)
+    public static let desktop = LuxFormFactorSpec(inputMode: .pointer, fontScale: 1.0, minTargetPx: 28.0, spacingScale: 1.0, radiusScale: 1.0, focusRingWidthPx: 2.0, motionDurationScale: 1.0, motionMaxMs: 320, preferOledCanvas: false)
+    public static let tv = LuxFormFactorSpec(inputMode: .remoteFocus, fontScale: 1.5, minTargetPx: 64.0, spacingScale: 1.5, radiusScale: 1.35, focusRingWidthPx: 3.0, motionDurationScale: 1.15, motionMaxMs: 350, preferOledCanvas: false)
+    public static let extensionMenubar = LuxFormFactorSpec(inputMode: .compactPointer, fontScale: 0.92, minTargetPx: 24.0, spacingScale: 0.85, radiusScale: 0.9, focusRingWidthPx: 1.5, motionDurationScale: 0.85, motionMaxMs: 220, preferOledCanvas: false)
+    public static func spec(for formFactor: LuxFormFactor) -> LuxFormFactorSpec { switch formFactor { case .watch: return watch; case .phone: return phone; case .tablet: return tablet; case .desktop: return desktop; case .tv: return tv; case .extensionMenubar: return extensionMenubar } }
 }
 
 public enum LuxIcons {

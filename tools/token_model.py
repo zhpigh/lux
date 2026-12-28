@@ -27,6 +27,8 @@ REQUIRED_COMPONENTS = (
     "floatingOrb", "dynamicIsland",
 )
 REQUIRED_BRANDS = ("ori", "emo", "flx", "mgo", "mgo-mirror", "sen", "jvs", "neo")
+REQUIRED_FORM_FACTORS = ("watch", "phone", "tablet", "desktop", "tv", "extensionMenubar")
+VALID_INPUT_MODES = ("crown", "touch", "splitTouch", "pointer", "remoteFocus", "compactPointer")
 
 
 @dataclass(frozen=True)
@@ -114,6 +116,7 @@ class TokenBundle:
     z_index: dict[str, int]
     motion: dict[str, Any]
     materials: dict[str, Any]
+    form_factors: dict[str, dict[str, Any]]
 
 
 def load_bundle(root: pathlib.Path) -> TokenBundle:
@@ -153,6 +156,19 @@ def load_bundle(root: pathlib.Path) -> TokenBundle:
             if not raw_icons["brands"][brand][variant]["paths"]:
                 raise ValueError(f"Empty paths for {brand}.{variant}")
 
+    form_factors = raw_tokens["formFactors"]
+    for ff in REQUIRED_FORM_FACTORS:
+        if ff not in form_factors:
+            raise ValueError(f"Missing required formFactor: {ff}")
+        spec = form_factors[ff]
+        if spec["inputMode"] not in VALID_INPUT_MODES:
+            raise ValueError(f"FormFactor '{ff}' has invalid inputMode '{spec['inputMode']}'")
+        for num_field in ("fontScale", "minTargetPx", "spacingScale", "radiusScale", "focusRingWidthPx", "motionDurationScale"):
+            if float(spec[num_field]) <= 0.0:
+                raise ValueError(f"FormFactor '{ff}.{num_field}' must be > 0")
+        if int(spec["motionMaxMs"]) <= 0 or int(spec["motionMaxMs"]) > 350:
+            raise ValueError(f"FormFactor '{ff}.motionMaxMs' must be in (0, 350]")
+
     return TokenBundle(
         raw_tokens=raw_tokens,
         raw_icons=raw_icons,
@@ -165,4 +181,5 @@ def load_bundle(root: pathlib.Path) -> TokenBundle:
         z_index={k: int(v) for k, v in raw_tokens["zIndex"].items()},
         motion=raw_tokens["motion"],
         materials=raw_tokens["materials"],
+        form_factors=form_factors,
     )
