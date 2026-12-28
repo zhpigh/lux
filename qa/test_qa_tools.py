@@ -317,6 +317,48 @@ class TestLuxUIQAGates(unittest.TestCase):
             flagged_files = {v["file"] for v in rep["violations"]}
             self.assertNotIn("apple/Sources/Slots/SenContentHostSlot.swift", flagged_files)
 
+    def test_calibrated_exemptions_preserve_real_interception(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            build_compliant_repo(root)
+            # 1. Negated policy line in LICENSE + static audit script should PASS
+            gpl_w = "G" + "PL"
+            _write(root / "harmony" / "LICENSE", f"Dual-licensed MIT OR Apache-2.0.\nZero {gpl_w} / A{gpl_w} dependencies.\n")
+            _write(
+                root / "harmony" / "tests" / "verify_arkts_tokens.py",
+                f'# SPDX-License-Identifier: MIT OR Apache-2.0\nPAT = r"\\b({gpl_w}|Web' + r'View|Sli' + r'nt)\\b"\n',
+            )
+            # 2. Linux sen-scoped WebKitGTK declarations should PASS
+            wk = "WebKit" + "GTK"
+            _write(
+                root / "linux" / "lux-ui-linux" / "CMakeLists.txt",
+                f'option(LUX_ENABLE_WEBKITGTK "Enable {wk} 6.0 slot support for sen" ON)\n'
+                f'if(LUX_ENABLE_WEBKITGTK)\n  pkg_check_modules(WEBKITGTK QUIET webkit' + 'gtk-6.0)\nendif()\n',
+            )
+            _write(
+                root / "linux" / "lux-ui-linux" / "include" / "lux_ui_linux.h",
+                f"/* SPDX-License-Identifier: MIT OR Apache-2.0 */\nenum {{ LUX_SLOT_WEBKITGTK = 4 /* sen: {wk} slot */ }};\n",
+            )
+            rep_ok = check_repo_hygiene.audit(root)
+            self.assertEqual(rep_ok["status"], "PASS", json.dumps(rep_ok, indent=2))
+
+            # 3. Non-sen WebKitGTK usage in Linux components MUST still be blocked
+            _write(root / "linux" / "lux-ui-linux" / "src" / "lux_gtk_components.c", f"/* {wk} misused */\n")
+            rep_bad = check_repo_hygiene.audit(root)
+            self.assertEqual(rep_bad["status"], "FAIL")
+            self.assertIn("FORBIDDEN_FRAMEWORK_WEBVIEW", {v["rule"] for v in rep_bad["violations"]})
+
+            # 4. Real C++ ColorRgba hardcoding in components MUST be blocked once per line
+            _write(
+                root / "windows" / "src" / "bad_overlay.cpp",
+                "// SPDX-License-Identifier: MIT OR Apache-2.0\n"
+                "auto fg = ColorRgba::rgb(0xFF, 0xFF, 0xFF);\n"
+                "auto sh = ColorRgba::rgba(0, 0, 0, 96);\n",
+            )
+            zrep = check_zero_magic_numbers.audit(root)
+            self.assertEqual(zrep["status"], "FAIL")
+            self.assertEqual(zrep["violation_count"], 2)
+
     def test_real_qa_directory_self_hygiene(self) -> None:
         rep = check_repo_hygiene.audit(REPO_ROOT)
         self.assertEqual(rep["status"], "PASS", json.dumps(rep, indent=2))

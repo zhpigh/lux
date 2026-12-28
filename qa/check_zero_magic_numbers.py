@@ -62,20 +62,36 @@ RE_COLOR_RGB_CONSTRUCTOR = re.compile(
     r"|\b(?:from_rgb|from_rgba|fromRgb|fromRgba)\s*\(\s*(?:0[xX][0-9A-Fa-f]+|\d+)"
 )
 RE_CSS_RGBA = re.compile(
-    r"\brgba?\s*\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}(?:\s*,\s*[0-9.]+)?\s*\)"
+    r"(?<!::)\brgba?\s*\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}(?:\s*,\s*[0-9.]+)?\s*\)"
 )
 RE_COL_RESIZE = re.compile(r"\bcol-resize\b", re.IGNORECASE)
+RE_SHOWCASE_TEXT_CALL = re.compile(r'\bText\s*\(\s*"[^"\n]*#[0-9A-Fa-f]{6}[^"\n]*"\s*\)')
+
+EXEMPT_REGISTRY_FILES = frozenset({
+    "linux/lux-ui-linux/src/lux_gtk_theme.c",
+})
 
 
 def is_exempt_path(rel_path: Path) -> bool:
-    """Return True for tokens/generated/ and *Tokens* abstraction layer files."""
+    """Return True for tokens/generated/, *Tokens* registries, and unit tests."""
+    posix = rel_path.as_posix()
+    if posix in EXEMPT_REGISTRY_FILES:
+        return True
     parts_lower = [p.lower() for p in rel_path.parts]
     joined = "/".join(parts_lower)
     if "tokens/generated/" in joined or "/generated/" in joined:
         return True
+    if any(part in ("tests", "test") for part in parts_lower[:-1]):
+        return True
     if any("token" in part for part in parts_lower):
         return True
     return False
+
+
+RE_C_STR_OR_COMMENT = re.compile(
+    r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|//[^\n]*|/\*.*?\*/',
+    re.DOTALL,
+)
 
 
 def strip_comments_preserve_lines(text: str, ext: str) -> str:
@@ -87,60 +103,14 @@ def strip_comments_preserve_lines(text: str, ext: str) -> str:
             text,
             flags=re.DOTALL,
         )
-    out: list[str] = []
-    i = 0
-    n = len(text)
-    in_str: str | None = None
-    in_line_comment = False
-    in_block_comment = False
-    while i < n:
-        ch = text[i]
-        nxt = text[i + 1] if i + 1 < n else ""
-        if in_line_comment:
-            if ch == "\n":
-                in_line_comment = False
-                out.append("\n")
-            else:
-                out.append(" ")
-            i += 1
-            continue
-        if in_block_comment:
-            if ch == "*" and nxt == "/":
-                in_block_comment = False
-                out.append("  ")
-                i += 2
-            else:
-                out.append("\n" if ch == "\n" else " ")
-                i += 1
-            continue
-        if in_str is not None:
-            out.append(ch)
-            if ch == "\\" and i + 1 < n:
-                out.append(text[i + 1])
-                i += 2
-                continue
-            if ch == in_str:
-                in_str = None
-            i += 1
-            continue
-        if ch in ('"', "'"):
-            in_str = ch
-            out.append(ch)
-            i += 1
-            continue
-        if ch == "/" and nxt == "/":
-            in_line_comment = True
-            out.append("  ")
-            i += 2
-            continue
-        if ch == "/" and nxt == "*":
-            in_block_comment = True
-            out.append("  ")
-            i += 2
-            continue
-        out.append(ch)
-        i += 1
-    return "".join(out)
+
+    def _repl(m: re.Match[str]) -> str:
+        tok = m.group(0)
+        if tok[0] in ('"', "'"):
+            return tok
+        return "\n" * tok.count("\n")
+
+    return RE_C_STR_OR_COMMENT.sub(_repl, text)
 
 
 def _normalize_hex6(hex_digits: str) -> str:
@@ -181,6 +151,10 @@ def scan_file(path: Path, rel_path: str) -> list[dict[str, Any]]:
                     "snippet": snippet,
                 })
 
+        is_showcase_prose = (
+            "showcase" in rel_path.lower()
+            and bool(RE_SHOWCASE_TEXT_CALL.search(line))
+        )
         for m in RE_HEX_6_8.finditer(line):
             hex6 = _normalize_hex6(m.group(1))
             token = f"#{m.group(1).upper()}"
@@ -188,6 +162,10 @@ def scan_file(path: Path, rel_path: str) -> list[dict[str, Any]]:
                 add("LEGACY_GREY_FOG_HEX", token)
             elif hex6 in BANNED_LEGACY_HEX:
                 add("BANNED_LEGACY_COLOR", token)
+            elif is_showcase_prose and any(
+                tm.start() <= m.start() < tm.end() for tm in RE_SHOWCASE_TEXT_CALL.finditer(line)
+            ):
+                continue
             else:
                 add("HARDCODED_HEX_COLOR", token)
 

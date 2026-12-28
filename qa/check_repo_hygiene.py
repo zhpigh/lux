@@ -50,7 +50,11 @@ RE_GNU_GPL_PHRASE = re.compile(
     r"GNU\s+(?:Affero\s+)?General\s+Public\s+License", re.IGNORECASE
 )
 RE_NEGATED_GPL = re.compile(
-    r"(?:zero|no|0|without|forbid|ban|never|not|严禁|禁止|零)\s+[^\n]{0,20}A?G" + r"PL",
+    r"(?:zero|no|0|without|forbid(?:den)?|ban(?:ned)?|never|not|严禁|禁止|零)\s+[^\n]{0,20}A?G" + r"PL",
+    re.IGNORECASE,
+)
+RE_MANIFEST_LICENSE_KEY = re.compile(
+    r"""(?:SPDX-License-Identifier\s*:|^\s*"?license"?\s*[:=])""",
     re.IGNORECASE,
 )
 
@@ -116,17 +120,58 @@ def is_sen_content_slot(rel_posix: str) -> bool:
     return bool(RE_SEN_SLOT_PATH.search(rel_posix))
 
 
-def is_qa_self_file(rel: Path) -> bool:
-    """True for QA audit harness files under qa/ (still line-count & header checked)."""
-    return len(rel.parts) >= 2 and rel.parts[0] == "qa"
+def is_static_audit_file(rel: Path) -> bool:
+    """True for QA / static-audit scripts (still line-count & license-header checked)."""
+    if len(rel.parts) >= 2 and rel.parts[0] == "qa":
+        return True
+    parts_lower = [p.lower() for p in rel.parts]
+    if "tests" in parts_lower[:-1]:
+        if re.fullmatch(r"verify_[a-z0-9_]*tokens\.py", rel.name):
+            return True
+        if rel.name.endswith(("AuditTests.swift", "AuditTest.swift")):
+            return True
+    return False
 
 
-def check_gpl_lines(lines: list[str], rel_posix: str, is_manifest_or_license: bool, header_only: bool) -> list[dict[str, Any]]:
+def is_linux_sen_webkitgtk_decl(
+    rel_posix: str,
+    lines: list[str],
+    line_idx: int,
+    match_text: str,
+) -> bool:
+    """Narrow exemption for linux/lux-ui-linux `sen` browser content host slot declarations."""
+    if not rel_posix.startswith("linux/lux-ui-linux/") or "webkit" not in match_text.lower():
+        return False
+    line = lines[line_idx - 1]
+    if rel_posix == "linux/lux-ui-linux/include/lux_ui_linux.h":
+        return "LUX_SLOT_WEBKITGTK" in line
+    if rel_posix == "linux/lux-ui-linux/src/lux_gtk_slots.c":
+        return any("LUX_SLOT_WEBKITGTK" in l and "sen" in "\n".join(lines).lower() for l in lines)
+    if rel_posix == "linux/lux-ui-linux/CMakeLists.txt":
+        if "LUX_ENABLE_WEBKITGTK" in line:
+            return True
+        window = "\n".join(lines[max(0, line_idx - 8):line_idx])
+        return "LUX_ENABLE_WEBKITGTK" in window
+    if rel_posix == "linux/lux-ui-linux/meson.build":
+        return "required: false" in line and any("LUX_HAS_WEBKITGTK" in l for l in lines)
+    return False
+
+
+RE_HEADER_COMMENT_LINE = re.compile(
+    r"^\s*(?:#|//|/\*|\*|\"\"\"|'''|SPDX-License-Identifier\s*:|License\s*:)",
+    re.IGNORECASE,
+)
+
+
+def check_gpl_lines(lines: list[str], rel_posix: str, is_manifest: bool, header_only: bool) -> list[dict[str, Any]]:
     """Detect GPL/AGPL headers, license declarations, or dependencies."""
     violations: list[dict[str, Any]] = []
     limit = 25 if header_only else len(lines)
     for idx, line in enumerate(lines[:limit], start=1):
-        if not is_manifest_or_license and RE_NEGATED_GPL.search(line):
+        if header_only and not RE_HEADER_COMMENT_LINE.search(line):
+            continue
+        is_decl = is_manifest or bool(RE_MANIFEST_LICENSE_KEY.search(line))
+        if not is_decl and not RE_GNU_GPL_PHRASE.search(line) and RE_NEGATED_GPL.search(line):
             continue
         m = RE_GNU_GPL_PHRASE.search(line) or RE_GPL_TOKEN.search(line)
         if m:
@@ -154,7 +199,9 @@ def check_frameworks(
             m = pat.search(line)
             if not m:
                 continue
-            if fw_name == "webview" and sen_exempt:
+            if fw_name == "webview" and (
+                sen_exempt or is_linux_sen_webkitgtk_decl(rel_posix, lines, idx, m.group(0))
+            ):
                 exempted_sen_slots.add(rel_posix)
                 continue
             violations.append({
@@ -197,7 +244,7 @@ def audit(root: Path, max_lines: int = MAX_SOURCE_LINES) -> dict[str, Any]:
             except OSError:
                 continue
             lines = text.splitlines()
-            qa_file = is_qa_self_file(rel)
+            audit_file = is_static_audit_file(rel)
 
             if is_source:
                 source_files_checked += 1
@@ -214,18 +261,18 @@ def audit(root: Path, max_lines: int = MAX_SOURCE_LINES) -> dict[str, Any]:
             if is_manifest or is_license_file:
                 manifests_checked += 1
 
-            # GPL/AGPL check: full scan for manifests/licenses/code, header-only for qa/ harness
+            # GPL/AGPL check: full scan for manifests/licenses/code, header-only for static audit scripts
             violations.extend(
                 check_gpl_lines(
                     lines,
                     rel_posix,
-                    is_manifest_or_license=(is_manifest or is_license_file),
-                    header_only=qa_file,
+                    is_manifest=is_manifest,
+                    header_only=audit_file,
                 )
             )
 
-            # Framework residue check: scan all non-qa source files and manifests
-            if (is_source or is_manifest) and not qa_file:
+            # Framework residue check: scan all non-audit source files and manifests
+            if (is_source or is_manifest) and not audit_file:
                 violations.extend(check_frameworks(lines, rel_posix, exempted_sen_slots))
 
     elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
