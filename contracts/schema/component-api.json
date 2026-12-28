@@ -1,0 +1,335 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lux-ui.sovereign.local/schemas/component-api.v1.json",
+  "title": "LuxUI Shell & 14 Core Components API Contract",
+  "version": "1.0.0",
+  "license": "MIT OR Apache-2.0",
+  "tokenSourceOfTruth": {
+    "file": "tokens/lux-tokens.json",
+    "forbidMagicNumbersInComponents": true,
+    "consumeGeneratedConstantsOnly": true
+  },
+  "platforms": ["apple", "windows", "android", "harmony", "linux"],
+  "officialNativeUiStack": {
+    "apple": { "language": "Swift", "frameworks": ["AppKit", "UIKit", "SwiftUI"] },
+    "windows": { "language": "C++20", "frameworks": ["Win32", "Direct2D", "DirectWrite", "Windows.UI.Composition"], "rustCoreBridge": "C ABI" },
+    "android": { "language": "Kotlin", "frameworks": ["Jetpack Compose"] },
+    "harmony": { "language": "ArkTS", "frameworks": ["ArkUI"] },
+    "linux": { "language": "GTK4", "frameworks": ["GTK4", "Wayland"] }
+  },
+  "opticalInvariants": {
+    "dark": {
+      "bgCanvas": "#0A0A0A",
+      "bgSidebar": "#111111",
+      "bgCard": "#161616",
+      "bgCardSecondary": "#1F1F1F",
+      "bgTrack": "#0E0E0E",
+      "bgElevated": "#222224",
+      "segThumb": "#2A2A2A",
+      "textPrimary": "#F5F5F5",
+      "textSecondary": "#B5B5B5",
+      "textMuted": "#888888",
+      "border": "rgba(255,255,255,0.11)",
+      "borderStrong": "rgba(255,255,255,0.17)",
+      "segBorder": "rgba(255,255,255,0.08)",
+      "switchOffTrack": "rgba(255,255,255,0.22)",
+      "switchOffKnob": "#9A9A9A",
+      "pillActive": "#F5F5F5",
+      "pillActiveText": "#0A0A0A",
+      "semantic": { "green": "#30D158", "blue": "#64D2FF", "yellow": "#FFD60A", "red": "#FF453A" }
+    },
+    "light": {
+      "bgCanvas": "#FAFAFB",
+      "bgCanvasMobileGrouped": "#F7F7F9",
+      "bgSidebar": "#F6F7F9",
+      "bgCard": "#FFFFFF",
+      "bgCardSecondary": "#F4F5F8",
+      "bgTrack": "#ECEEF2",
+      "bgElevated": "#FFFFFF",
+      "segThumb": "#FFFFFF",
+      "textPrimary": "#0F1115",
+      "textSecondary": "#454B54",
+      "textMuted": "#68707C",
+      "border": "rgba(15,23,42,0.095)",
+      "borderStrong": "rgba(15,23,42,0.145)",
+      "segBorder": "rgba(15,23,42,0.07)",
+      "switchOffTrack": "rgba(15,23,42,0.18)",
+      "switchOffKnob": "#FFFFFF",
+      "pillActive": "#111318",
+      "pillActiveText": "#FFFFFF",
+      "semantic": { "green": "#248A3D", "blue": "#0071E3", "yellow": "#B25000", "red": "#D70015" }
+    },
+    "hairlineWidth1xPx": 1,
+    "hairlineWidth2xPx": 0.5,
+    "maxBorderWidthNonHcPx": 1.0,
+    "maxSourceFileLines": 400
+  },
+  "shell": {
+    "name": "LuxAppShell",
+    "apps": ["ori", "emo", "flx", "mgo", "sen", "jvs", "neo"],
+    "sidebar": {
+      "defaultWidthPx": 156,
+      "minWidthPx": 118,
+      "maxWidthPx": 240,
+      "collapseThresholdPx": 96,
+      "collapsedWidthPx": 72,
+      "doubleClickResetWidthPx": 156,
+      "rtlMirror": true,
+      "fullSidebarWindowDrag": true,
+      "footer": {
+        "lockedOrder": ["feedback", "settings", "theme_control"],
+        "feedbackIcon": "square.and.pencil",
+        "dualDomPureCss": true,
+        "collapsedThemeButton": { "sizePx": 36, "iconSizePx": [17, 18], "borderPx": 0, "offsetXPx": 0 }
+      }
+    },
+    "settingsSidebar": {
+      "defaultWidthPx": 184,
+      "appDefaultOverrides": { "emo": 204 },
+      "minWidthPx": 156,
+      "maxWidthPx": 260,
+      "doubleClickReset": true,
+      "rtlMirror": true,
+      "forbidDuplicateFooterControls": true
+    },
+    "mainCanvas": { "opaqueRequired": true, "fullBleedWindowEdges": true, "outerFrameRadiusPx": 0, "outerFrameMarginPx": 0 },
+    "trayPopover": {
+      "opaqueRequired": true,
+      "trayIconAsset": "tray-mono.svg",
+      "trayIconViewBox": "0 0 512 512",
+      "forbidTrimCrop": true,
+      "footerOrder": ["open_main", "feedback", "compact_theme_seg"],
+      "compactThemeSegWidthPx": [88, 92]
+    },
+    "singleInstanceProtocol": {
+      "macos": { "mechanism": "NSRunningApplication+UDS", "plistKey": "LSMultipleInstancesProhibited", "socketTemplate": "$TMPDIR/lux-<app>.sock" },
+      "windows": { "mechanism": "CreateMutexW+NamedPipe", "mutexTemplate": "Local\\LuxUI.<app>.SingleInstance", "pipeTemplate": "\\\\.\\pipe\\lux-<app>-ipc" },
+      "linux": { "mechanism": "flock+UDS", "lockTemplate": "$XDG_RUNTIME_DIR/lux-<app>.lock", "socketTemplate": "$XDG_RUNTIME_DIR/lux-<app>.sock" },
+      "ios": { "mechanism": "UISceneActivation" },
+      "android": { "mechanism": "singleTask" },
+      "harmony": { "mechanism": "singleton" }
+    }
+  },
+  "components": [
+    {
+      "id": "LuxCard",
+      "metrics": { "borderRadiusPx": 10, "innerRowRadiusPx": 9.5, "borderWidth2xPx": 0.5, "forbidNestedCards": true },
+      "props": {
+        "surface": { "type": "string", "enum": ["primary", "secondary"], "default": "primary" },
+        "paddingPx": { "type": "integer", "minimum": 0, "default": 12 },
+        "groupedRows": { "type": "boolean", "default": false },
+        "interactive": { "type": "boolean", "default": false }
+      },
+      "events": ["onClick"]
+    },
+    {
+      "id": "LuxSegmentedControl",
+      "metrics": { "heightPx": 28, "heightTolerancePx": 0.5, "paddingPx": 2, "gapPx": 2, "outerRadiusPx": 7, "outerBorderWidth2xPx": 0.5, "innerThumbRadiusPx": 5, "innerThumbBorderWidthPx": 0 },
+      "props": {
+        "options": { "type": "array", "minItems": 2, "items": { "type": "object", "required": ["key", "label"] } },
+        "selectedKey": { "type": "string" },
+        "variant": { "type": "string", "enum": ["content", "themeBar"], "default": "content" },
+        "fullWidth": { "type": "boolean", "default": false }
+      },
+      "events": ["onChange"]
+    },
+    {
+      "id": "LuxButton",
+      "metrics": { "heightsPx": { "xs": 24, "sm": 28, "md": 32 }, "radiiPx": { "xs": 6, "sm": 7, "md": 7 }, "fontSizesPx": { "xs": 11.5, "sm": 12, "md": 12.5 }, "horizontalPaddingPx": { "xs": 8, "sm": 10, "md": 12 }, "maxPrimaryCtaPerScreen": 1, "toolbarSameRowDeltaMaxPx": 0.5 },
+      "props": {
+        "variant": { "type": "string", "enum": ["primary", "secondary", "ghost", "destructive"], "default": "secondary" },
+        "size": { "type": "string", "enum": ["xs", "sm", "md"], "default": "md" },
+        "icon": { "type": "string" },
+        "loading": { "type": "boolean", "default": false },
+        "disabled": { "type": "boolean", "default": false },
+        "cooldownSec": { "type": "integer", "minimum": 0, "default": 0 }
+      },
+      "events": ["onClick"]
+    },
+    {
+      "id": "LuxSwitch",
+      "metrics": { "sizesPx": { "md": { "width": 36, "height": 20, "knob": 16 }, "sm": { "width": 28, "height": 16, "knob": 12 } }, "darkOffTrack": "rgba(255,255,255,0.22)", "darkOffKnob": "#9A9A9A", "rtlMirror": true },
+      "props": {
+        "checked": { "type": "boolean", "default": false },
+        "size": { "type": "string", "enum": ["md", "sm"], "default": "md" },
+        "disabled": { "type": "boolean", "default": false },
+        "ariaLabel": { "type": "string" }
+      },
+      "events": ["onChange"]
+    },
+    {
+      "id": "LuxPopMenu",
+      "metrics": { "opaqueRequired": true, "darkBg": "#222224", "lightBg": "#FFFFFF", "backdropFilter": "none", "topCaret": true, "dynamicArrowX": true, "portalRootOpacity": 1, "forbidAncestorOpacityLt1": true },
+      "props": {
+        "open": { "type": "boolean", "default": false },
+        "anchorRect": { "type": "object", "required": ["x", "y", "width", "height"] },
+        "items": { "type": "array" },
+        "searchable": { "type": "boolean", "default": false },
+        "maxHeightPx": { "type": "integer", "default": 320 }
+      },
+      "events": ["onSelect", "onDismiss"]
+    },
+    {
+      "id": "LuxModal",
+      "metrics": { "opaqueRequired": true, "borderRadiusPx": 16, "widthRangePx": [440, 480], "cmdkWidthRangePx": [580, 620], "cmdkTopOffsetPct": [18, 22], "openDurationMs": 200, "r3ForbidDoNotAskAgain": true },
+      "props": {
+        "open": { "type": "boolean", "default": false },
+        "title": { "type": "string" },
+        "size": { "type": "string", "enum": ["sm", "md", "cmdk"], "default": "md" },
+        "riskTier": { "type": "string", "enum": ["r0", "r1", "r2", "r3"], "default": "r0" },
+        "dismissible": { "type": "boolean", "default": true }
+      },
+      "events": ["onConfirm", "onClose"]
+    },
+    {
+      "id": "LuxSheet",
+      "metrics": { "opaqueRequired": true, "desktopDrawerWidthPx": [320, 420], "mobileDegradesToBottomSheet": true, "mobileGrabberPx": [36, 4], "durationMs": 260, "keyboardFirstTapBlursOnly": true },
+      "props": {
+        "open": { "type": "boolean", "default": false },
+        "placement": { "type": "string", "enum": ["right", "bottom"], "default": "right" },
+        "detent": { "type": "string", "enum": ["fit", "medium", "large"], "default": "fit" },
+        "keyboardAware": { "type": "boolean", "default": true }
+      },
+      "events": ["onDismiss"]
+    },
+    {
+      "id": "LuxTextInput",
+      "metrics": { "heightsPx": { "sm": 28, "md": 32 }, "mobileMinFontSizePx": 16, "forbidSendNewlineHint": true, "forbidResizeHandle": true },
+      "props": {
+        "value": { "type": "string", "default": "" },
+        "placeholder": { "type": "string", "default": "" },
+        "size": { "type": "string", "enum": ["sm", "md"], "default": "md" },
+        "multiline": { "type": "boolean", "default": false },
+        "secret": { "type": "boolean", "default": false },
+        "clearable": { "type": "boolean", "default": false }
+      },
+      "events": ["onChange", "onSubmit", "onFocus", "onBlur"]
+    },
+    {
+      "id": "LuxStatusDot",
+      "metrics": { "sizesPx": [6, 7, 8], "approvalRingBorderPx": 1.5 },
+      "props": {
+        "tone": { "type": "string", "enum": ["success", "info", "warning", "danger", "neutral"], "default": "neutral" },
+        "sizePx": { "type": "integer", "enum": [6, 7, 8], "default": 6 },
+        "pulse": { "type": "boolean", "default": false },
+        "ariaLabel": { "type": "string" }
+      },
+      "events": []
+    },
+    {
+      "id": "LuxResizer",
+      "metrics": { "hitWidthPx": 6, "cursor": "ew-resize", "forbidColResize": true, "idleBg": "transparent", "hoverBg": "rgba(128,128,128,0.18)", "activeBg": "rgba(128,128,128,0.28)", "zIndex": 35, "doubleClickReset": true, "rtlMirror": true },
+      "props": {
+        "valuePx": { "type": "number" },
+        "minPx": { "type": "number" },
+        "maxPx": { "type": "number" },
+        "defaultPx": { "type": "number" },
+        "collapseThresholdPx": { "type": "number" }
+      },
+      "events": ["onDragStart", "onResize", "onDragEnd", "onReset"]
+    },
+    {
+      "id": "LuxToast",
+      "metrics": { "opaqueRequired": true, "fitContentWidth": true, "maxWidthPx": 420, "forbidAppLogo": true, "maxConcurrent": 3, "maxLines": 2, "defaultDurationMs": [3000, 4000], "undoDurationMs": 5000, "rollbackDurationMs": 15000 },
+      "props": {
+        "id": { "type": "string" },
+        "message": { "type": "string" },
+        "variant": { "type": "string", "enum": ["info", "undo", "rollback", "error"], "default": "info" },
+        "actionLabel": { "type": "string" },
+        "durationMs": { "type": "integer", "default": 3500 }
+      },
+      "events": ["onAction", "onDismiss"]
+    },
+    {
+      "id": "LuxIcon",
+      "metrics": { "sidebarNavSizePx": [18, 19], "settingsNavSizePx": 16, "collapsedThemeSizePx": [17, 18], "strokeWidthRange": [1.3, 1.75], "thirdPartyBrandBoxPx": 24, "forbidHandDrawnThirdParty": true },
+      "props": {
+        "name": { "type": "string" },
+        "source": { "type": "string", "enum": ["system", "lux", "thirdParty", "brand"], "default": "lux" },
+        "sizePx": { "type": "number", "default": 18 },
+        "mirrorInRtl": { "type": "boolean", "default": false }
+      },
+      "events": []
+    },
+    {
+      "id": "LuxBrandMotion",
+      "metrics": {
+        "durationRangeMs": [360, 420],
+        "throttleMs": 1200,
+        "idleCpuPercent": 0,
+        "respectReducedMotion": true,
+        "forbidThemeFlash": true,
+        "spirits": {
+          "ori": { "spirit": "白鹿", "durationMs": 400 },
+          "emo": { "spirit": "锦鲤", "durationMs": 380 },
+          "flx": { "spirit": "游鲲", "durationMs": 420 },
+          "mgo": { "spirit": "灵狐", "durationMs": 360 },
+          "mgo-mirror": { "spirit": "灵狐镜像", "durationMs": 380 },
+          "sen": { "spirit": "雪鸮", "durationMs": 360 },
+          "jvs": { "spirit": "白泽", "durationMs": 380 },
+          "neo": { "spirit": "汉八刀玉蝉", "durationMs": 380 }
+        }
+      },
+      "props": {
+        "brandId": { "type": "string", "enum": ["ori", "emo", "flx", "mgo", "mgo-mirror", "sen", "jvs", "neo"] },
+        "resolvedTheme": { "type": "string", "enum": ["light", "dark"] },
+        "trigger": { "type": "string", "enum": ["click", "reopen", "coldStart"], "default": "click" }
+      },
+      "events": ["onComplete"]
+    },
+    {
+      "id": "LuxFloatingOrb",
+      "pairedWith": "LuxDynamicIsland",
+      "metrics": {
+        "orbDiameterPx": 48,
+        "innerMarkSizePx": 24,
+        "darkBg": "#141416",
+        "lightBg": "#FFFFFF",
+        "idleCpuPercent": 0,
+        "wakeRippleDurationMs": 420,
+        "states": ["idle", "wake", "listening", "working", "replying", "needs_approval"]
+      },
+      "props": {
+        "state": { "type": "string", "enum": ["idle", "wake", "listening", "working", "replying", "needs_approval"], "default": "idle" },
+        "statusText": { "type": "string" },
+        "unreadBadge": { "type": "boolean", "default": false }
+      },
+      "events": ["onActivate", "onPause", "onOpenApproval"]
+    },
+    {
+      "id": "LuxDynamicIsland",
+      "pairedWith": "LuxFloatingOrb",
+      "metrics": {
+        "backgroundHex": "#000000",
+        "compactCornerRadiusPt": 18,
+        "expandedCornerRadiusPt": 44,
+        "expandedControllingSizePt": [364, 156],
+        "expandedApprovalSizePt": [364, 164],
+        "actionPillHeightPt": 38,
+        "humanTakeoverLatencyMs": 0,
+        "lockScreenSync": true,
+        "states": ["compact_controlling", "compact_approval", "minimal", "expanded_controlling", "expanded_approval"]
+      },
+      "props": {
+        "state": { "type": "string", "enum": ["compact_controlling", "compact_approval", "minimal", "expanded_controlling", "expanded_approval"] },
+        "targetAppName": { "type": "string" },
+        "humanStepText": { "type": "string" },
+        "stepIndex": { "type": "integer", "minimum": 1 },
+        "stepTotal": { "type": "integer", "minimum": 1 },
+        "approvalSummary": { "type": "string" }
+      },
+      "events": ["onPause", "onTakeover", "onApprove", "onReject"]
+    }
+  ],
+  "type": "object",
+  "required": ["shell", "themeMode", "layoutDirection"],
+  "properties": {
+    "shell": { "type": "string", "const": "LuxAppShell" },
+    "appId": { "type": "string", "enum": ["ori", "emo", "flx", "mgo", "sen", "jvs", "neo"] },
+    "themeMode": { "type": "string", "enum": ["system", "light", "dark"] },
+    "layoutDirection": { "type": "string", "enum": ["ltr", "rtl"] },
+    "sidebarWidthPx": { "type": "number", "minimum": 72, "maximum": 240 },
+    "sidebarCollapsed": { "type": "boolean" },
+    "settingsSidebarWidthPx": { "type": "number", "minimum": 156, "maximum": 260 }
+  }
+}

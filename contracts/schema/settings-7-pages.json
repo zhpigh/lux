@@ -1,0 +1,276 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lux-ui.sovereign.local/schemas/settings-7-pages.v1.json",
+  "title": "LuxUI 7 Universal Settings Pages Data-Driven Contract",
+  "version": "1.0.0",
+  "license": "MIT OR Apache-2.0",
+  "tokenSourceOfTruth": {
+    "file": "tokens/lux-tokens.json",
+    "forbidMagicNumbersInComponents": true,
+    "consumeGeneratedConstantsOnly": true
+  },
+  "officialNativeUiStack": {
+    "apple": "Swift",
+    "windows": "C++20 (Win32+Direct2D+DirectWrite+Windows.UI.Composition, C ABI to Rust core)",
+    "android": "Kotlin + Jetpack Compose",
+    "harmony": "ArkTS + ArkUI",
+    "linux": "GTK4"
+  },
+  "persistence": {
+    "perAppIsolated": true,
+    "configPathTemplate": "~/.config/sovereign/apps/<app>/config.json",
+    "fileMode": "0600",
+    "hotApplyBudgetMs": 16,
+    "forbidCrossAppSyncButton": true,
+    "forbidCustomizedL2Tab": true,
+    "forbidAppSpecificJunkBucket": true
+  },
+  "sidebarIcons": {
+    "sizePx": 16,
+    "strokeWidth": 1.45,
+    "backArrowSizePx": 15,
+    "backArrowStrokeWidth": 1.5,
+    "mapping": {
+      "general": "sliders_dual",
+      "ai_models": "sparkle_4pt",
+      "mcp_cli": "terminal_prompt",
+      "permissions": "shield_outline",
+      "op_log": "list_three_lines",
+      "advanced": "code_chevrons",
+      "about": "info_circle"
+    }
+  },
+  "pages": [
+    {
+      "id": "general",
+      "order": 1,
+      "titleKey": "iceberg.nav.general",
+      "singleGroupedCard": true,
+      "fields": [
+        { "key": "launchAtLogin", "control": "LuxSwitch", "default": false },
+        { "key": "silentLaunchToTray", "control": "LuxSwitch", "default": true },
+        {
+          "key": "themeMode",
+          "control": "LuxSegmentedControl",
+          "default": "system",
+          "options": ["system", "light", "dark"],
+          "forbidFollowSystemLabel": true
+        },
+        {
+          "key": "language",
+          "control": "LuxPopMenu",
+          "mobileControl": "LuxSheet",
+          "default": "system",
+          "hotSwitchMaxMs": 16,
+          "rtlLanguages": ["ar", "fa", "he"],
+          "languages": [
+            { "code": "system", "nativeName": "系统", "dir": "auto" },
+            { "code": "zh-CN", "nativeName": "简体中文", "dir": "ltr" },
+            { "code": "zh-TW", "nativeName": "繁體中文", "dir": "ltr" },
+            { "code": "en", "nativeName": "English", "dir": "ltr" },
+            { "code": "ja", "nativeName": "日本語", "dir": "ltr" },
+            { "code": "ko", "nativeName": "한국어", "dir": "ltr" },
+            { "code": "fr", "nativeName": "Français", "dir": "ltr" },
+            { "code": "de", "nativeName": "Deutsch", "dir": "ltr" },
+            { "code": "es", "nativeName": "Español", "dir": "ltr" },
+            { "code": "pt", "nativeName": "Português", "dir": "ltr" },
+            { "code": "it", "nativeName": "Italiano", "dir": "ltr" },
+            { "code": "nl", "nativeName": "Nederlands", "dir": "ltr" },
+            { "code": "ru", "nativeName": "Русский", "dir": "ltr" },
+            { "code": "uk", "nativeName": "Українська", "dir": "ltr" },
+            { "code": "pl", "nativeName": "Polski", "dir": "ltr" },
+            { "code": "tr", "nativeName": "Türkçe", "dir": "ltr" },
+            { "code": "ar", "nativeName": "العربية", "dir": "rtl" },
+            { "code": "fa", "nativeName": "فارسی", "dir": "rtl" },
+            { "code": "he", "nativeName": "עברית", "dir": "rtl" },
+            { "code": "hi", "nativeName": "हिन्दी", "dir": "ltr" },
+            { "code": "th", "nativeName": "ไทย", "dir": "ltr" },
+            { "code": "vi", "nativeName": "Tiếng Việt", "dir": "ltr" },
+            { "code": "id", "nativeName": "Bahasa Indonesia", "dir": "ltr" },
+            { "code": "ms", "nativeName": "Bahasa Melayu", "dir": "ltr" },
+            { "code": "sv", "nativeName": "Svenska", "dir": "ltr" },
+            { "code": "da", "nativeName": "Dansk", "dir": "ltr" },
+            { "code": "nb", "nativeName": "Norsk", "dir": "ltr" },
+            { "code": "fi", "nativeName": "Suomi", "dir": "ltr" },
+            { "code": "cs", "nativeName": "Čeština", "dir": "ltr" },
+            { "code": "el", "nativeName": "Ελληνικά", "dir": "ltr" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ai_models",
+      "order": 2,
+      "titleKey": "iceberg.nav.brain",
+      "layout": "two_section_fixed_header",
+      "assistantHeaderCard": {
+        "enabledSwitch": "LuxSwitch.sm",
+        "unifiedModelPicker": {
+          "showReasoningDepthWhenSupported": true,
+          "reasoningLevels": ["low", "medium", "high", "xhigh"],
+          "reasoningSliderTrackPx": 8,
+          "reasoningSliderThumbPx": 18,
+          "showTightestQuotaRing": true,
+          "preserveScrollOnVendorSwitch": true
+        }
+      },
+      "providerSection": {
+        "tabs": ["local_tools", "cloud_models"],
+        "autoFailoverSwitch": { "control": "LuxSwitch.sm", "default": true },
+        "multiAccount": {
+          "dragReorderMinAccounts": 2,
+          "dragHandleOnlyGrabCursor": true,
+          "newAccountInsertsAtTop": true,
+          "autoFailoverOnDisableOrDelete": true,
+          "forbidLatencyAndTpsMetrics": true
+        },
+        "quotaDisplay": {
+          "honestHideUnavailable": true,
+          "dimensions": ["window_5h", "weekly", "balance", "monthly_budget", "rate_rpm_tpm"],
+          "threeTierThresholds": {
+            "normalMinExclusivePct": 30,
+            "warningRangePct": [11, 30],
+            "dangerMaxInclusivePct": 10,
+            "colorizePercentOnly": true
+          }
+        },
+        "customVendorModal": {
+          "customVendorPinnedFirst": true,
+          "protocols": [
+            { "id": "openai_chat_completions", "endpoint": "/v1/chat/completions" },
+            { "id": "openai_responses", "endpoint": "/v1/responses" },
+            { "id": "anthropic_messages", "endpoint": "/v1/messages" },
+            { "id": "google_gemini_native", "endpoint": "gemini-native" }
+          ]
+        },
+        "modelCapabilityIcons": ["text", "reasoning", "vision", "audio", "video", "image_gen"]
+      }
+    },
+    {
+      "id": "mcp_cli",
+      "order": 3,
+      "titleKey": "iceberg.nav.mcp_cli",
+      "tabs": ["mcp", "cli", "permissions"],
+      "mcpTab": {
+        "stdioDefaultEnabled": true,
+        "httpDefaultEnabled": false,
+        "clients": ["orca", "antigravity", "gemini_cli", "claude_code", "codex", "cursor", "windsurf", "opencode", "generic_json"]
+      },
+      "cliTab": {
+        "showPathLinkStatus": true,
+        "groupsCollapsedByDefault": true,
+        "alignGroupAndItemSwitchCenters": true
+      },
+      "permissionsTab": {
+        "singleSourceOfTruthForGlobalAiPermission": true,
+        "globalSelectorLayout": "four_column_radio_cards",
+        "forbidSegmentedControlForGlobalPermission": true,
+        "selfLockRollbackSec": 10,
+        "levels": [
+          { "id": "deny_all", "default": false, "warn": false },
+          { "id": "read_only", "default": false, "warn": false },
+          { "id": "ask_approval", "default": true, "warn": false },
+          { "id": "full_access", "default": false, "warn": true }
+        ],
+        "resourceTableColumns": ["resource_info", "history_clock_jump", "permission_dropdown", "effective_state"],
+        "resourceDropdownOptions": ["follow_global", "deny_all", "read_only", "ask_approval", "full_access"],
+        "forbidVisibleCheckboxColumn": true,
+        "twoWayBindMainUiDropdown": true
+      }
+    },
+    {
+      "id": "permissions",
+      "order": 4,
+      "titleKey": "iceberg.nav.permissions",
+      "coldStartSystemPrompts": 0,
+      "sortUnauthorizedFirst": true,
+      "refreshButtonSizePx": [78, 28],
+      "autoRevalidateOnAppActive": true,
+      "forbidLaunchAtLoginHere": true,
+      "osPermissionCatalog": {
+        "macos": ["accessibility", "screen_recording", "input_monitoring", "microphone", "camera", "notifications"],
+        "windows": ["notifications", "microphone", "camera", "firewall_rule"],
+        "ios": ["microphone", "camera", "notifications", "local_network", "live_activities", "vpn_profile"],
+        "android": ["system_overlay", "accessibility", "notification_listener", "microphone", "camera", "vpn_service"],
+        "harmony": ["microphone", "camera", "notifications", "floating_window", "vpn_extension"],
+        "linux": ["xdg_desktop_portal", "pipewire_audio", "portal_screencast"]
+      }
+    },
+    {
+      "id": "op_log",
+      "order": 5,
+      "titleKey": "iceberg.nav.audit_log",
+      "standalonePrimaryNavItem": true,
+      "perAppIsolated": true,
+      "privacyAutoRedacted": true,
+      "filters": ["all", "human", "ai", "high_risk", "failed"],
+      "opticalEqualActorIcons": ["human", "ai", "error"],
+      "timestampLeadingFormat": "HH:MM:SS · source",
+      "actions": {
+        "exportSanitized": true,
+        "clearLogRequiresR3": true,
+        "forbidAiClearLog": true,
+        "singleRowUndo": true,
+        "timeMachineRestoreToPoint": true
+      }
+    },
+    {
+      "id": "advanced",
+      "order": 6,
+      "titleKey": "iceberg.nav.advanced",
+      "plainLanguageSubtitleRequired": true,
+      "forbidEngineeringJargon": true,
+      "forbidDuplicateSideBySideRender": true,
+      "actions": ["open_config_file", "export_import_snapshot", "reset_all_defaults_r2"]
+    },
+    {
+      "id": "about",
+      "order": 7,
+      "titleKey": "iceberg.nav.about",
+      "fields": ["brand_mark_mono", "lowercase_app_name", "semantic_version", "spdx_license", "plain_privacy_statement", "github_mono_icon_link", "check_updates"],
+      "forbidLongUrlButton": true,
+      "forbidZeroTelemetryJargon": true
+    }
+  ],
+  "type": "object",
+  "required": ["general", "ai_models", "mcp_cli", "permissions", "op_log", "advanced", "about"],
+  "properties": {
+    "general": {
+      "type": "object",
+      "required": ["launchAtLogin", "silentLaunchToTray", "themeMode", "language"],
+      "properties": {
+        "launchAtLogin": { "type": "boolean" },
+        "silentLaunchToTray": { "type": "boolean" },
+        "themeMode": { "type": "string", "enum": ["system", "light", "dark"] },
+        "language": {
+          "type": "string",
+          "enum": ["system", "zh-CN", "zh-TW", "en", "ja", "ko", "fr", "de", "es", "pt", "it", "nl", "ru", "uk", "pl", "tr", "ar", "fa", "he", "hi", "th", "vi", "id", "ms", "sv", "da", "nb", "fi", "cs", "el"]
+        }
+      }
+    },
+    "ai_models": {
+      "type": "object",
+      "required": ["enabled", "autoFailover"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "autoFailover": { "type": "boolean" },
+        "activeVendorId": { "type": "string" },
+        "activeModelId": { "type": "string" },
+        "reasoningDepth": { "type": "string", "enum": ["low", "medium", "high", "xhigh"] }
+      }
+    },
+    "mcp_cli": {
+      "type": "object",
+      "required": ["stdioEnabled", "httpEnabled", "globalPermission"],
+      "properties": {
+        "stdioEnabled": { "type": "boolean" },
+        "httpEnabled": { "type": "boolean" },
+        "globalPermission": { "type": "string", "enum": ["deny_all", "read_only", "ask_approval", "full_access"] }
+      }
+    },
+    "permissions": { "type": "object" },
+    "op_log": { "type": "object" },
+    "advanced": { "type": "object" },
+    "about": { "type": "object" }
+  }
+}

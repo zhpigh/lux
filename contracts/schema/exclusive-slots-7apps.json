@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lux-ui.sovereign.local/schemas/exclusive-slots-7apps.v1.json",
+  "title": "LuxUI 7-App Exclusive Native Business Extension Slots Contract",
+  "version": "1.0.0",
+  "license": "MIT OR Apache-2.0",
+  "tokenSourceOfTruth": {
+    "file": "tokens/lux-tokens.json",
+    "forbidMagicNumbersInComponents": true
+  },
+  "officialNativeUiStack": {
+    "apple": "Swift",
+    "windows": "C++20 (Win32+Direct2D+DirectWrite+Windows.UI.Composition, C ABI to Rust core)",
+    "android": "Kotlin + Jetpack Compose",
+    "harmony": "ArkTS + ArkUI",
+    "linux": "GTK4"
+  },
+  "slotLifecycle": ["mount", "updateProps", "onThemeChange", "onLayoutDirectionChange", "unmount"],
+  "hostKinds": ["canvas_embed", "floating_window", "overlay_layer", "popover", "drawer_modal", "system_extension"],
+  "apps": {
+    "ori": {
+      "spirit": "白鹿",
+      "expectedCount": 6,
+      "slots": [
+        { "id": "ori.non_activating_float", "name": "非抢焦浮窗", "host": "floating_window", "maxWakeLatencyMs": 30 },
+        { "id": "ori.fullscreen_capture_annotate", "name": "全屏截图标注", "host": "overlay_layer" },
+        { "id": "ori.dual_track_audio_waveform", "name": "双轨音频波形", "host": "canvas_embed" },
+        { "id": "ori.secret_masked_row", "name": "密文安全行", "host": "canvas_embed", "screenCaptureProtected": true },
+        { "id": "ori.virtual_clipboard_dual_translate", "name": "虚拟剪贴板与双栏翻译", "host": "canvas_embed" },
+        { "id": "ori.hotkey_recorder_and_49px_guide_bar", "name": "快捷键录制与49px引导条", "host": "floating_window", "guideBarHeightPx": 49 }
+      ]
+    },
+    "mgo": {
+      "spirit": "灵狐",
+      "expectedCount": 7,
+      "slots": [
+        { "id": "mgo.zero_latency_hw_video_slot", "name": "硬件零延迟视频槽", "host": "canvas_embed" },
+        { "id": "mgo.borderless_floating_mirror_window", "name": "无边框悬浮镜像窗", "host": "floating_window", "brandAsset": "mgo-mirror" },
+        { "id": "mgo.mirror_control_center", "name": "镜像控制中心", "host": "overlay_layer" },
+        { "id": "mgo.three_pane_device_file_browser", "name": "三栏设备文件浏览", "host": "canvas_embed", "usesLuxResizer": true },
+        { "id": "mgo.spatial_topology_2d", "name": "2D空间拓扑", "host": "canvas_embed" },
+        { "id": "mgo.mobile_remote_kb_mouse_bar", "name": "移动远控键鼠条", "host": "overlay_layer", "keyboardFlushPx": 0 },
+        { "id": "mgo.qr_scanner_and_generator", "name": "扫码二维码", "host": "drawer_modal" }
+      ]
+    },
+    "jvs": {
+      "spirit": "白泽",
+      "expectedCount": 8,
+      "slots": [
+        { "id": "jvs.unified_ai_composer", "name": "统一AI输入框", "host": "canvas_embed" },
+        { "id": "jvs.streaming_conversation_canvas", "name": "流式对话区", "host": "canvas_embed" },
+        { "id": "jvs.non_activating_assistant_body_b", "name": "无焦点悬浮助手BodyB", "host": "floating_window", "reusesComponent": "LuxFloatingOrb" },
+        { "id": "jvs.six_platform_device_control_live_slot", "name": "全6端控机实况槽", "host": "canvas_embed", "syncsComponent": "LuxDynamicIsland" },
+        { "id": "jvs.parallel_matters_board", "name": "并行事项看板", "host": "canvas_embed" },
+        { "id": "jvs.multi_account_model_picker", "name": "多账号与模型选择器", "host": "popover" },
+        { "id": "jvs.baize_brand_motion", "name": "白泽动效", "host": "canvas_embed", "reusesComponent": "LuxBrandMotion" },
+        { "id": "jvs.safety_state_badge", "name": "安全态徽章", "host": "overlay_layer" }
+      ]
+    },
+    "flx": {
+      "spirit": "游鲲",
+      "expectedCount": 9,
+      "slots": [
+        { "id": "flx.network_topology_canvas", "name": "网络拓扑画布", "host": "canvas_embed" },
+        { "id": "flx.expandable_quota_card", "name": "可展开配额卡", "host": "canvas_embed" },
+        { "id": "flx.vector_flags_43", "name": "43国矢量国旗", "host": "canvas_embed", "flagCount": 43, "forbidEmojiFlags": true },
+        { "id": "flx.zero_jitter_throughput", "name": "零抖动速率", "host": "canvas_embed", "tabularNums": true },
+        { "id": "flx.qr_scanner", "name": "扫码", "host": "drawer_modal" },
+        { "id": "flx.tray_popover_332px", "name": "332px托盘壳", "host": "popover", "widthPx": 332 },
+        { "id": "flx.segmented_action_group_28px", "name": "28px拼接操作组", "host": "canvas_embed", "heightPx": 28 },
+        { "id": "flx.rule_tester_and_traffic_opt_row", "name": "规则测试与流量优化行", "host": "canvas_embed" },
+        { "id": "flx.mobile_vpn_native_stack", "name": "移动VPN原生栈", "host": "system_extension", "iosExtensionMaxMb": 15 }
+      ]
+    },
+    "sen": {
+      "spirit": "雪鸮",
+      "expectedCount": 8,
+      "slots": [
+        { "id": "sen.unified_browser_topbar_44px", "name": "44px统一浏览器顶栏", "host": "canvas_embed", "heightPx": 44 },
+        { "id": "sen.zero_bleed_native_content_host", "name": "0px全出血原生内容宿主", "host": "canvas_embed", "bleedMarginPx": 0, "forbidIframeHost": true },
+        { "id": "sen.dockable_split_pane_slot", "name": "可停靠分屏槽", "host": "canvas_embed", "usesLuxResizer": true },
+        { "id": "sen.workspace_tab_tree", "name": "工作区标签树", "host": "canvas_embed" },
+        { "id": "sen.three_layer_ai_action_halo", "name": "三层AI操作光晕", "host": "overlay_layer" },
+        { "id": "sen.borderless_transparent_annotation_window", "name": "无边框透明标注窗", "host": "overlay_layer" },
+        { "id": "sen.browser_overlay_group", "name": "浏览器浮层组", "host": "popover", "opaqueRequired": true },
+        { "id": "sen.multi_format_workbench", "name": "多格式工作台", "host": "canvas_embed" }
+      ]
+    },
+    "neo": {
+      "spirit": "汉八刀玉蝉",
+      "expectedCount": 8,
+      "slots": [
+        { "id": "neo.sparkline_growth_chart", "name": "Sparkline增速图", "host": "canvas_embed" },
+        { "id": "neo.responsive_storefront_grid", "name": "响应式Storefront网格", "host": "canvas_embed" },
+        { "id": "neo.immersive_single_card_feed", "name": "沉浸单卡流", "host": "canvas_embed" },
+        { "id": "neo.resizable_master_detail_and_quote_block", "name": "可拖拽Master-Detail与引用块", "host": "canvas_embed", "usesLuxResizer": true },
+        { "id": "neo.leaderboard_and_pk_modal", "name": "排行榜与PK弹窗", "host": "drawer_modal" },
+        { "id": "neo.detail_drawer", "name": "详情抽屉", "host": "drawer_modal", "reusesComponent": "LuxSheet" },
+        { "id": "neo.readonly_markdown_and_source_tree", "name": "只读Markdown与源码树", "host": "canvas_embed" },
+        { "id": "neo.vendor_svg_badge_and_jade_cicada_motion", "name": "厂商SVG标与玉蝉动效", "host": "canvas_embed", "reusesComponent": "LuxBrandMotion" }
+      ]
+    },
+    "emo": {
+      "spirit": "锦鲤",
+      "expectedCount": 8,
+      "slots": [
+        { "id": "emo.adaptive_message_workbench", "name": "三栏/双栏自适应消息工作台", "host": "canvas_embed", "usesLuxResizer": true, "hasTodayZeroBanner": true },
+        { "id": "emo.cross_channel_bubble_and_mail_card", "name": "跨渠道消息气泡与邮件富卡", "host": "canvas_embed", "maxBorderLayers": 2 },
+        { "id": "emo.multi_channel_composer", "name": "多渠道发送组合输入栏", "host": "canvas_embed", "undoWindowSec": 5, "keyboardFlushPx": 0 },
+        { "id": "emo.contact_360_and_relation_graph", "name": "人脉360°档案与轻量2D关系图谱Canvas Slot", "host": "canvas_embed" },
+        { "id": "emo.outbound_approval_and_throttled_broadcast", "name": "待确认外发审批卡与节流群发列表", "host": "canvas_embed" },
+        { "id": "emo.tray_quick_triage_popover", "name": "高频菜单栏/托盘快处小窗", "host": "popover", "opaqueRequired": true },
+        { "id": "emo.protocol_driven_channel_onboarding_modal", "name": "协议驱动通用渠道接入弹窗", "host": "drawer_modal" },
+        { "id": "emo.moments_feed_light_card", "name": "朋友圈/动态流轻量卡片", "host": "canvas_embed" }
+      ]
+    }
+  },
+  "type": "object",
+  "required": ["appId", "slotId", "host"],
+  "properties": {
+    "appId": { "type": "string", "enum": ["ori", "emo", "flx", "mgo", "sen", "jvs", "neo"] },
+    "slotId": { "type": "string", "pattern": "^(ori|emo|flx|mgo|sen|jvs|neo)\\.[a-z0-9_]+$" },
+    "host": { "type": "string", "enum": ["canvas_embed", "floating_window", "overlay_layer", "popover", "drawer_modal", "system_extension"] }
+  }
+}
