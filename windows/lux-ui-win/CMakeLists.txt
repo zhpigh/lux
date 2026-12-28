@@ -56,10 +56,6 @@ target_include_directories(lux_ui_win
 
 if(MSVC)
     target_compile_options(lux_ui_win PRIVATE /W4 /WX /permissive- /utf-8)
-    target_link_options(lux_ui_win INTERFACE
-        "/MANIFEST:EMBED"
-        "/MANIFESTINPUT:${CMAKE_CURRENT_SOURCE_DIR}/assets/lux-ui-win.manifest"
-    )
 else()
     target_compile_options(lux_ui_win PRIVATE -Wall -Wextra -Wpedantic -Werror)
 endif()
@@ -73,6 +69,10 @@ if(LUX_UI_WIN_BUILD_SHOWCASE)
     target_link_libraries(lux_showcase_win PRIVATE lux_ui_win)
     if(MSVC)
         target_compile_options(lux_showcase_win PRIVATE /W4 /WX /permissive- /utf-8)
+        target_link_options(lux_showcase_win PRIVATE
+            "/MANIFEST:EMBED"
+            "/MANIFESTINPUT:${CMAKE_CURRENT_SOURCE_DIR}/assets/lux-ui-win.manifest"
+        )
     else()
         target_compile_options(lux_showcase_win PRIVATE -Wall -Wextra -Wpedantic -Werror)
     endif()
