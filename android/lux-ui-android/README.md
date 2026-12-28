@@ -2,6 +2,9 @@
 
 Clean-room dual-licensed (**MIT / Apache-2.0**) native Android UI framework for the Sovereign Suite (`ori · emo · flx · mgo · sen · jvs · neo`). Zero WebView, zero GPL/AGPL, zero Material You purple/blue surface wash.
 
+Pure Jetpack Compose **Foundation + UI only** — zero Google Material design-system
+dependency, zero icon library, zero hardcoded colors outside `tokens/LuxTokens.kt`.
+
 ## Modules
 - `:lux-ui` — Android library providing Layer 0 tokens, de-Materialized `LuxTheme`, adaptive `LuxShell` / `LuxSettingsShell`, 14 core Compose components, 7 universal settings screens, and 8 exclusive native business slots.
 - `:lux-showcase` — Standalone native `LuxShowcaseActivity` demonstrating Dark/Light/System switching, Phone & Tablet/Foldable layouts, all 14 components, 7 settings screens, and 8 native slots.
@@ -15,5 +18,18 @@ Clean-room dual-licensed (**MIT / Apache-2.0**) native Android UI framework for 
 
 ## Verification
 ```bash
-ANDROID_HOME=~/Library/Android/sdk gradle :lux-ui:testDebugUnitTest :lux-showcase:assembleDebug
+ANDROID_HOME=~/Library/Android/sdk ./gradlew testDebugUnitTest assembleRelease
 ```
+
+## Release Slimming
+The `:lux-showcase` release variant is built with maximum slimming:
+
+- `isMinifyEnabled = true` + `isShrinkResources = true` (R8 full mode).
+- `proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")`.
+- `ndk { abiFilters += listOf("arm64-v8a") }` — single 64-bit ABI.
+- Packaging exclusions for `META-INF/*.kotlin_module`, `META-INF/LICENSE*`,
+  `META-INF/NOTICE*`, `DebugProbesKt.bin`, `kotlin-tooling-metadata.json`, …
+- `android.enableR8.fullMode=true` in `gradle.properties`.
+
+Measured unsigned Release APK: **1,019,882 bytes (996.0 KB / 0.973 MiB)** —
+down from 5,297,451 bytes (5.05 MiB) unminified.
