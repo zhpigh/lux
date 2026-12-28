@@ -78,7 +78,7 @@ LuxOverlaySlot* lux_overlay_create(LuxOverlayRole role, bool is_dark, float dpi_
     slot->is_dark = is_dark;
     slot->dpi_scale = std::max(1.0f, dpi_scale);
 #ifdef _WIN32
-    (void)lux_overlay_wnd_proc;
+    (void)&lux_overlay_wnd_proc;
     configure_win32_overlay(nullptr, is_dark);
 #endif
     return slot;

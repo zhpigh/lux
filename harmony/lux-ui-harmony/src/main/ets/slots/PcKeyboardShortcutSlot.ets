@@ -69,83 +69,88 @@ export struct PcKeyboardShortcutSlot {
   }
 
   build() {
-    LuxCard({
-      palette: this.palette,
-      hairlineWidth: this.hairlineWidth,
-      cardPadding: LuxMetrics.space4
-    }) {
-      Column({ space: LuxMetrics.space3 }) {
-        Row({ space: LuxMetrics.space2 }) {
-          LuxIcon({
-            name: 'keyboard',
-            iconSize: LuxIconMetrics.navIconSize,
-            iconColor: this.palette.textPrimary
-          })
-          Text('PC 2in1 物理快捷键槽位')
-            .fontSize(LuxTypography.sectionTitleSize)
-            .fontWeight(FontWeight.Medium)
-            .fontFamily(LuxTypography.fontFamilySans)
-            .fontColor(this.palette.textPrimary)
-            .layoutWeight(1)
-          if (this.lastTriggered.length > 0) {
-            Text(`最近触发：${this.lastTriggered}`)
-              .fontSize(LuxTypography.microSize)
-              .fontFamily(LuxTypography.fontFamilyMono)
-              .fontColor(this.palette.textMuted)
+    // Single root container: ArkUI requires exactly one root node per build().
+    // The root Column owns the PC 2in1 keyboard focus + key event wiring.
+    Column() {
+      LuxCard({
+        palette: this.palette,
+        hairlineWidth: this.hairlineWidth,
+        cardPadding: LuxMetrics.space4
+      }) {
+        Column({ space: LuxMetrics.space3 }) {
+          Row({ space: LuxMetrics.space2 }) {
+            LuxIcon({
+              name: 'keyboard',
+              iconSize: LuxIconMetrics.navIconSize,
+              iconColor: this.palette.textPrimary
+            })
+            Text('PC 2in1 物理快捷键槽位')
+              .fontSize(LuxTypography.sectionTitleSize)
+              .fontWeight(FontWeight.Medium)
+              .fontFamily(LuxTypography.fontFamilySans)
+              .fontColor(this.palette.textPrimary)
+              .layoutWeight(1)
+            if (this.lastTriggered.length > 0) {
+              Text(`最近触发：${this.lastTriggered}`)
+                .fontSize(LuxTypography.microSize)
+                .fontFamily(LuxTypography.fontFamilyMono)
+                .fontColor(this.palette.textMuted)
+            }
           }
-        }
-        .width('100%')
+          .width('100%')
 
-        Column({ space: LuxMetrics.space2 }) {
-          ForEach(
-            this.bindings,
-            (item: LuxShortcutBinding) => {
-              Row({ space: LuxMetrics.space3 }) {
-                Text(item.label)
-                  .fontSize(LuxTypography.navItemSize)
-                  .fontFamily(LuxTypography.fontFamilySans)
-                  .fontColor(this.palette.textPrimary)
-                  .layoutWeight(1)
+          Column({ space: LuxMetrics.space2 }) {
+            ForEach(
+              this.bindings,
+              (item: LuxShortcutBinding) => {
+                Row({ space: LuxMetrics.space3 }) {
+                  Text(item.label)
+                    .fontSize(LuxTypography.navItemSize)
+                    .fontFamily(LuxTypography.fontFamilySans)
+                    .fontColor(this.palette.textPrimary)
+                    .layoutWeight(1)
 
-                // Monochrome keycap badge (radiusBtnXs 6vp, hairline border)
-                Text(item.keycap)
-                  .fontSize(LuxTypography.microSize)
-                  .fontFamily(LuxTypography.fontFamilyMono)
-                  .fontColor(this.palette.textSecondary)
-                  .padding({
-                    top: LuxMetrics.space1,
-                    bottom: LuxMetrics.space1,
-                    left: LuxMetrics.space2,
-                    right: LuxMetrics.space2
-                  })
-                  .backgroundColor(this.palette.bgCard2)
-                  .borderRadius(LuxMetrics.radiusBtnXs)
-                  .border({
-                    width: this.hairlineWidth,
-                    color: this.palette.border,
-                    radius: LuxMetrics.radiusBtnXs
-                  })
-              }
-              .width('100%')
-              .height(LuxMetrics.btnMdHeight)
-              .padding({ left: LuxMetrics.space2, right: LuxMetrics.space2 })
-              .borderRadius(LuxMetrics.radiusControl)
-              .backgroundColor(
-                this.lastTriggered === item.id
-                  ? this.palette.navActive
-                  : this.palette.transparent
-              )
-              .onClick(() => {
-                this.dispatchShortcut(item.id);
-              })
-            },
-            (item: LuxShortcutBinding) => item.id
-          )
+                  // Monochrome keycap badge (radiusBtnXs 6vp, hairline border)
+                  Text(item.keycap)
+                    .fontSize(LuxTypography.microSize)
+                    .fontFamily(LuxTypography.fontFamilyMono)
+                    .fontColor(this.palette.textSecondary)
+                    .padding({
+                      top: LuxMetrics.space1,
+                      bottom: LuxMetrics.space1,
+                      left: LuxMetrics.space2,
+                      right: LuxMetrics.space2
+                    })
+                    .backgroundColor(this.palette.bgCard2)
+                    .borderRadius(LuxMetrics.radiusBtnXs)
+                    .border({
+                      width: this.hairlineWidth,
+                      color: this.palette.border,
+                      radius: LuxMetrics.radiusBtnXs
+                    })
+                }
+                .width('100%')
+                .height(LuxMetrics.btnMdHeight)
+                .padding({ left: LuxMetrics.space2, right: LuxMetrics.space2 })
+                .borderRadius(LuxMetrics.radiusControl)
+                .backgroundColor(
+                  this.lastTriggered === item.id
+                    ? this.palette.navActive
+                    : this.palette.transparent
+                )
+                .onClick(() => {
+                  this.dispatchShortcut(item.id);
+                })
+              },
+              (item: LuxShortcutBinding) => item.id
+            )
+          }
+          .width('100%')
         }
         .width('100%')
       }
-      .width('100%')
     }
+    .width('100%')
     .focusable(true)
     .onKeyEvent((event: KeyEvent) => {
       const delegate = new LuxKeyboardDelegate(this.bindings, (id: string) => {

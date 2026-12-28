@@ -147,7 +147,7 @@ bool TrayIconController::attach(
     nid.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP;
     nid.uCallbackMessage = kWmTrayCallback;
     nid.hIcon = static_icon_;
-    wcsncpy(nid.szTip, tooltip_.c_str(), ARRAYSIZE(nid.szTip) - 1U);
+    (void)wcsncpy_s(nid.szTip, ARRAYSIZE(nid.szTip), tooltip_.c_str(), _TRUNCATE);
 
     attached_ = (Shell_NotifyIconW(NIM_ADD, &nid) == TRUE);
     apply_icon(static_icon_);
