@@ -3,9 +3,11 @@
     "name": "lux_ui_harmony",
     "type": "har",
     "deviceTypes": [
-      "phone",
+      "default",
       "tablet",
-      "2in1"
+      "2in1",
+      "wearable",
+      "tv"
     ]
   }
 }
