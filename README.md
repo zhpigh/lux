@@ -86,7 +86,7 @@ All figures below are directly measured from local release / verification builds
 | :--- | :--- | :---: | :--- | :--- |
 | **Apple** | `LuxUIApple` Release (`LuxShowcaseMac` + `LuxCore`) | **`2.5 MB`** | Unit tests green · `swiftc` headless typecheck green | MIT / Apache-2.0 |
 | **Windows 11** | `lux-ui-win` PE32+ Showcase binary | **`121 KB`** | C++20 + C ABI unit tests green · `clang++ -Werror` green | MIT / Apache-2.0 |
-| **Android** | `lux-ui-android` Showcase APK | **`7.0 MB`** | Gradle JVM unit tests green · `kotlinc` green | MIT / Apache-2.0 |
+| **Android** | `lux-ui-android` Release APK (R8 Full Mode, `arm64-v8a`, zero Material3) | **`0.973 MiB` (`996 KB`)** | 16/16 Gradle JVM unit tests green · R8 verified | MIT / Apache-2.0 |
 | **HarmonyOS NEXT** | `@lux-ui/harmony` HAR (`lux-ui-harmony`) | Source HAR | ArkTS token & parity tests green · zero `: any` | MIT / Apache-2.0 |
 | **Linux** | `lux-ui-linux` GTK4 + C11 library & showcase | Native C11 | Core & C11 `-Wall -Wextra -Werror` tests green | MIT / Apache-2.0 |
 | **Layer 0 & Contracts** | Codegen + Contracts + QA Suite | Pure stdlib | `codegen.py --check`, `test_codegen.py`, `validate_contracts.py` & `tokens_parity` green | MIT / Apache-2.0 |

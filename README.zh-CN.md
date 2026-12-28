@@ -86,7 +86,7 @@ LuxTokens.swift      lux_tokens.hpp       LuxTokens.kt         LuxTokens.ets    
 | :--- | :--- | :---: | :--- | :--- |
 | **Apple** | `LuxUIApple` Release（`LuxShowcaseMac` + `LuxCore`） | **`2.5 MB`** | 单元测试全绿 · `swiftc` 无头类型检查通过 | MIT / Apache-2.0 |
 | **Windows 11** | `lux-ui-win` PE32+ Showcase 可执行文件 | **`121 KB`** | C++20 与 C ABI 单测全绿 · `clang++ -Werror` 通过 | MIT / Apache-2.0 |
-| **Android** | `lux-ui-android` Showcase APK | **`7.0 MB`** | Gradle JVM 单测全绿 · `kotlinc` 编译通过 | MIT / Apache-2.0 |
+| **Android** | `lux-ui-android` Release APK（R8 Full Mode、`arm64-v8a`、零 Material3） | **`0.973 MiB`（`996 KB`）** | 16/16 Gradle JVM 单测全绿 · R8 静态验包通过 | MIT / Apache-2.0 |
 | **HarmonyOS NEXT** | `@lux-ui/harmony` HAR（`lux-ui-harmony`） | 源码 HAR | ArkTS Token 与契约单测全绿 · 零 `: any` 逃逸 | MIT / Apache-2.0 |
 | **Linux** | `lux-ui-linux` GTK4 + C11 库与 Showcase | 原生 C11 | 核心单测全绿 · C11 `-Wall -Wextra -Werror` 通过 | MIT / Apache-2.0 |
 | **Layer 0 与契约** | Codegen + Contracts + QA 门禁套件 | 纯标准库 | `codegen.py --check`、`test_codegen.py`、`validate_contracts.py` 与 `tokens_parity` 全绿 | MIT / Apache-2.0 |
