@@ -175,7 +175,7 @@ void LuxButton::emit(RenderList& out, const Palette& pal, float dpi_scale) const
             break;
         case ButtonVariant::Destructive:
             bg = pal.status_red;
-            fg = ColorRgba::rgb(0xFF, 0xFF, 0xFF);
+            fg = tokens::kDestructiveFg;
             border = {0.0f, ColorRgba::transparent()};
             break;
     }

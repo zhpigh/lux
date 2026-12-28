@@ -239,6 +239,11 @@ inline constexpr ColorRgba kResizerIdle = ColorRgba::transparent();
 inline constexpr ColorRgba kResizerHover = ColorRgba::rgba(128, 128, 128, 46);  // 0.18
 inline constexpr ColorRgba kResizerActive = ColorRgba::rgba(128, 128, 128, 71); // 0.28
 
+inline constexpr ColorRgba kDestructiveFg = ColorRgba::rgb(0xFF, 0xFF, 0xFF);
+inline constexpr ColorRgba kOverlayShadowSoft = ColorRgba::rgba(0, 0, 0, 80);   // Toast elevation
+inline constexpr ColorRgba kOverlayShadowMd = ColorRgba::rgba(0, 0, 0, 96);     // PopMenu elevation
+inline constexpr ColorRgba kOverlayShadowLg = ColorRgba::rgba(0, 0, 0, 110);    // Modal elevation
+
 inline constexpr std::string_view kFontPrimary = "Segoe UI Variable";
 inline constexpr std::string_view kFontCjkFallback = "Microsoft YaHei UI";
 inline constexpr std::string_view kFontMono = "Cascadia Mono";

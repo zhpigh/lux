@@ -80,6 +80,10 @@ void test_tokens_ssot() {
     EXPECT_TRUE(light.status_yellow == ColorRgba::rgb(0xB2, 0x50, 0x00));
     EXPECT_TRUE(light.status_red == ColorRgba::rgb(0xD7, 0x00, 0x15));
 
+    EXPECT_TRUE(tokens::kDestructiveFg.is_opaque());
+    EXPECT_TRUE(tokens::kOverlayShadowSoft.a < tokens::kOverlayShadowMd.a);
+    EXPECT_TRUE(tokens::kOverlayShadowMd.a < tokens::kOverlayShadowLg.a);
+
     // Hairline & zero thick border gate.
     EXPECT_NEAR(tokens::metrics::hairline_px(1.0f), 1.0f, 1e-4f);
     EXPECT_NEAR(tokens::metrics::hairline_px(1.75f), 1.0f, 1e-4f);
