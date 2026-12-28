@@ -1,0 +1,327 @@
+/**
+ * LuxShellChrome.ets — Modular Chrome Subcomponents for LuxShell.
+ *
+ * Contains:
+ * - LuxSidebarNavRow: unified 36vp navigation item (expanded & centered rail modes)
+ * - LuxSidebarFooter: Feedback -> Settings -> Dual-mounted Theme Control (persistent centered cycle button)
+ * - LuxPhoneTopBar & LuxPhoneBottomBar: 3.5x DPR opaque top-band guard + neutral bottom tab bar
+ *
+ * License: MIT OR Apache-2.0
+ */
+
+import { LuxBrandMotion } from '../components/LuxBrandMotion';
+import { LuxButton } from '../components/LuxButton';
+import { LuxIcon } from '../components/LuxIcon';
+import { LuxBackButton } from '../components/LuxListRow';
+import { LuxSegmentedControl } from '../components/LuxSegmentedControl';
+import { cycleLuxThemeMode, LuxThemeMode } from '../tokens/LuxTheme';
+import {
+  LUX_DARK_PALETTE,
+  LuxColorPalette,
+  LuxHarmonyOptics,
+  LuxIconMetrics,
+  LuxMetrics,
+  LuxTypography
+} from '../tokens/LuxTokens';
+import {
+  LUX_THEME_SEGMENTS,
+  LuxNavItem,
+  resolveThemeCycleIcon
+} from './LuxShellTypes';
+
+@Component
+export struct LuxSidebarNavRow {
+  @Prop item: LuxNavItem = { id: '', label: '', icon: 'home' };
+  @Prop active: boolean = false;
+  @Prop compactRail: boolean = false;
+  @Prop isSettingsIcon: boolean = false;
+  @Prop palette: LuxColorPalette = LUX_DARK_PALETTE;
+  onTap?: () => void;
+
+  @State private hovered: boolean = false;
+
+  build() {
+    Row({ space: this.compactRail ? LuxMetrics.space0 : LuxMetrics.space2 }) {
+      LuxIcon({
+        name: this.item.icon,
+        iconSize: this.isSettingsIcon
+          ? LuxIconMetrics.settingsNavIconSize
+          : LuxIconMetrics.navIconSize,
+        iconColor: this.active ? this.palette.textPrimary : this.palette.textSecondary
+      })
+      if (!this.compactRail) {
+        Text(this.item.label)
+          .fontSize(LuxTypography.navItemSize)
+          .fontWeight(this.active ? FontWeight.Medium : FontWeight.Regular)
+          .fontFamily(LuxTypography.fontFamilySans)
+          .fontColor(this.active ? this.palette.textPrimary : this.palette.textSecondary)
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .layoutWeight(1)
+      }
+    }
+    .width(this.compactRail ? LuxMetrics.navItemHeight : '100%')
+    .height(LuxMetrics.navItemHeight)
+    .padding({
+      left: this.compactRail ? LuxMetrics.space0 : LuxMetrics.btnSmPadX,
+      right: this.compactRail ? LuxMetrics.space0 : LuxMetrics.btnSmPadX
+    })
+    .justifyContent(this.compactRail ? FlexAlign.Center : FlexAlign.Start)
+    .alignItems(VerticalAlign.Center)
+    .borderRadius(LuxMetrics.radiusControl)
+    .backgroundColor(
+      this.active
+        ? this.palette.navActive
+        : (this.hovered ? this.palette.navHover : this.palette.transparent)
+    )
+    .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.98 })
+    .onHover((hovering: boolean) => {
+      this.hovered = hovering;
+    })
+    .onClick(() => {
+      if (this.onTap) {
+        this.onTap();
+      }
+    })
+  }
+}
+
+@Component
+export struct LuxSidebarFooter {
+  @Prop compactRail: boolean = false;
+  @Prop inSettings: boolean = false;
+  @Prop themeMode: LuxThemeMode = 'system';
+  @Prop palette: LuxColorPalette = LUX_DARK_PALETTE;
+  @Prop reducedMotion: boolean = false;
+  onOpenFeedback?: () => void;
+  onOpenSettings?: () => void;
+  onChangeThemeMode?: (mode: LuxThemeMode) => void;
+
+  @State private cycleHovered: boolean = false;
+
+  build() {
+    Column({ space: LuxMetrics.space1 }) {
+      LuxSidebarNavRow({
+        item: { id: '__feedback__', label: '反馈', icon: 'feedback' },
+        active: false,
+        compactRail: this.compactRail,
+        palette: this.palette,
+        onTap: () => {
+          if (this.onOpenFeedback) {
+            this.onOpenFeedback();
+          }
+        }
+      })
+
+      LuxSidebarNavRow({
+        item: { id: '__settings__', label: '设置', icon: 'settings' },
+        active: this.inSettings,
+        compactRail: this.compactRail,
+        palette: this.palette,
+        onTap: () => {
+          if (this.onOpenSettings) {
+            this.onOpenSettings();
+          }
+        }
+      })
+
+      // Dual-mounted theme control: expanded 28vp bar + always-mounted centered single collapsed cycle button
+      Column() {
+        Column() {
+          LuxSegmentedControl({
+            options: LUX_THEME_SEGMENTS,
+            selectedId: this.themeMode,
+            palette: this.palette,
+            fullWidth: true,
+            iconOnly: true,
+            reducedMotion: this.reducedMotion,
+            onSelect: (id: string) => {
+              if (this.onChangeThemeMode) {
+                this.onChangeThemeMode(id as LuxThemeMode);
+              }
+            }
+          })
+        }
+        .width('100%')
+        .padding({ top: LuxMetrics.space2 })
+        .visibility(this.compactRail ? Visibility.None : Visibility.Visible)
+
+        Row() {
+          Row() {
+            LuxIcon({
+              name: resolveThemeCycleIcon(this.themeMode),
+              iconSize: LuxIconMetrics.collapsedThemeIconSize,
+              iconColor: this.palette.textSecondary
+            })
+          }
+          .width(LuxMetrics.navItemHeight)
+          .height(LuxMetrics.navItemHeight)
+          .justifyContent(FlexAlign.Center)
+          .alignItems(VerticalAlign.Center)
+          .borderRadius(LuxMetrics.radiusControl)
+          .backgroundColor(this.cycleHovered ? this.palette.navHover : this.palette.transparent)
+          .border({ width: LuxMetrics.borderNone, color: this.palette.transparent })
+          .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
+          .accessibilityText('切换主题')
+          .onHover((hovering: boolean) => {
+            this.cycleHovered = hovering;
+          })
+          .onClick(() => {
+            if (this.onChangeThemeMode) {
+              this.onChangeThemeMode(cycleLuxThemeMode(this.themeMode));
+            }
+          })
+        }
+        .width('100%')
+        .justifyContent(FlexAlign.Center)
+        .visibility(this.compactRail ? Visibility.Visible : Visibility.None)
+      }
+      .width('100%')
+      .alignItems(HorizontalAlign.Center)
+    }
+    .width('100%')
+    .alignItems(this.compactRail ? HorizontalAlign.Center : HorizontalAlign.Start)
+    .padding({
+      top: LuxMetrics.space2,
+      bottom: LuxMetrics.space3,
+      left: this.compactRail ? LuxMetrics.space0 : LuxMetrics.space2,
+      right: this.compactRail ? LuxMetrics.space0 : LuxMetrics.space2
+    })
+  }
+}
+
+@Component
+export struct LuxPhoneTopBar {
+  @Prop brandName: string = 'jvs';
+  @Prop inSettings: boolean = false;
+  @Prop themeMode: LuxThemeMode = 'system';
+  @Prop palette: LuxColorPalette = LUX_DARK_PALETTE;
+  @Prop hairlineWidth: number = LuxMetrics.hairlineWidth;
+  @Prop reducedMotion: boolean = false;
+  onCloseSettings?: () => void;
+  onOpenSettings?: () => void;
+  onChangeThemeMode?: (mode: LuxThemeMode) => void;
+
+  build() {
+    Row({ space: LuxMetrics.space2 }) {
+      if (this.inSettings) {
+        LuxBackButton({
+          label: '返回',
+          palette: this.palette,
+          onBack: () => {
+            if (this.onCloseSettings) {
+              this.onCloseSettings();
+            }
+          }
+        })
+        Blank()
+        Text('设置')
+          .fontSize(LuxTypography.sectionTitleSize)
+          .fontWeight(FontWeight.Medium)
+          .fontFamily(LuxTypography.fontFamilySans)
+          .fontColor(this.palette.textPrimary)
+        Blank()
+      } else {
+        LuxBrandMotion({
+          brandSize: LuxIconMetrics.orbBrandSize,
+          palette: this.palette,
+          reducedMotion: this.reducedMotion
+        })
+        Text(this.brandName)
+          .fontSize(LuxTypography.sectionTitleSize)
+          .fontWeight(FontWeight.Medium)
+          .fontFamily(LuxTypography.fontFamilySans)
+          .fontColor(this.palette.textPrimary)
+        Blank()
+        LuxButton({
+          icon: resolveThemeCycleIcon(this.themeMode),
+          iconOnly: true,
+          variant: 'ghost',
+          buttonSize: 'sm',
+          palette: this.palette,
+          onAction: () => {
+            if (this.onChangeThemeMode) {
+              this.onChangeThemeMode(cycleLuxThemeMode(this.themeMode));
+            }
+          }
+        })
+        LuxButton({
+          icon: 'settings',
+          iconOnly: true,
+          variant: 'ghost',
+          buttonSize: 'sm',
+          palette: this.palette,
+          onAction: () => {
+            if (this.onOpenSettings) {
+              this.onOpenSettings();
+            }
+          }
+        })
+      }
+    }
+    .width('100%')
+    .height(LuxHarmonyOptics.topBandOpaqueGuardHeight)
+    .padding({ left: LuxMetrics.space4, right: LuxMetrics.space3 })
+    .backgroundColor(this.palette.bgCanvas)
+    .opacity(LuxHarmonyOptics.solidAlpha)
+    .border({
+      width: { bottom: this.hairlineWidth },
+      color: this.palette.border
+    })
+  }
+}
+
+@Component
+export struct LuxPhoneBottomBar {
+  @Prop navItems: LuxNavItem[] = [];
+  @Prop activeNavId: string = '';
+  @Prop palette: LuxColorPalette = LUX_DARK_PALETTE;
+  @Prop hairlineWidth: number = LuxMetrics.hairlineWidth;
+  onSelectNav?: (id: string) => void;
+
+  build() {
+    Row() {
+      ForEach(
+        this.navItems,
+        (item: LuxNavItem) => {
+          Column({ space: LuxMetrics.segGap }) {
+            LuxIcon({
+              name: item.icon,
+              iconSize: LuxIconMetrics.navIconSize,
+              iconColor: item.id === this.activeNavId
+                ? this.palette.textPrimary
+                : this.palette.textMuted
+            })
+            Text(item.label)
+              .fontSize(LuxTypography.microSize)
+              .fontFamily(LuxTypography.fontFamilySans)
+              .fontColor(
+                item.id === this.activeNavId
+                  ? this.palette.textPrimary
+                  : this.palette.textMuted
+              )
+          }
+          .layoutWeight(1)
+          .height(LuxMetrics.bottomTabBarHeight)
+          .justifyContent(FlexAlign.Center)
+          .alignItems(HorizontalAlign.Center)
+          .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
+          .onClick(() => {
+            if (this.onSelectNav) {
+              this.onSelectNav(item.id);
+            }
+          })
+        },
+        (item: LuxNavItem) => item.id
+      )
+    }
+    .width('100%')
+    .height(LuxMetrics.bottomTabBarHeight)
+    .backgroundColor(this.palette.bgSidebar)
+    .opacity(LuxHarmonyOptics.solidAlpha)
+    .border({
+      width: { top: this.hairlineWidth },
+      color: this.palette.border
+    })
+  }
+}
