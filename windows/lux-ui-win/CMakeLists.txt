@@ -1,0 +1,91 @@
+cmake_minimum_required(VERSION 3.20)
+project(lux_ui_win VERSION 0.1.0 LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+option(LUX_UI_WIN_BUILD_TESTS "Build unit tests for lux-ui-win core" ON)
+option(LUX_UI_WIN_BUILD_SHOWCASE "Build lux_showcase_win preview executable" ON)
+
+set(LUX_CORE_SOURCES
+    src/layout.cpp
+    src/components.cpp
+    src/components_primitives.cpp
+    src/components_overlay.cpp
+    src/motion.cpp
+    src/orb_motion.cpp
+    src/single_instance.cpp
+    src/c_abi.cpp
+)
+
+set(LUX_WIN32_SOURCES
+    src/win32/mica.cpp
+    src/win32/d2d_warp.cpp
+    src/win32/single_instance.cpp
+    src/win32/tray_icon.cpp
+    src/win32/window.cpp
+)
+
+if(WIN32)
+    add_library(lux_ui_win STATIC ${LUX_CORE_SOURCES} ${LUX_WIN32_SOURCES})
+    target_compile_definitions(lux_ui_win PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
+    target_link_libraries(lux_ui_win PUBLIC
+        d2d1
+        dwrite
+        dwmapi
+        d3d11
+        dxgi
+        shell32
+        user32
+        gdi32
+        advapi32
+        ole32
+    )
+else()
+    add_library(lux_ui_win STATIC ${LUX_CORE_SOURCES})
+endif()
+
+target_include_directories(lux_ui_win
+    PUBLIC
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+        $<INSTALL_INTERFACE:include>
+    PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src
+)
+
+if(MSVC)
+    target_compile_options(lux_ui_win PRIVATE /W4 /WX /permissive- /utf-8)
+    target_link_options(lux_ui_win INTERFACE
+        "/MANIFEST:EMBED"
+        "/MANIFESTINPUT:${CMAKE_CURRENT_SOURCE_DIR}/assets/lux-ui-win.manifest"
+    )
+else()
+    target_compile_options(lux_ui_win PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+
+if(LUX_UI_WIN_BUILD_SHOWCASE)
+    if(WIN32)
+        add_executable(lux_showcase_win WIN32 examples/lux_showcase_win.cpp)
+    else()
+        add_executable(lux_showcase_win examples/lux_showcase_win.cpp)
+    endif()
+    target_link_libraries(lux_showcase_win PRIVATE lux_ui_win)
+    if(MSVC)
+        target_compile_options(lux_showcase_win PRIVATE /W4 /WX /permissive- /utf-8)
+    else()
+        target_compile_options(lux_showcase_win PRIVATE -Wall -Wextra -Wpedantic -Werror)
+    endif()
+endif()
+
+if(LUX_UI_WIN_BUILD_TESTS)
+    enable_testing()
+    add_executable(test_lux_win_core tests/test_lux_win_core.cpp)
+    target_link_libraries(test_lux_win_core PRIVATE lux_ui_win)
+    if(MSVC)
+        target_compile_options(test_lux_win_core PRIVATE /W4 /WX /permissive- /utf-8)
+    else()
+        target_compile_options(test_lux_win_core PRIVATE -Wall -Wextra -Wpedantic -Werror)
+    endif()
+    add_test(NAME lux_win_core_unit_tests COMMAND test_lux_win_core)
+endif()
