@@ -1,0 +1,17 @@
+{
+  "name": "@lux-ui/harmony",
+  "version": "0.1.0",
+  "description": "Lux UI — Clean-room native HarmonyOS NEXT ArkTS + ArkUI shared HAR component library covering Phone, Foldable, Tablet, and PC 2in1.",
+  "main": "Index.ets",
+  "author": "Sovereign Suite Contributors",
+  "license": "MIT OR Apache-2.0",
+  "keywords": [
+    "harmonyos",
+    "arkts",
+    "arkui",
+    "lux-ui",
+    "design-system",
+    "har"
+  ],
+  "dependencies": {}
+}
