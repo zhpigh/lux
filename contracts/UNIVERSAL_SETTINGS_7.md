@@ -1,7 +1,7 @@
 # 全系 7 大通用设置页数据驱动契约（`lux.contracts.universal-settings-7.v1`）
 
 > **权威真相源**：遵循 `sovereign-dual-iceberg-ui.md`、`sovereign-brain-ui.md`、`unified-component-metrics-ssot.md` 与 `jvs-global-visual-standard.md`。  
-> **机读 Schema**：[settings-7-pages.json](file:///Users/zhanping/orca/workspaces/lux-ui/w2-contracts-slots/contracts/schema/settings-7-pages.json)  
+> **机读 Schema**：[settings-7-pages.json](schema/settings-7-pages.json)  
 > **Token 与原生语言约束**：全系 5 端原生 UI（Apple Swift / Windows C++20 + C ABI / Android Kotlin+Compose / HarmonyOS ArkTS+ArkUI / Linux GTK4）100% 读取 `lux-tokens.json` 生成常量，严禁硬编码魔法数字；7 大通用设置页由统一 Schema 驱动渲染，业务页自然插在「通用」与「AI 与模型」之间，**严禁设立「产品专属」杂物桶或「已自定义（L2）」侧栏项**。
 
 ---

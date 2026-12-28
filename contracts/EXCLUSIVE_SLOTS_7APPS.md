@@ -1,6 +1,6 @@
 # 全系 7 端专属原生业务扩展槽位规范（`lux.contracts.exclusive-slots-7apps.v1`）
 
-> **机读 Schema**：[exclusive-slots-7apps.json](file:///Users/zhanping/orca/workspaces/lux-ui/w2-contracts-slots/contracts/schema/exclusive-slots-7apps.json)  
+> **机读 Schema**：[exclusive-slots-7apps.json](schema/exclusive-slots-7apps.json)  
 > **覆盖范围**：全部 7 款产品（`ori` 6 项 · `mgo` 7 项 · `jvs` 8 项 · `flx` 9 项 · `sen` 8 项 · `neo` 8 项 · `emo` 8 项，共 **54 项**原生业务槽位）。  
 > **通用接入红线（所有槽位强制遵守）**：
 > 1. **官方原生 UI 语言硬锁定**：Apple（macOS/iOS/iPadOS）用 **Swift**、Windows 用 **C++20**（官方 Win32 + Direct2D + DirectWrite + `Windows.UI.Composition`，通过稳定 C ABI 桥接纯 Rust 业务核）、Android 用 **Kotlin + Jetpack Compose**、HarmonyOS 用 **ArkTS + ArkUI**、Linux 用 **GTK4**；
