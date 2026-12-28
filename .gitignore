@@ -1,0 +1,41 @@
+# OS & Editors
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.idea/
+.vscode/
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.venv/
+
+# Apple / Swift / Xcode
+.build/
+.swiftpm/
+DerivedData/
+*.xcodeproj/xcuserdata/
+*.xcworkspace/xcuserdata/
+
+# Rust (Windows / Linux)
+target/
+Cargo.lock
+
+# Android / Gradle / Kotlin
+.gradle/
+build/
+local.properties
+*.apk
+*.aab
+
+# HarmonyOS / Hvigor / ArkTS
+.hvigor/
+oh_modules/
+hvigorfile.ts.cache
+
+# Temporary & test output
+tmp/
+*.log
