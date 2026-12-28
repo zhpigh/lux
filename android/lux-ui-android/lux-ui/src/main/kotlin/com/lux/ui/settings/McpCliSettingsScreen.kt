@@ -1,0 +1,202 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+package com.lux.ui.settings
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import com.lux.ui.components.LuxBadge
+import com.lux.ui.components.LuxButton
+import com.lux.ui.components.LuxButtonSize
+import com.lux.ui.components.LuxButtonVariant
+import com.lux.ui.components.LuxCard
+import com.lux.ui.components.LuxCardRow
+import com.lux.ui.components.LuxDeadManRollbackBanner
+import com.lux.ui.components.LuxIconButton
+import com.lux.ui.components.LuxIconGlyph
+import com.lux.ui.components.LuxListCard
+import com.lux.ui.components.LuxSegmentedControl
+import com.lux.ui.components.LuxSwitch
+import com.lux.ui.shell.LuxSettingsPageScaffold
+import com.lux.ui.theme.LuxTheme
+
+/**
+ * Universal Settings 3/7: MCP & CLI (MCP 与 CLI).
+ * 3-tab segmented switch (MCP | CLI | 权限), 4 equal-width permission cards (never a SegmentedControl),
+ * collapsible permission guide, anti-lockout rollback banner, and 4-column access table with log jump.
+ */
+@Composable
+fun McpCliSettingsScreen(
+    state: LuxMcpCliState,
+    onStateChange: (LuxMcpCliState) -> Unit,
+    onJumpToOpLog: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = LuxTheme.colors
+    val typography = LuxTheme.typography
+    var guideExpanded by remember { mutableStateOf(false) }
+    var previousPerm by remember { mutableStateOf<LuxGlobalPermissionLevel?>(null) }
+
+    LuxSettingsPageScaffold(
+        title = "MCP 与 CLI",
+        subtitle = "管理本机连接通道、命令行能力与统一访问权限。",
+        modifier = modifier,
+        headerExtra = {
+            LuxSegmentedControl(
+                options = listOf("MCP", "CLI", "权限"),
+                selectedIndex = state.activeTab,
+                onSelect = { onStateChange(state.copy(activeTab = it)) }
+            )
+        }
+    ) {
+        if (previousPerm != null) {
+            LuxDeadManRollbackBanner(
+                visible = true,
+                initialSeconds = 10,
+                onKeep = { previousPerm = null },
+                onRevert = {
+                    previousPerm?.let { old -> onStateChange(state.copy(globalPermission = old)) }
+                    previousPerm = null
+                }
+            )
+        }
+
+        when (state.activeTab) {
+            0 -> {
+                LuxListCard {
+                    LuxCardRow(
+                        title = "本地标准通道 (stdio)",
+                        subtitle = "默认开启，供本机客户端零配置直连",
+                        trailing = {
+                            LuxSwitch(
+                                checked = state.stdioEnabled,
+                                compact = true,
+                                onCheckedChange = { onStateChange(state.copy(stdioEnabled = it)) }
+                            )
+                        }
+                    )
+                    LuxCardRow(
+                        title = "本地 HTTP 服务",
+                        subtitle = "按需开启，仅监听本机回环地址",
+                        showDivider = false,
+                        trailing = {
+                            LuxSwitch(
+                                checked = state.httpEnabled,
+                                compact = true,
+                                onCheckedChange = { onStateChange(state.copy(httpEnabled = it)) }
+                            )
+                        }
+                    )
+                }
+            }
+            1 -> {
+                LuxListCard {
+                    val entries = state.cliGroups.entries.toList()
+                    entries.forEachIndexed { idx, (groupName, enabled) ->
+                        LuxCardRow(
+                            title = groupName,
+                            showDivider = idx < entries.lastIndex,
+                            trailing = {
+                                LuxSwitch(
+                                    checked = enabled,
+                                    compact = true,
+                                    onCheckedChange = { next ->
+                                        onStateChange(
+                                            state.copy(cliGroups = state.cliGroups + (groupName to next))
+                                        )
+                                    }
+                                )
+                            }
+                        )
+                    }
+                }
+            }
+            else -> {
+                // 4 equal-width selectable cards (never SegmentedControl per SSOT)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(LuxTheme.metrics.s2)
+                ) {
+                    LuxGlobalPermissionLevel.entries.forEach { level ->
+                        val selected = state.globalPermission == level
+                        LuxCard(
+                            modifier = Modifier.weight(1f),
+                            backgroundColor = if (selected) colors.navActive else colors.bgCard,
+                            borderColor = if (selected) colors.borderStrong else colors.border,
+                            onClick = {
+                                if (level == LuxGlobalPermissionLevel.DENY && state.globalPermission != level) {
+                                    previousPerm = state.globalPermission
+                                }
+                                onStateChange(state.copy(globalPermission = level))
+                            }
+                        ) {
+                            BasicText(
+                                text = level.label,
+                                style = typography.captionMedium.copy(
+                                    color = if (selected) colors.textPrimary else colors.textSecondary
+                                )
+                            )
+                            BasicText(
+                                text = level.summary,
+                                style = typography.micro.copy(color = colors.textMuted)
+                            )
+                        }
+                    }
+                }
+
+                LuxButton(
+                    text = if (guideExpanded) "▾ 权限说明" else "▸ 权限说明",
+                    size = LuxButtonSize.XS,
+                    variant = LuxButtonVariant.GHOST,
+                    onClick = { guideExpanded = !guideExpanded }
+                )
+
+                if (guideExpanded) {
+                    LuxCard(modifier = Modifier.fillMaxWidth()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(LuxTheme.metrics.s1)) {
+                            LuxGlobalPermissionLevel.entries.forEach { level ->
+                                BasicText(
+                                    text = "${level.label}：${level.summary}",
+                                    style = typography.caption.copy(color = colors.textSecondary)
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // 4-column access control list with clock jump to OpLog
+                LuxListCard {
+                    state.accessRows.forEachIndexed { idx, row ->
+                        LuxCardRow(
+                            title = row.name,
+                            subtitle = row.scope,
+                            showDivider = idx < state.accessRows.lastIndex,
+                            trailing = {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(LuxTheme.metrics.s2)
+                                ) {
+                                    LuxBadge(text = row.policy)
+                                    LuxIconButton(
+                                        glyph = LuxIconGlyph.CLOCK,
+                                        contentDescription = "查看操作日志",
+                                        outlined = false,
+                                        onClick = onJumpToOpLog
+                                    )
+                                }
+                            }
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
