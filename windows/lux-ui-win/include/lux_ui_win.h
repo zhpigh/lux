@@ -72,6 +72,13 @@ typedef struct LuxRect {
     float height;
 } LuxRect;
 
+#ifdef _WIN32
+struct ID2D1RenderTarget;
+struct ID2D1Brush;
+bool lux_win_draw_svg_icon(struct ID2D1RenderTarget* target, struct ID2D1Brush* brush, const char* path,
+                           LuxRect view, LuxRect destination, float stroke_width, bool even_odd);
+#endif
+
 typedef struct LuxPaletteC {
     LuxResolvedTheme theme;
     LuxColorRgba bg_canvas;

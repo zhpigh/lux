@@ -9,6 +9,7 @@ option(LUX_UI_WIN_BUILD_TESTS "Build unit tests for lux-ui-win core" ON)
 option(LUX_UI_WIN_BUILD_SHOWCASE "Build lux_showcase_win preview executable" ON)
 
 set(LUX_CORE_SOURCES
+    src/svg_path.cpp
     src/layout.cpp
     src/components.cpp
     src/components_primitives.cpp
@@ -20,6 +21,7 @@ set(LUX_CORE_SOURCES
 )
 
 set(LUX_WIN32_SOURCES
+    src/win32/d2d_svg_icon.cpp
     src/win32/mica.cpp
     src/win32/d2d_warp.cpp
     src/win32/single_instance.cpp
@@ -67,6 +69,10 @@ if(LUX_UI_WIN_BUILD_SHOWCASE)
         add_executable(lux_showcase_win examples/lux_showcase_win.cpp)
     endif()
     target_link_libraries(lux_showcase_win PRIVATE lux_ui_win)
+    target_include_directories(lux_showcase_win PRIVATE src)
+    if(MINGW)
+        target_link_options(lux_showcase_win PRIVATE -municode)
+    endif()
     if(MSVC)
         target_compile_options(lux_showcase_win PRIVATE /W4 /WX /permissive- /utf-8)
         target_link_options(lux_showcase_win PRIVATE
@@ -88,4 +94,12 @@ if(LUX_UI_WIN_BUILD_TESTS)
         target_compile_options(test_lux_win_core PRIVATE -Wall -Wextra -Wpedantic -Werror)
     endif()
     add_test(NAME lux_win_core_unit_tests COMMAND test_lux_win_core)
+    add_executable(test_svg_path tests/test_svg_path.cpp)
+    target_link_libraries(test_svg_path PRIVATE lux_ui_win)
+    if(MSVC)
+        target_compile_options(test_svg_path PRIVATE /W4 /WX /permissive- /utf-8)
+    else()
+        target_compile_options(test_svg_path PRIVATE -Wall -Wextra -Wpedantic -Werror)
+    endif()
+    add_test(NAME svg_path_tests COMMAND test_svg_path)
 endif()

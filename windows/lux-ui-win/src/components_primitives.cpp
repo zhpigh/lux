@@ -59,6 +59,16 @@ void LuxNavItem::emit(RenderList& out, const Palette& pal) const {
         out.push_cmd(std::move(pill));
     }
 
+    if (icon) {
+        const float size = icon->default_size;
+        RenderCmd glyph{};
+        glyph.kind = CmdKind::SvgIcon;
+        glyph.icon = icon;
+        glyph.rect = {collapsed ? r.center_x() - size / 2 : r.x + tokens::metrics::kNavItemPadX,
+                      r.center_y() - size / 2, size, size};
+        glyph.fill = active ? pal.text_primary : pal.text_secondary;
+        out.push_cmd(std::move(glyph));
+    }
     if (!collapsed) {
         RenderCmd txt{};
         txt.kind = CmdKind::Text;

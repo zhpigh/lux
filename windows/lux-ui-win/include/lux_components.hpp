@@ -134,6 +134,7 @@ struct LuxNavItem {
     bool active = false;
     bool hovered = false;
     bool collapsed = false;
+    const tokens::VectorIcon* icon = nullptr;
 
     void emit(RenderList& out, const Palette& pal) const;
 };

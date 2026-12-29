@@ -27,6 +27,7 @@ def emit_cpp20(bundle: TokenBundle) -> str:
         "#include <cstddef>",
         "#include <cstdint>",
         "#include <string_view>",
+        '#include "lux_icon_tokens.hpp"',
         "",
         "namespace lux::tokens {",
         f'inline constexpr std::string_view kVersion = "{bundle.raw_tokens["version"]}";',
@@ -51,8 +52,6 @@ def emit_cpp20(bundle: TokenBundle) -> str:
         "struct CubicBezier { float x1; float y1; float x2; float y2; };",
         "struct SpringSpec { float stiffness; float damping; float mass; float apple_response; float apple_damping_fraction; };",
         "struct SpiritMotion { int duration_ms; CubicBezier curve; int fps; float pivot_primary_x; float pivot_primary_y; float pivot_secondary_x; float pivot_secondary_y; float primary_peak_deg; int secondary_delay_ms; };",
-        "struct VectorPath { std::string_view d; bool is_fill; float opacity; float stroke_width; };",
-        "struct VectorIcon { std::string_view view_box; float default_size; const VectorPath* paths; std::size_t path_count; };",
         "enum class FormFactor : std::uint8_t { " + ", ".join(to_pascal(k) for k in bundle.form_factors.keys()) + " };",
         "enum class InputMode : std::uint8_t { Crown = 0, Touch = 1, SplitTouch = 2, Pointer = 3, RemoteFocus = 4, CompactPointer = 5 };",
         "struct FormFactorSpec { InputMode input_mode; float font_scale; float min_target_px; float spacing_scale; float radius_scale; float focus_ring_width_px; float motion_duration_scale; int motion_max_ms; bool prefer_oled_canvas; };",
@@ -165,7 +164,15 @@ def emit_cpp20(bundle: TokenBundle) -> str:
     lines.append("}")
     lines.append("")
 
-    lines.append("namespace icons {")
+    lines.append("} // namespace lux::tokens")
+    return "\n".join(lines) + "\n"
+
+
+def emit_icon_cpp20(bundle: TokenBundle) -> str:
+    lines = ["#pragma once", "#include <array>", "#include <string_view>", "namespace lux::tokens {",
+             "struct VectorPath { std::string_view d; bool is_fill; float opacity, stroke_width; bool even_odd; };",
+             "struct VectorIcon { std::string_view view_box; float default_size; const VectorPath* paths; std::size_t path_count; std::array<float, 4> box; };",
+             "namespace icons {"]
     icon_entries: list[tuple[str, str, float, list[dict]]] = []
     for bk, bv in bundle.raw_icons["brands"].items():
         for vk, suffix in (("markMono", "MarkMono"), ("trayMono", "TrayMono")):
@@ -176,13 +183,21 @@ def emit_cpp20(bundle: TokenBundle) -> str:
 
     for name, vb, dsz, paths in icon_entries:
         p_init = ", ".join(
-            f'VectorPath{{"{escape_str(p["d"])}", {"true" if p["mode"] == "fill" else "false"}, {fmt_float(p.get("opacity", 1.0))}f, {fmt_float(p.get("strokeWidth", 0.0))}f}}'
+            f'VectorPath{{"{escape_str(p["d"])}", {"true" if p["mode"] == "fill" else "false"}, {fmt_float(p.get("opacity", 1.0))}f, {fmt_float(p.get("strokeWidth", 0.0))}f, {str(p.get("fillRule") == "evenodd").lower()}}}'
             for p in paths
         )
         lines.append(
             f'inline constexpr std::array<VectorPath, {len(paths)}> k{name}Paths{{{p_init}}}; '
-            f'inline constexpr VectorIcon k{name}{{"{vb}", {fmt_float(dsz)}f, k{name}Paths.data(), k{name}Paths.size()}};'
+            f'inline constexpr VectorIcon k{name}{{"{vb}", {fmt_float(dsz)}f, k{name}Paths.data(), k{name}Paths.size(), {{{", ".join(vb.split())}}}}};'
         )
+    names = ", ".join("&k" + entry[0] for entry in icon_entries)
+    lines.append(f"inline constexpr std::array kCatalog{{{names}}};")
+    lines.append("inline constexpr auto& kLuxMarkMono = kUiLux;")
+    for alias, original in {"Network": "Mesh", "Gear": "Settings", "Monitor": "ThemeSystem", "System": "ThemeSystem",
+                            "Sun": "ThemeLight", "Moon": "ThemeDark", "Sliders": "SettingsGeneral", "Sparkle": "SettingsAi",
+                            "Terminal": "SettingsMcp", "Log": "SettingsLogs", "Code": "SettingsAdvanced", "Info": "SettingsAbout",
+                            "ChevronLeft": "Back"}.items():
+        lines.append(f"inline constexpr auto& kUi{alias} = kUi{original};")
     lines.append("}")
     lines.append("} // namespace lux::tokens")
     return "\n".join(lines) + "\n"
