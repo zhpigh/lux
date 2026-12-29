@@ -105,6 +105,7 @@ export struct LuxShowcasePage {
     if (this.launchPhoneDetail) {
       this.phoneSettingsShowingDetail = true;
     }
+    this.syncWindowChrome();
   }
 
   private syncLocaleStorage(code: string): void {
@@ -119,7 +120,12 @@ export struct LuxShowcasePage {
     AppStorage.setOrCreate<boolean>(LUX_SYSTEM_DARK_KEY, true);
     AppStorage.setOrCreate<LuxContrastMode>(LUX_CONTRAST_MODE_KEY, this.contrastMode);
     const appearance = resolveLuxAppearance(this.themeMode, true);
-    syncLuxHarmonyWindowChrome(getContext(this), appearance, this.currentPalette());
+    syncLuxHarmonyWindowChrome(
+      getContext(this),
+      appearance,
+      this.currentPalette(),
+      this.formFactor === 'pc2in1'
+    );
   }
 
   private applyCaptureState(state: LuxCaptureState): void {
@@ -282,7 +288,7 @@ export struct LuxShowcasePage {
             palette: this.currentPalette(),
             hairlineWidth: this.currentHairline(),
             reducedMotion: this.reducedMotion,
-            onChangeFormFactor: (ff: LuxFormFactor) => { this.formFactor = ff; },
+            onChangeFormFactor: (ff: LuxFormFactor) => { this.formFactor = ff; this.syncWindowChrome(); },
             onApplyCaptureState: (state: LuxCaptureState) => { this.applyCaptureState(state); },
             onOpenModal: () => { this.modalOpen = true; },
             onOpenSheet: () => { this.sheetOpen = true; },

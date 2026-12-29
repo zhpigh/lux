@@ -7,6 +7,7 @@
  * License: MIT OR Apache-2.0
  */
 
+import { LUX_IS_RTL_KEY } from '../tokens/LuxLocale';
 import {
   LUX_DARK_PALETTE,
   LuxColorPalette,
@@ -35,6 +36,7 @@ export struct LuxTable {
   @Prop selectedRowId: string = '';
   @Prop palette: LuxColorPalette = LUX_DARK_PALETTE;
   @Prop hairlineWidth: number = LuxMetrics.hairlineWidth;
+  @StorageProp(LUX_IS_RTL_KEY) private appIsRtl: boolean = false;
   onSelectRow?: (rowId: string) => void;
 
   @State private hoveredRowId: string = '';
@@ -60,10 +62,11 @@ export struct LuxTable {
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
           },
-          (col: LuxTableColumn) => col.id
+          (col: LuxTableColumn) => `${col.id}_${col.header}`
         )
       }
       .width('100%')
+      .direction(this.appIsRtl ? Direction.Rtl : Direction.Ltr)
       .height(LuxMetrics.btnMdHeight)
       .padding({ left: LuxMetrics.space3, right: LuxMetrics.space3 })
       .backgroundColor(this.palette.bgCard2)
@@ -95,10 +98,11 @@ export struct LuxTable {
                     .maxLines(1)
                     .textOverflow({ overflow: TextOverflow.Ellipsis })
                 },
-                (col: LuxTableColumn) => `${row.id}_${col.id}`
+                (col: LuxTableColumn, colIdx: number) => `${row.id}_${col.id}_${this.cellValue(row, colIdx)}`
               )
             }
             .width('100%')
+            .direction(this.appIsRtl ? Direction.Rtl : Direction.Ltr)
             .constraintSize({ minHeight: LuxMetrics.navItemHeight })
             .padding({
               top: LuxMetrics.space2,
@@ -129,10 +133,11 @@ export struct LuxTable {
           }
           .width('100%')
         },
-        (row: LuxTableRow) => row.id
+        (row: LuxTableRow) => `${row.id}_${row.cells.join('|')}`
       )
     }
     .width('100%')
+    .direction(this.appIsRtl ? Direction.Rtl : Direction.Ltr)
     .backgroundColor(this.palette.bgCard)
     .opacity(LuxHarmonyOptics.solidAlpha)
     .borderRadius(LuxMetrics.radiusMd)

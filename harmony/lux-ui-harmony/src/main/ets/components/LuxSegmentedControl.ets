@@ -11,6 +11,7 @@
  */
 
 import curves from '@ohos.curves';
+import { LUX_IS_RTL_KEY } from '../tokens/LuxLocale';
 import {
   LUX_DARK_PALETTE,
   LuxColorPalette,
@@ -37,6 +38,7 @@ export struct LuxSegmentedControl {
   @Prop fullWidth: boolean = false;
   @Prop iconOnly: boolean = false;
   @Prop reducedMotion: boolean = false;
+  @StorageProp(LUX_IS_RTL_KEY) private appIsRtl: boolean = false;
   onSelect?: (id: string) => void;
 
   private handleSelect(id: string): void {
@@ -97,6 +99,7 @@ export struct LuxSegmentedControl {
                 .textOverflow({ overflow: TextOverflow.Ellipsis })
             }
           }
+          .direction(this.appIsRtl ? Direction.Rtl : Direction.Ltr)
           .height('100%')
           .layoutWeight(this.fullWidth ? 1 : 0)
           .padding({
@@ -136,9 +139,10 @@ export struct LuxSegmentedControl {
             this.handleSelect(option.id);
           })
         },
-        (option: LuxSegmentOption) => option.id
+        (option: LuxSegmentOption) => `${option.id}_${option.label}_${option.accessibilityLabel ?? ''}`
       )
     }
+    .direction(this.appIsRtl ? Direction.Rtl : Direction.Ltr)
     .width(this.fullWidth ? '100%' : 'auto')
     .height(LuxMetrics.segHeight)
     .padding(LuxMetrics.segPadding)

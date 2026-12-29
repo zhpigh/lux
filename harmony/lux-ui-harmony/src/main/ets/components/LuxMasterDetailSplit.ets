@@ -150,6 +150,7 @@ export struct LuxMasterDetailSplit {
       }
     }
     .width('100%')
+    .direction(this.appIsRtl ? Direction.Rtl : Direction.Ltr)
     .height('100%')
     .backgroundColor(this.palette.bgCard)
     .opacity(LuxHarmonyOptics.solidAlpha)

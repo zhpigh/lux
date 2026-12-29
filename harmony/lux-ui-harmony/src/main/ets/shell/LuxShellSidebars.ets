@@ -11,7 +11,7 @@
 import { LuxBrandMotion } from '../components/LuxBrandMotion';
 import { LuxButton } from '../components/LuxButton';
 import { LuxBackButton } from '../components/LuxListRow';
-import { luxStr } from '../tokens/LuxLocale';
+import { isLuxLocaleRtl, luxStr } from '../tokens/LuxLocale';
 import { LuxThemeMode } from '../tokens/LuxTheme';
 import {
   LUX_DARK_PALETTE,
@@ -48,6 +48,7 @@ export struct LuxSettingsSidebarPane {
         })
       }
       .width('100%')
+      .direction(isLuxLocaleRtl(this.locale) ? Direction.Rtl : Direction.Ltr)
       .padding({
         top: LuxMetrics.space4,
         left: LuxMetrics.space3,
@@ -73,7 +74,7 @@ export struct LuxSettingsSidebarPane {
                 }
               })
             },
-            (item: LuxNavItem) => item.id
+            (item: LuxNavItem) => `${item.id}_${item.label}`
           )
         }
         .width('100%')
@@ -144,6 +145,7 @@ export struct LuxMainSidebarPane {
         }
       }
       .width('100%')
+      .direction(isLuxLocaleRtl(this.locale) ? Direction.Rtl : Direction.Ltr)
       .height(LuxMetrics.touchMinHeight)
       .padding({
         left: this.compactRail ? LuxMetrics.space0 : LuxMetrics.space3,
@@ -189,7 +191,7 @@ export struct LuxMainSidebarPane {
                 }
               })
             },
-            (item: LuxNavItem) => item.id
+            (item: LuxNavItem) => `${item.id}_${item.label}`
           )
         }
         .width('100%')

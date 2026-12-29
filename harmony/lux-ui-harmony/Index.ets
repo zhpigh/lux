@@ -82,6 +82,9 @@ export {
   LuxPointerCursorHelper,
   syncLuxHarmonyWindowChrome,
   startLuxWindowDrag,
+  minimizeLuxWindow,
+  toggleMaximizeLuxWindow,
+  closeLuxWindow,
   LuxPcTitlebar
 } from './src/main/ets/shell/LuxHarmonyWindowChrome';
 

@@ -3,10 +3,11 @@
  *
  * Wired directly to generated/LuxIconCatalog.ets (8 Spirit Brands, 100+ UI Icons,
  * 31 3rd-Party Monochrome Brands, 43 Multi-Color Vector Country Flags).
- * - Preserves 3.5x DPR px viewBox scaling via LuxShapeGeometry.
+ * - Places ForEach OUTSIDE Shape() inside Stack so every Path gets its own direct
+ *   Shape().viewPort(...) (matching LuxBrandMotion.ets 1:1 — avoids ArkUI NG's
+ *   non-propagation of viewPort transform through ForEach syntax nodes on 2x/3.5x DPR).
  * - Applies explicit RTL horizontal flip (.scale({ x: -1, y: 1 })) ONLY when
  *   icon.mirrorInRtl === true and RTL layout is active.
- * - Supports per-path fill colors & opacities for all 43 vector flags and 2-tone spirits.
  * - Frames 24x16 country flags with 2vp rounded clip + 0.5vp hairline border so white
  *   flag fields (JP, SG, KR, IL, etc.) remain razor-sharp on #FFFFFF light cards.
  *
@@ -168,49 +169,69 @@ export struct LuxIcon {
     return path.colorHex.length > 0 ? path.colorHex : this.iconColor;
   }
 
-  @Builder
-  private renderVectorPaths() {
-    ForEach(
-      this.vectorIcon().paths as LuxVectorPath[],
-      (path: LuxVectorPath) => {
-        if (path.isFill) {
-          Path()
-            .commands(path.d)
-            .fill(this.resolvePathColor(path))
-            .fillOpacity(path.opacity)
-            .strokeOpacity(0)
-        } else {
-          Path()
-            .commands(path.d)
-            .fillOpacity(0)
-            .stroke(this.resolvePathColor(path))
-            .strokeOpacity(path.opacity)
-            .strokeWidth(toLuxViewBoxPx(this.resolvePathStroke(path)))
-            .strokeLineCap(LineCapStyle.Round)
-            .strokeLineJoin(LineJoinStyle.Round)
-        }
-      },
-      (_path: LuxVectorPath, idx: number) => `${this.name}_${idx}`
-    )
-  }
-
   build() {
     Stack({ alignContent: Alignment.Center }) {
-      if (this.isDefault24ViewBox()) {
-        Shape() {
-          this.renderVectorPaths()
-        }
-        .viewPort(buildLuxShapeViewPort(LuxIconMetrics.viewBoxSize))
-        .width(this.iconSize)
-        .height(this.iconSize)
-      } else {
-        Shape() {
-          this.renderVectorPaths()
-        }
-        .viewPort(this.resolveCustomViewPort())
-        .width(this.iconSize)
-        .height(this.computedHeight())
-      }
+      ForEach(
+        this.vectorIcon().paths as LuxVectorPath[],
+        (path: LuxVectorPath) => {
+          if (this.isDefault24ViewBox()) {
+            if (path.isFill) {
+              Shape() {
+                Path()
+                  .commands(path.d)
+                  .fill(this.resolvePathColor(path))
+                  .fillOpacity(path.opacity)
+                  .strokeOpacity(0)
+              }
+              .viewPort(buildLuxShapeViewPort(LuxIconMetrics.viewBoxSize))
+              .width(this.iconSize)
+              .height(this.iconSize)
+            } else {
+              Shape() {
+                Path()
+                  .commands(path.d)
+                  .fillOpacity(0)
+                  .stroke(this.resolvePathColor(path))
+                  .strokeOpacity(path.opacity)
+                  .strokeWidth(toLuxViewBoxPx(this.resolvePathStroke(path)))
+                  .strokeLineCap(LineCapStyle.Round)
+                  .strokeLineJoin(LineJoinStyle.Round)
+              }
+              .viewPort(buildLuxShapeViewPort(LuxIconMetrics.viewBoxSize))
+              .width(this.iconSize)
+              .height(this.iconSize)
+            }
+          } else {
+            if (path.isFill) {
+              Shape() {
+                Path()
+                  .commands(path.d)
+                  .fill(this.resolvePathColor(path))
+                  .fillOpacity(path.opacity)
+                  .strokeOpacity(0)
+              }
+              .viewPort(this.resolveCustomViewPort())
+              .width(this.iconSize)
+              .height(this.computedHeight())
+            } else {
+              Shape() {
+                Path()
+                  .commands(path.d)
+                  .fillOpacity(0)
+                  .stroke(this.resolvePathColor(path))
+                  .strokeOpacity(path.opacity)
+                  .strokeWidth(toLuxViewBoxPx(this.resolvePathStroke(path)))
+                  .strokeLineCap(LineCapStyle.Round)
+                  .strokeLineJoin(LineJoinStyle.Round)
+              }
+              .viewPort(this.resolveCustomViewPort())
+              .width(this.iconSize)
+              .height(this.computedHeight())
+            }
+          }
+        },
+        (path: LuxVectorPath, idx: number) => `${this.name}_${idx}_${path.d.length}_${path.colorHex}`
+      )
     }
     .width(this.iconSize)
     .height(this.computedHeight())

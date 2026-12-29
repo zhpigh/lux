@@ -222,6 +222,8 @@ def run_checks() -> Tuple[int, List[str]]:
         (SRC_ROOT / "components" / "LuxSheet.ets", "TYPE_KEYBOARD", "LuxSheet IME docking"),
         (SRC_ROOT / "shell" / "LuxHarmonyWindowChrome.ets", "PointerStyle.WEST_EAST", "PC WEST_EAST cursor"),
         (SRC_ROOT / "shell" / "LuxHarmonyWindowChrome.ets", "setWindowSystemBarProperties", "PC titlebar chrome sync"),
+        (SRC_ROOT / "shell" / "LuxHarmonyWindowChrome.ets", "setColorMode", "PC colorMode sync"),
+        (SRC_ROOT / "shell" / "LuxHarmonyWindowChrome.ets", "setWindowDecorVisible", "PC hide duplicate decor"),
         (SRC_ROOT / "shell" / "LuxShellChrome.ets", "LuxTokens.FormFactors.phoneTabIcon", "Phone 22vp tab icon"),
         (SRC_ROOT / "shell" / "LuxShellChrome.ets", "LuxHarmonyOptics.topBandOpaqueGuardHeight", "Phone top-band guard"),
         (SRC_ROOT / "components" / "LuxBrandMotion.ets", "LUX_JVS_BODY_PATH", "LuxBrandMotion"),

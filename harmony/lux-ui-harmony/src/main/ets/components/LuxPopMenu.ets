@@ -10,6 +10,7 @@
  * License: MIT OR Apache-2.0
  */
 
+import { LUX_IS_RTL_KEY } from '../tokens/LuxLocale';
 import {
   LUX_DARK_PALETTE,
   LuxColorPalette,
@@ -41,6 +42,7 @@ export struct LuxPopMenu {
   @Prop showCaret: boolean = true;
   @Prop caretOffsetX: number = LuxMetrics.space6;
   @Prop touchItemHeight: boolean = false;
+  @StorageProp(LUX_IS_RTL_KEY) private appIsRtl: boolean = false;
   onSelect?: (id: string) => void;
   onDismiss?: () => void;
 
@@ -95,6 +97,7 @@ export struct LuxPopMenu {
       }
     }
     .width('100%')
+    .direction(this.appIsRtl ? Direction.Rtl : Direction.Ltr)
     .height(this.touchItemHeight ? LuxMetrics.touchMinHeight : LuxMetrics.btnMdHeight)
     .padding({ left: LuxMetrics.space3, right: LuxMetrics.space3 })
     .borderRadius(LuxMetrics.radiusSm)
@@ -148,7 +151,7 @@ export struct LuxPopMenu {
               (item: LuxPopMenuItem) => {
                 this.renderMenuItem(item);
               },
-              (item: LuxPopMenuItem) => item.id
+              (item: LuxPopMenuItem) => `${item.id}_${item.label}_${item.selected === true ? '1' : '0'}`
             )
 
             if (this.dangerItems().length > 0) {
@@ -163,7 +166,7 @@ export struct LuxPopMenu {
                 (item: LuxPopMenuItem) => {
                   this.renderMenuItem(item);
                 },
-                (item: LuxPopMenuItem) => item.id
+                (item: LuxPopMenuItem) => `${item.id}_${item.label}_${item.selected === true ? '1' : '0'}`
               )
             }
           }

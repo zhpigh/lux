@@ -8,6 +8,7 @@
  * License: MIT OR Apache-2.0
  */
 
+import { LUX_IS_RTL_KEY } from '../tokens/LuxLocale';
 import {
   LUX_DARK_PALETTE,
   LuxColorPalette,
@@ -27,6 +28,7 @@ export struct LuxSlider {
   @Prop palette: LuxColorPalette = LUX_DARK_PALETTE;
   @Prop hairlineWidth: number = LuxMetrics.hairlineWidth;
   @Prop disabled: boolean = false;
+  @StorageProp(LUX_IS_RTL_KEY) private appIsRtl: boolean = false;
   onSelectIndex?: (index: number, stopId: string) => void;
 
   private clampedIndex(): number {
@@ -55,7 +57,7 @@ export struct LuxSlider {
   build() {
     Column({ space: LuxMetrics.space2 }) {
       // Track + stepped stop knobs
-      Stack({ alignContent: Alignment.Start }) {
+      Stack({ alignContent: this.appIsRtl ? Alignment.End : Alignment.Start }) {
         Row()
           .width('100%')
           .height(LuxMetrics.space1)
@@ -101,10 +103,11 @@ export struct LuxSlider {
                 this.selectStop(idx);
               })
             },
-            (stop: LuxSliderStop) => stop.id
+            (stop: LuxSliderStop) => `${stop.id}_${stop.label}`
           )
         }
         .width('100%')
+        .direction(this.appIsRtl ? Direction.Rtl : Direction.Ltr)
         .justifyContent(FlexAlign.SpaceBetween)
         .alignItems(VerticalAlign.Center)
       }
@@ -129,10 +132,11 @@ export struct LuxSlider {
                 this.selectStop(idx);
               })
           },
-          (stop: LuxSliderStop) => stop.id
+          (stop: LuxSliderStop) => `${stop.id}_${stop.label}_lbl`
         )
       }
       .width('100%')
+      .direction(this.appIsRtl ? Direction.Rtl : Direction.Ltr)
       .justifyContent(FlexAlign.SpaceBetween)
     }
     .width('100%')

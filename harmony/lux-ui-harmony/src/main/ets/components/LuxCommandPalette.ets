@@ -8,7 +8,7 @@
  */
 
 import { luxUiText } from '../tokens/LuxHarmonyI18n';
-import { LUX_LOCALE_CODE_KEY } from '../tokens/LuxLocale';
+import { LUX_IS_RTL_KEY, LUX_LOCALE_CODE_KEY } from '../tokens/LuxLocale';
 import {
   LUX_DARK_PALETTE,
   LuxColorPalette,
@@ -38,6 +38,7 @@ export struct LuxCommandPalette {
   @Prop hairlineWidth: number = LuxMetrics.hairlineWidth;
   @Prop locale: string = 'zh-Hans';
   @StorageProp(LUX_LOCALE_CODE_KEY) private appLocale: string = 'zh-Hans';
+  @StorageProp(LUX_IS_RTL_KEY) private appIsRtl: boolean = false;
   onSelect?: (id: string) => void;
   onDismiss?: () => void;
 
@@ -107,6 +108,7 @@ export struct LuxCommandPalette {
             })
           }
           .width('100%')
+          .direction(this.appIsRtl ? Direction.Rtl : Direction.Ltr)
           .padding(LuxMetrics.space3)
           .alignItems(VerticalAlign.Center)
 
@@ -160,6 +162,7 @@ export struct LuxCommandPalette {
                       }
                     }
                     .width('100%')
+                    .direction(this.appIsRtl ? Direction.Rtl : Direction.Ltr)
                     .constraintSize({ minHeight: LuxMetrics.navItemHeight })
                     .padding({
                       top: LuxMetrics.space2,
@@ -181,7 +184,7 @@ export struct LuxCommandPalette {
                       this.close();
                     })
                   },
-                  (item: LuxCommandItem) => item.id
+                  (item: LuxCommandItem) => `${item.id}_${item.label}_${item.subtitle ?? ''}`
                 )
               }
             }

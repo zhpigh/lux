@@ -13,7 +13,7 @@
 import { LuxCard } from '../components/LuxCard';
 import { LuxBackButton, LuxListRow } from '../components/LuxListRow';
 import { LuxNavItem } from '../shell/LuxShellTypes';
-import { LUX_LOCALE_CODE_KEY, luxStr } from '../tokens/LuxLocale';
+import { isLuxLocaleRtl, LUX_LOCALE_CODE_KEY, luxStr } from '../tokens/LuxLocale';
 import {
   LUX_DARK_PALETTE,
   LuxColorPalette,
@@ -57,6 +57,7 @@ export struct LuxPhoneSettingsListPage {
         Blank()
       }
       .width('100%')
+      .direction(isLuxLocaleRtl(this.activeLocale()) ? Direction.Rtl : Direction.Ltr)
       .height(LuxHarmonyOptics.topBandOpaqueGuardHeight)
       .padding({ left: LuxMetrics.space2, right: LuxMetrics.space4 })
       .backgroundColor(this.palette.bgCanvasMobileGrouped)
@@ -67,6 +68,8 @@ export struct LuxPhoneSettingsListPage {
         Column({ space: LuxMetrics.space4 }) {
           // Large Title "Settings" (28fp displaySize)
           Text(luxStr(this.activeLocale(), 'settings'))
+            .textAlign(TextAlign.Start)
+            .direction(isLuxLocaleRtl(this.activeLocale()) ? Direction.Rtl : Direction.Ltr)
             .fontSize(LuxTypography.displaySize)
             .fontWeight(FontWeight.Medium)
             .fontFamily(LuxTypography.fontFamilySans)
@@ -99,7 +102,7 @@ export struct LuxPhoneSettingsListPage {
                   }
                 })
               },
-              (tab: LuxNavItem) => tab.id
+              (tab: LuxNavItem) => `${tab.id}_${tab.label}`
             )
           }
 
