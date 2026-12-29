@@ -1,88 +1,85 @@
 /* SPDX-License-Identifier: MIT OR Apache-2.0
  * Copyright (c) 2026 Lux UI Contributors
  *
- * lux_ui_linux.h — Clean C11 ABI for the Linux GTK4 UI Framework.
- * Designed for direct FFI binding from pure Rust business cores
- * without exposing GTK4 headers in the public ABI surface.
+ * lux_ui_linux.h — Clean C11 ABI v2.0 for the Linux GTK4 UI Framework.
+ * Consumes single-source generated tokens, 195 SVG icons, and 30-locale i18n.
  */
 
 #ifndef LUX_UI_LINUX_H
 #define LUX_UI_LINUX_H
 
 #include "lux_tokens_gtk.h"
+#include "lux_gtk_svg.h"
+
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
-#include <stdbool.h>
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-#define LUX_LINUX_ABI_VERSION 1u
-
-/* =========================================================================
- * Status Codes
- * ========================================================================= */
+#define LUX_LINUX_ABI_VERSION 2u
 
 typedef enum LuxStatus {
-    LUX_OK                 = 0,
-    LUX_ERR_INVALID_ARG    = -1,
-    LUX_ERR_BUFFER_TOO_SM  = -2,
+    LUX_OK                  = 0,
+    LUX_ERR_INVALID_ARG     = -1,
+    LUX_ERR_BUFFER_TOO_SM   = -2,
     LUX_ERR_ALREADY_RUNNING = -3,
-    LUX_ERR_IO             = -4,
-    LUX_ERR_NOT_FOUND      = -5,
-    LUX_ERR_NO_GTK4        = -6
+    LUX_ERR_IO              = -4,
+    LUX_ERR_NOT_FOUND       = -5,
+    LUX_ERR_NO_GTK4         = -6
 } LuxStatus;
 
 /* =========================================================================
  * 1. Dynamic GTK4 Theme & CSS Provider Engine (src/lux_gtk_theme.c)
  * ========================================================================= */
 
-/**
- * Generates the complete GTK4 CSS stylesheet strictly from LuxTokenSet.
- * Returns required byte length (excluding NUL); writes NUL-terminated CSS
- * if out_buf != NULL and out_cap is large enough.
- */
-size_t lux_linux_theme_generate_css(const LuxTokenSet *tokens,
+size_t lux_linux_theme_generate_css(const LuxThemeEnv *theme,
+                                    bool is_rtl,
                                     char *out_buf,
                                     size_t out_cap);
 
-/**
- * Applies generated Lux CSS to a GTK4 GdkDisplay (opaque void* in C ABI).
- * Returns LUX_ERR_NO_GTK4 when compiled without LUX_HAS_GTK4.
- */
 LuxStatus lux_linux_theme_apply_gtk(void *gdk_display,
-                                    const LuxTokenSet *tokens);
+                                    const LuxThemeEnv *theme,
+                                    bool is_rtl);
 
 /* =========================================================================
- * 2. Shell, GtkPaned Sidebars, .sb-foot, flock Single-Instance & SNI Tray
- *    (src/lux_gtk_shell.c)
+ * 2. Shell, Sidebars, .sb-foot, flock Single-Instance & SNI Tray
  * ========================================================================= */
 
 typedef struct LuxSbFootState {
-    bool has_feedback_btn;           /* Order 1: Feedback */
-    bool has_settings_btn;           /* Order 2: Settings */
-    bool has_expanded_theme_seg;     /* Always mounted in DOM/widget tree */
-    bool has_collapsed_theme_btn;    /* Always mounted in DOM/widget tree */
-    bool expanded_theme_visible;     /* Visible iff !collapsed */
-    bool collapsed_theme_visible;    /* Visible iff collapsed */
-    int32_t collapsed_theme_icon_px; /* 17px (SSOT 17-18px) */
-    int32_t collapsed_theme_offset_x;/* Strictly 0px centered */
-    LuxThemePreference active_theme;
+    bool has_feedback_btn;
+    bool has_settings_btn;
+    bool has_expanded_theme_seg;
+    bool has_collapsed_theme_btn;
+    bool expanded_theme_visible;
+    bool collapsed_theme_visible;
+    float collapsed_theme_icon_px;
+    int32_t collapsed_theme_offset_x;
+    LuxThemeMode active_theme;
 } LuxSbFootState;
 
 typedef struct LuxShellState {
-    int32_t main_sidebar_w;          /* 156px expanded | 72px collapsed */
-    int32_t main_expanded_w;         /* Last expanded width for restore */
+    int32_t main_sidebar_w;
+    int32_t main_expanded_w;
     bool main_collapsed;
-    int32_t settings_sidebar_w;      /* 184px default, [156..260] */
+    int32_t settings_sidebar_w;
     bool rtl;
     bool resizer_dragging;
-    const char *resizer_cursor;      /* Always "ew-resize" */
-    int32_t resizer_hit_w;           /* 6px */
-    LuxThemePreference theme_pref;
+    const char *resizer_cursor;
+    int32_t resizer_hit_w;
+    LuxThemeMode theme_mode;
     LuxSbFootState sb_foot;
 } LuxShellState;
+
+typedef struct LuxShellCallbacks {
+    void (*on_feedback)(void *user_data);
+    void (*on_settings)(void *user_data);
+    void (*on_theme_change)(LuxThemeMode mode, void *user_data);
+    void (*on_sidebar_resize)(int32_t width, bool collapsed, void *user_data);
+    void *user_data;
+} LuxShellCallbacks;
 
 void lux_linux_shell_init(LuxShellState *shell, bool rtl);
 void lux_linux_shell_set_collapsed(LuxShellState *shell, bool collapsed);
@@ -93,7 +90,6 @@ void lux_linux_shell_double_click_settings(LuxShellState *shell);
 void lux_linux_shell_cycle_theme(LuxShellState *shell);
 LuxSbFootState lux_linux_shell_get_sb_foot(const LuxShellState *shell);
 
-/* Strict flock single-instance lock + Unix domain socket wakeup */
 typedef struct LuxSingleInstance {
     int lock_fd;
     int sock_fd;
@@ -113,58 +109,72 @@ int32_t lux_linux_single_instance_poll_wakeup(LuxSingleInstance *inst,
                                               size_t out_cap);
 void lux_linux_single_instance_release(LuxSingleInstance *inst);
 
-/* StatusNotifierItem (SNI) D-Bus tray + 22px/44px monochrome icon */
 typedef struct LuxTraySpec {
     const char *app_id;
-    const char *dbus_service;        /* org.kde.StatusNotifierItem-<pid>-1 */
-    const char *dbus_object_path;    /* /StatusNotifierItem */
-    const char *category;            /* ApplicationStatus */
-    const char *status;              /* Active */
+    const char *dbus_service;
+    const char *dbus_object_path;
+    const char *category;
+    const char *status;
     const char *title;
-    int32_t icon_size_1x;            /* 22px */
-    int32_t icon_size_2x;            /* 44px */
-    bool monochrome;                 /* Strictly true */
+    int32_t icon_size_1x;
+    int32_t icon_size_2x;
+    int32_t popover_width;
+    bool monochrome;
 } LuxTraySpec;
 
 LuxStatus lux_linux_tray_init(LuxTraySpec *spec,
                               const char *app_id,
                               const char *title);
-/**
- * Rasterizes a clean monochrome ARGB32 network-byte-order SNI IconPixmap
- * at 22x22 (@1x) or 44x44 (@2x). Returns bytes written (size*size*4).
- */
 size_t lux_linux_tray_render_mono_argb(int32_t scale_factor,
                                        bool dark_panel,
                                        uint8_t *out_argb,
                                        size_t out_cap);
 
-/* GTK4 Shell constructor (returns opaque GtkWidget* when LUX_HAS_GTK4) */
 void *lux_linux_shell_create_gtk(LuxShellState *shell,
-                                 const LuxTokenSet *tokens,
+                                 const LuxEnv *env,
+                                 const char *brand_icon_key,
+                                 const char *brand_title,
                                  void *sidebar_content,
-                                 void *main_content);
+                                 void *main_content,
+                                 const LuxShellCallbacks *cbs);
+
+void *lux_linux_tray_popover_create_gtk(const LuxEnv *env,
+                                        const char *brand_icon_key,
+                                        const char *title,
+                                        bool service_active);
 
 /* =========================================================================
- * 3. 14 Base Components (src/lux_gtk_components.c)
+ * 3. All 22+ Adaptive Shared Components
+ *    (src/lux_gtk_components.c + src/lux_gtk_widgets_extra.c)
  * ========================================================================= */
 
-typedef enum LuxComponentId {
-    LUX_COMP_BUTTON = 0,
-    LUX_COMP_SEGMENTED_CONTROL = 1,
-    LUX_COMP_SWITCH = 2,
-    LUX_COMP_CARD = 3,
-    LUX_COMP_LIST_CARD = 4,
-    LUX_COMP_TEXT_INPUT = 5,
-    LUX_COMP_POPOVER_MENU = 6,
-    LUX_COMP_MODAL_DIALOG = 7,
-    LUX_COMP_SIDE_DRAWER = 8,
-    LUX_COMP_STATUS_DOT = 9,
-    LUX_COMP_PROGRESS_BAR = 10,
-    LUX_COMP_TOAST = 11,
-    LUX_COMP_COMMAND_PALETTE = 12,
-    LUX_COMP_NAV_ITEM = 13,
-    LUX_COMP_COUNT = 14
-} LuxComponentId;
+typedef enum LuxWidgetKind {
+    LUX_WIDGET_BUTTON            = 0,
+    LUX_WIDGET_SEGMENTED_CONTROL = 1,
+    LUX_WIDGET_SWITCH            = 2,
+    LUX_WIDGET_CARD              = 3,
+    LUX_WIDGET_LIST_CARD         = 4,
+    LUX_WIDGET_TEXT_INPUT        = 5,
+    LUX_WIDGET_POP_MENU          = 6,
+    LUX_WIDGET_MODAL             = 7,
+    LUX_WIDGET_SIDE_DRAWER       = 8,
+    LUX_WIDGET_STATUS_DOT        = 9,
+    LUX_WIDGET_PROGRESS_BAR      = 10,
+    LUX_WIDGET_TOAST             = 11,
+    LUX_WIDGET_COMMAND_PALETTE   = 12,
+    LUX_WIDGET_NAV_ITEM          = 13,
+    LUX_WIDGET_RESIZER           = 14,
+    LUX_WIDGET_BADGE             = 15,
+    LUX_WIDGET_KEYCAP            = 16,
+    LUX_WIDGET_QUOTA_RING        = 17,
+    LUX_WIDGET_SLIDER            = 18,
+    LUX_WIDGET_TABLE             = 19,
+    LUX_WIDGET_FILTER_BAR        = 20,
+    LUX_WIDGET_AVATAR            = 21,
+    LUX_WIDGET_QR_CODE           = 22,
+    LUX_WIDGET_MARKDOWN_VIEW     = 23,
+    LUX_WIDGET_COUNT             = 24
+} LuxWidgetKind;
 
 typedef enum LuxButtonVariant {
     LUX_BTN_PRIMARY     = 0,
@@ -174,32 +184,88 @@ typedef enum LuxButtonVariant {
 } LuxButtonVariant;
 
 typedef enum LuxControlSize {
-    LUX_SIZE_XS = 0, /* 24px */
-    LUX_SIZE_SM = 1, /* 28px */
-    LUX_SIZE_MD = 2  /* 32px */
+    LUX_SIZE_XS = 0,
+    LUX_SIZE_SM = 1,
+    LUX_SIZE_MD = 2
 } LuxControlSize;
 
-typedef struct LuxComponentSpec {
-    LuxComponentId id;
+typedef struct LuxWidgetSpec {
+    LuxWidgetKind id;
     const char *name;
     const char *css_class;
     const char *a11y_role;
-    int32_t default_height_px;
-    int32_t radius_px;
+    float default_height_px;
+    float radius_px;
     bool opaque_surface;
-    bool requires_zero_parent_opacity_loss;
-} LuxComponentSpec;
+    bool zero_parent_opacity_loss;
+} LuxWidgetSpec;
 
-const LuxComponentSpec *lux_linux_component_spec(LuxComponentId id,
-                                                 const LuxMetricsTokens *m);
-int32_t lux_linux_button_height(LuxControlSize size, const LuxMetricsTokens *m);
-void *lux_linux_component_create_gtk(LuxComponentId id,
-                                     const char *label,
-                                     LuxControlSize size,
-                                     const LuxTokenSet *tokens);
+typedef struct LuxMenuItem {
+    const char *id;
+    const char *label;
+    const char *icon_key;
+    bool selected;
+} LuxMenuItem;
+
+typedef void (*LuxIndexCallback)(int32_t index, void *user_data);
+typedef void (*LuxBoolCallback)(bool value, void *user_data);
+typedef void (*LuxVoidCallback)(void *user_data);
+typedef void (*LuxDragCallback)(int32_t delta_x, void *user_data);
+
+const LuxWidgetSpec *lux_linux_widget_spec(LuxWidgetKind kind);
+float lux_linux_button_height(LuxControlSize size);
+
+/* Core Interactive GTK4 Widget Constructors */
+void *lux_gtk_button_new(const LuxEnv *env, const char *label, const char *icon_key,
+                         LuxButtonVariant variant, LuxControlSize size,
+                         LuxVoidCallback on_click, void *user_data);
+void *lux_gtk_segmented_new(const LuxEnv *env, const char *const *labels,
+                            const char *const *icon_keys, size_t count,
+                            int32_t active_index, LuxIndexCallback on_select, void *user_data);
+void *lux_gtk_switch_new(const LuxEnv *env, bool active, LuxSwitchTone tone,
+                         bool compact, LuxBoolCallback on_toggle, void *user_data);
+void *lux_gtk_card_new(const LuxEnv *env, bool secondary);
+void *lux_gtk_list_card_new(const LuxEnv *env);
+void *lux_gtk_text_input_new(const LuxEnv *env, const char *placeholder,
+                             const char *initial_text, bool clearable, bool secret);
+void *lux_gtk_pop_menu_new(const LuxEnv *env, void *parent_btn,
+                           const LuxMenuItem *items, size_t count,
+                           LuxIndexCallback on_select, void *user_data);
+void *lux_gtk_modal_new(const LuxEnv *env, const char *title, const char *body_text,
+                        const char *confirm_label, const char *cancel_label,
+                        LuxVoidCallback on_confirm, LuxVoidCallback on_cancel, void *user_data);
+void *lux_gtk_side_drawer_new(const LuxEnv *env, const char *title, void *body_widget,
+                              LuxVoidCallback on_close, void *user_data);
+void *lux_gtk_status_dot_new(const LuxEnv *env, LuxSemanticTone tone, float diameter_px);
+void *lux_gtk_toast_new(const LuxEnv *env, LuxSemanticTone tone, const char *message,
+                        const char *action_label, int32_t timeout_ms,
+                        LuxVoidCallback on_action, void *user_data);
+void *lux_gtk_command_palette_new(const LuxEnv *env, const LuxMenuItem *commands,
+                                  size_t count, LuxIndexCallback on_run, void *user_data);
+void *lux_gtk_nav_item_new(const LuxEnv *env, const char *icon_key, const char *label,
+                           bool active, bool collapsed, LuxVoidCallback on_click, void *user_data);
+void *lux_gtk_resizer_new(const LuxEnv *env, LuxDragCallback on_drag,
+                          LuxVoidCallback on_double_click, void *user_data);
+
+/* 8 High-Frequency Shared Widgets (src/lux_gtk_widgets_extra.c) */
+void *lux_gtk_badge_new(const LuxEnv *env, const char *text, LuxSemanticTone tone);
+void *lux_gtk_keycap_new(const LuxEnv *env, const char *shortcut_text);
+void *lux_gtk_progress_bar_new(const LuxEnv *env, float fraction, LuxSemanticTone tone);
+void *lux_gtk_quota_ring_new(const LuxEnv *env, float fraction, float diameter_px,
+                             LuxSemanticTone tone, const char *center_label);
+void *lux_gtk_thinking_slider_new(const LuxEnv *env, int32_t level_0_to_3,
+                                  LuxIndexCallback on_change, void *user_data);
+void *lux_gtk_table_new(const LuxEnv *env, const char *const *headers, size_t cols,
+                        const char *const *cells, size_t rows);
+void *lux_gtk_filter_bar_new(const LuxEnv *env, const char *const *labels, size_t count,
+                             int32_t active_index, LuxIndexCallback on_select, void *user_data);
+void *lux_gtk_avatar_new(const LuxEnv *env, const char *initials, float diameter_px,
+                         const char *channel_icon_key);
+void *lux_gtk_qr_code_new(const LuxEnv *env, const char *payload, int32_t size_px);
+void *lux_gtk_markdown_view_new(const LuxEnv *env, const char *markdown_text);
 
 /* =========================================================================
- * 4. 7 Universal Settings Pages (src/lux_gtk_settings.c)
+ * 4. 7 Universal Settings Pages (src/lux_gtk_settings.c + _pages.c)
  * ========================================================================= */
 
 typedef enum LuxSettingsPageId {
@@ -216,58 +282,70 @@ typedef enum LuxSettingsPageId {
 typedef enum LuxMcpPermissionLevel {
     LUX_PERM_DENY_ALL     = 0,
     LUX_PERM_READ_ONLY    = 1,
-    LUX_PERM_ASK_APPROVAL = 2, /* Default recommended */
+    LUX_PERM_ASK_APPROVAL = 2,
     LUX_PERM_FULL_ACCESS  = 3
 } LuxMcpPermissionLevel;
-
-typedef struct LuxSettingsField {
-    const char *key;
-    const char *label;
-    const char *control_kind; /* switch | seg | dropdown | radio4 | action | log */
-    const char *default_value;
-} LuxSettingsField;
 
 typedef struct LuxSettingsPageSpec {
     LuxSettingsPageId id;
     const char *slug;
-    const char *title;
-    const char *subtitle;
+    const char *icon_key;
+    const char *title_i18n_key;
+    const char *subtitle_i18n_key;
     bool sticky_header;
     bool preserve_scroll;
     bool forbid_sb_foot_duplicate;
-    size_t field_count;
-    const LuxSettingsField *fields;
 } LuxSettingsPageSpec;
+
+typedef struct LuxSettingsCallbacks {
+    void (*on_back)(void *user_data);
+    void (*on_page_select)(LuxSettingsPageId page, void *user_data);
+    void (*on_theme_change)(LuxThemeMode mode, void *user_data);
+    void (*on_locale_change)(const char *locale_code, void *user_data);
+    void *user_data;
+} LuxSettingsCallbacks;
 
 size_t lux_linux_settings_page_count(void);
 const LuxSettingsPageSpec *lux_linux_settings_page_get(LuxSettingsPageId id);
 const char *lux_linux_mcp_perm_key(LuxMcpPermissionLevel level);
+const char *lux_linux_mcp_perm_i18n_key(LuxMcpPermissionLevel level);
+
 void *lux_linux_settings_build_gtk(LuxSettingsPageId id,
-                                   const LuxTokenSet *tokens);
+                                   const LuxEnv *env,
+                                   const LuxSettingsCallbacks *cbs);
+void *lux_linux_settings_split_create_gtk(LuxShellState *shell,
+                                          const LuxEnv *env,
+                                          LuxSettingsPageId active_page,
+                                          const LuxSettingsCallbacks *cbs);
+
+/* Internal helper shared between settings split & pages 4..7 */
+void *lux_settings_build_pages_ext_gtk(LuxSettingsPageId id,
+                                       const LuxEnv *env,
+                                       const LuxSettingsCallbacks *cbs);
 
 /* =========================================================================
  * 5. 7 App-Specific Native Slots (src/lux_gtk_slots.c)
  * ========================================================================= */
 
 typedef enum LuxAppId {
-    LUX_APP_ORI = 0,
-    LUX_APP_EMO = 1,
-    LUX_APP_FLX = 2,
-    LUX_APP_MGO = 3,
-    LUX_APP_SEN = 4,
-    LUX_APP_JVS = 5,
-    LUX_APP_NEO = 6,
+    LUX_APP_ORI   = 0,
+    LUX_APP_EMO   = 1,
+    LUX_APP_FLX   = 2,
+    LUX_APP_MGO   = 3,
+    LUX_APP_SEN   = 4,
+    LUX_APP_JVS   = 5,
+    LUX_APP_NEO   = 6,
     LUX_APP_COUNT = 7
 } LuxAppId;
 
 typedef enum LuxSlotBackend {
-    LUX_SLOT_IBUS_OVERLAY = 0, /* ori: IBus IME + cursor-adjacent overlay */
-    LUX_SLOT_LIST_OVERLAY = 1, /* emo: omnichannel stream + takeover overlay */
-    LUX_SLOT_GLAREA       = 2, /* flx: GPU topology & throughput canvas */
-    LUX_SLOT_GLAREA_HUD   = 3, /* mgo: remote screen GLArea + input overlay */
-    LUX_SLOT_WEBKITGTK    = 4, /* sen: WebKitGTK 6.0 native browser slot */
-    LUX_SLOT_ORB_OVERLAY  = 5, /* jvs: motion orb GLArea + drop composer */
-    LUX_SLOT_GRAPH_OVERLAY = 6 /* neo: node canvas GLArea + inspector overlay */
+    LUX_SLOT_IBUS_OVERLAY  = 0,
+    LUX_SLOT_LIST_OVERLAY  = 1,
+    LUX_SLOT_GLAREA        = 2,
+    LUX_SLOT_GLAREA_HUD    = 3,
+    LUX_SLOT_WEBKITGTK     = 4,
+    LUX_SLOT_ORB_OVERLAY   = 5,
+    LUX_SLOT_GRAPH_OVERLAY = 6
 } LuxSlotBackend;
 
 typedef struct LuxNativeSlotSpec {
@@ -284,7 +362,7 @@ typedef struct LuxNativeSlotSpec {
 } LuxNativeSlotSpec;
 
 const LuxNativeSlotSpec *lux_linux_slot_spec_get(LuxAppId app);
-void *lux_linux_slot_mount_gtk(LuxAppId app, const LuxTokenSet *tokens);
+void *lux_linux_slot_mount_gtk(LuxAppId app, const LuxEnv *env);
 
 #ifdef __cplusplus
 }

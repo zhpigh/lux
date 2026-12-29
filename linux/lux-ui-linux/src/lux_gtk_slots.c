@@ -105,32 +105,31 @@ static const LuxNativeSlotSpec LUX_NATIVE_SLOTS[LUX_APP_COUNT] = {
 };
 
 const LuxNativeSlotSpec *lux_linux_slot_spec_get(LuxAppId app) {
-    if ((int)app < 0 || app >= LUX_APP_COUNT) {
-        return NULL;
-    }
+    if ((int)app < 0 || app >= LUX_APP_COUNT) return NULL;
     return &LUX_NATIVE_SLOTS[app];
 }
 
-void *lux_linux_slot_mount_gtk(LuxAppId app, const LuxTokenSet *tokens) {
+void *lux_linux_slot_mount_gtk(LuxAppId app, const LuxEnv *env) {
 #ifdef LUX_HAS_GTK4
     const LuxNativeSlotSpec *spec = lux_linux_slot_spec_get(app);
-    if (spec == NULL || tokens == NULL || tokens->metrics == NULL) return NULL;
-    const LuxMetricsTokens *m = tokens->metrics;
+    if (spec == NULL || env == NULL || env->theme.palette == NULL) return NULL;
 
     switch (spec->backend) {
         case LUX_SLOT_WEBKITGTK: {
 #ifdef LUX_HAS_WEBKITGTK
             GtkWidget *web = webkit_web_view_new();
+            char bg_css[40];
+            lux_rgba_to_css(env->theme.palette->bg_canvas, bg_css, sizeof(bg_css));
             GdkRGBA bg;
-            if (gdk_rgba_parse(&bg, tokens->palette->bg_canvas)) {
+            if (gdk_rgba_parse(&bg, bg_css)) {
                 webkit_web_view_set_background_color(WEBKIT_WEB_VIEW(web), &bg);
             }
             gtk_widget_set_hexpand(web, TRUE);
             gtk_widget_set_vexpand(web, TRUE);
             return web;
 #else
-            GtkWidget *fallback = gtk_box_new(GTK_ORIENTATION_VERTICAL, m->space_2);
-            gtk_widget_add_css_class(fallback, "main");
+            GtkWidget *fallback = gtk_box_new(GTK_ORIENTATION_VERTICAL, (int)LUX_METRIC_SPACE2);
+            gtk_widget_add_css_class(fallback, "card");
             gtk_box_append(GTK_BOX(fallback), gtk_label_new(spec->slot_id));
             return fallback;
 #endif
@@ -146,21 +145,20 @@ void *lux_linux_slot_mount_gtk(LuxAppId app, const LuxTokenSet *tokens) {
         case LUX_SLOT_GRAPH_OVERLAY: {
             GtkWidget *ov = gtk_overlay_new();
             GtkWidget *gl = gtk_gl_area_new();
-            GtkWidget *hud = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, m->space_2);
+            GtkWidget *hud = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, (int)LUX_METRIC_SPACE2);
             gtk_widget_add_css_class(hud, "toast");
             gtk_widget_set_halign(hud, GTK_ALIGN_CENTER);
             gtk_widget_set_valign(hud, GTK_ALIGN_END);
-            gtk_widget_set_margin_bottom(hud, m->space_4);
+            gtk_widget_set_margin_bottom(hud, (int)LUX_METRIC_SPACE4);
             gtk_overlay_set_child(GTK_OVERLAY(ov), gl);
             gtk_overlay_add_overlay(GTK_OVERLAY(ov), hud);
             return ov;
         }
         case LUX_SLOT_IBUS_OVERLAY: {
             GtkWidget *ov = gtk_overlay_new();
-            GtkWidget *im_host = gtk_entry_new();
-            gtk_widget_add_css_class(im_host, "lux-input");
-            gtk_widget_set_size_request(im_host, -1, m->btn_height_md);
-            GtkWidget *cand = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, m->space_2);
+            GtkWidget *im_host = (GtkWidget *)lux_gtk_text_input_new(
+                env, lux_locale_env_t(&env->locale, "search"), NULL, true, false);
+            GtkWidget *cand = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, (int)LUX_METRIC_SPACE2);
             gtk_widget_add_css_class(cand, "pop-menu");
             gtk_widget_set_opacity(cand, 1.0);
             gtk_overlay_set_child(GTK_OVERLAY(ov), im_host);
@@ -170,9 +168,8 @@ void *lux_linux_slot_mount_gtk(LuxAppId app, const LuxTokenSet *tokens) {
         case LUX_SLOT_LIST_OVERLAY:
         default: {
             GtkWidget *ov = gtk_overlay_new();
-            GtkWidget *list = gtk_list_box_new();
-            gtk_widget_add_css_class(list, "list-card");
-            GtkWidget *bar = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, m->space_2);
+            GtkWidget *list = (GtkWidget *)lux_gtk_list_card_new(env);
+            GtkWidget *bar = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, (int)LUX_METRIC_SPACE2);
             gtk_widget_add_css_class(bar, "toast");
             gtk_widget_set_valign(bar, GTK_ALIGN_END);
             gtk_overlay_set_child(GTK_OVERLAY(ov), list);
@@ -181,7 +178,8 @@ void *lux_linux_slot_mount_gtk(LuxAppId app, const LuxTokenSet *tokens) {
         }
     }
 #else
-    (void)app; (void)tokens;
+    (void)app;
+    (void)env;
     return NULL;
 #endif
 }
