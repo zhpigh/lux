@@ -2,7 +2,7 @@
  * Copyright (c) 2026 Lux UI Contributors
  *
  * test_lux_linux_core.c — Comprehensive C11 + GTK4/Cairo Unit Test Suite.
- * Verifies 4D tokens, all 195 SVG icon path parses & RTL/flag metadata,
+ * Verifies 4D tokens, all 251 SVG icon path parses & RTL/flag metadata,
  * all 30 locales & BiDi isolation, dynamic CSS, paned shell + .sb-foot,
  * flock IPC, SNI monochrome tray, 24 widget specs, 7 settings pages, 7 slots,
  * and (when LUX_HAS_GTK4=1) real Cairo SVG rendering + GTK4 widget creation.
@@ -82,7 +82,7 @@ static void test_4d_tokens_and_palettes(void) {
     CHECK(fabsf(lux_clamp_corner_radius(-5.0f, 36.0f, 20.0f) - 0.0f) < 1e-5f);
 }
 
-static void test_all_195_svg_icons_parse(void) {
+static void test_all_251_svg_icons_parse(void) {
     CHECK(LUX_ICON_CATALOG_COUNT == 251u);
     size_t rtl_count = 0u;
     size_t flag_count = 0u;
@@ -316,7 +316,7 @@ static size_t count_non_zero_pixels(cairo_surface_t *surf) {
     return count;
 }
 
-static void test_cairo_svg_rendering_all_195(void) {
+static void test_cairo_svg_rendering_all_251(void) {
     const LuxPalette *p = lux_palette(LUX_THEME_DARK);
     cairo_surface_t *surf = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 48, 48);
     cairo_t *cr = cairo_create(surf);
@@ -364,14 +364,14 @@ static void test_cairo_svg_rendering_all_195(void) {
 
 int main(void) {
     test_4d_tokens_and_palettes();
-    test_all_195_svg_icons_parse();
+    test_all_251_svg_icons_parse();
     test_30_locales_and_bidi();
     test_dynamic_gtk_css();
     test_shell_paned_and_sb_foot();
     test_flock_ipc_and_sni_tray();
     test_widgets_settings_and_slots();
 #ifdef LUX_HAS_GTK4
-    test_cairo_svg_rendering_all_195();
+    test_cairo_svg_rendering_all_251();
 #endif
     printf("PASS: test_lux_linux_core (%d checks passed)\n", g_checks);
     return 0;

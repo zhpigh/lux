@@ -2,7 +2,7 @@
  * Copyright (c) 2026 Lux UI Contributors
  *
  * lux_gtk_svg_cairo.c — Cairo Vector Renderer & GTK4 DrawingArea Widget
- * for all 195 icons (mirror_in_rtl + per-path explicit color_argb flags).
+ * for all 251 icons (mirror_in_rtl + per-path explicit color_argb flags).
  */
 
 #include "lux_gtk_svg.h"

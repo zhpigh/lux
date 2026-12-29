@@ -135,7 +135,7 @@ static GtkWidget *lux_showcase_build_canvas(const LuxEnv *env) {
     gtk_box_append(GTK_BOX(row1), c2);
     gtk_box_append(GTK_BOX(body), row1);
 
-    /* Row 2: 195-SVG Vector Showcase (Spirits + RTL Icons + Country Flags) & QR/Toast */
+    /* Row 2: 251-SVG Vector Showcase (Spirits + RTL Icons + Country Flags) & QR/Toast */
     GtkWidget *row2 = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, (int)LUX_METRIC_SPACE3);
     gtk_box_set_homogeneous(GTK_BOX(row2), TRUE);
 
@@ -196,7 +196,7 @@ static GtkWidget *lux_showcase_build_canvas(const LuxEnv *env) {
     GtkWidget *qr_row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, (int)LUX_METRIC_SPACE3);
     gtk_box_append(GTK_BOX(qr_row), (GtkWidget *)lux_gtk_qr_code_new(env, "lux://pair/linux-v2.0", 96));
     GtkWidget *md = (GtkWidget *)lux_gtk_markdown_view_new(
-        env, "# Lux GTK4 Native\n- 195 Cairo SVG Paths\n- 30 Locales & Full RTL\n`opacity: 1.0`");
+        env, "# Lux GTK4 Native\n- 251 Cairo SVG Paths\n- 30 Locales & Full RTL\n`opacity: 1.0`");
     gtk_widget_set_hexpand(md, TRUE);
     gtk_box_append(GTK_BOX(qr_row), md);
     gtk_box_append(GTK_BOX(c4_in), qr_row);
@@ -220,7 +220,7 @@ static GtkWidget *lux_showcase_build_root(LuxShellState *shell, const LuxEnv *en
     GtkWidget *nav = gtk_box_new(GTK_ORIENTATION_VERTICAL, (int)LUX_METRIC_SPACE1);
     gtk_box_append(GTK_BOX(nav), (GtkWidget *)lux_gtk_nav_item_new(env, "home", lux_locale_env_t(l, "settingsGeneral"), true, false, NULL, NULL));
     gtk_box_append(GTK_BOX(nav), (GtkWidget *)lux_gtk_nav_item_new(env, "aiSpark", lux_locale_env_t(l, "settingsAiModels"), false, false, NULL, NULL));
-    gtk_box_append(GTK_BOX(nav), (GtkWidget *)lux_gtk_nav_item_new(env, "terminal", lux_locale_env_t(l, "settingsMcpCli"), false, false, NULL, NULL));
+    gtk_box_append(GTK_BOX(nav), (GtkWidget *)lux_gtk_nav_item_new(env, "settingsMcp", lux_locale_env_t(l, "settingsMcpCli"), false, false, NULL, NULL));
     gtk_box_append(GTK_BOX(nav), (GtkWidget *)lux_gtk_nav_item_new(env, "shield", lux_locale_env_t(l, "settingsPermissions"), false, false, NULL, NULL));
     gtk_box_append(GTK_BOX(nav), (GtkWidget *)lux_gtk_nav_item_new(env, "history", lux_locale_env_t(l, "settingsOpLog"), false, false, NULL, NULL));
 
