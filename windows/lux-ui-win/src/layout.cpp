@@ -329,7 +329,12 @@ void emit_shell_chrome(
     out.push_hit({HitTargetKind::CaptionMinimize, 1, layout.caption.minimize, CursorKind::Arrow});
     out.push_hit({HitTargetKind::CaptionMaximize, 2, layout.caption.maximize, CursorKind::Arrow});
     out.push_hit({HitTargetKind::CaptionClose, 3, layout.caption.close, CursorKind::Arrow});
-    out.push_hit({HitTargetKind::SidebarResizer, 4, layout.resizer_hit_rect, layout.resizer_cursor});
+    out.push_hit({
+        layout.settings_mode ? HitTargetKind::SettingsResizer : HitTargetKind::SidebarResizer,
+        4,
+        layout.resizer_hit_rect,
+        layout.resizer_cursor,
+    });
 }
 
 } // namespace lux

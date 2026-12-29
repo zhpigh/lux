@@ -30,11 +30,12 @@
 
 namespace lux::win32 {
 
-// Windows 11 DWM attribute constants (defined explicitly for MinGW & older SDK compatibility).
+// Windows 11 DWM attribute constants (explicit for MinGW & older SDK compatibility).
 inline constexpr DWORD kDwmwaUseImmersiveDarkMode = 20U;
 inline constexpr DWORD kDwmwaWindowCornerPreference = 33U;
 inline constexpr DWORD kDwmwaSystemBackdropType = 38U;
 inline constexpr INT kDwmwcpRound = 2;
+inline constexpr INT kDwmsbtNone = 1;
 inline constexpr INT kDwmsbtMainWindow = 2; // Mica
 
 inline constexpr UINT kWmTrayCallback = WM_APP + 101U;
@@ -42,13 +43,30 @@ inline constexpr UINT_PTR kTimerAnimationId = 1U;
 inline constexpr UINT_PTR kTimerSpiritIconId = 2U;
 
 std::wstring utf8_to_wide(std::string_view utf8);
+std::string wide_to_utf8(std::wstring_view wide);
 
-// --- PerMonitorV2 DPI, Theme & Mica ---
+// --- PerMonitorV2 DPI, Theme, Mica & Win11 24H2 Capture Exclusion ---
 void enable_per_monitor_v2_dpi() noexcept;
 float query_window_dpi_scale(HWND hwnd) noexcept;
 bool query_system_dark_mode() noexcept;
 bool query_reduced_motion() noexcept;
 bool apply_mica_backdrop(HWND hwnd, ResolvedTheme theme, bool enable_mica) noexcept;
+bool set_capture_excluded(HWND hwnd, bool excluded) noexcept;
+
+// --- Shared Direct2D Command List Execution & Offscreen WIC PNG Proof Capture ---
+void draw_render_list(
+    ID2D1RenderTarget* target,
+    ID2D1SolidColorBrush* brush,
+    IDWriteFactory* dwrite_factory,
+    const RenderList& list,
+    float dpi_scale) noexcept;
+
+bool render_list_to_png_file(
+    const RenderList& list,
+    uint32_t width_px,
+    uint32_t height_px,
+    float dpi_scale,
+    const std::wstring& output_path) noexcept;
 
 // --- Strict Single-Instance Lock (CreateMutexW) ---
 class SingleInstanceGuard {
@@ -68,7 +86,7 @@ private:
     UINT wake_msg_ = 0U;
 };
 
-// --- Tray & 10-Frame Spirit Icon Animator (Shell_NotifyIconW + WM_SETICON) ---
+// --- Tray & 10-Frame Spirit Icon Animator ---
 class TrayIconController {
 public:
     TrayIconController() noexcept = default;
@@ -114,7 +132,6 @@ public:
 
 private:
     bool ensure_target();
-    void draw_command(const RenderCmd& cmd);
 
     HWND hwnd_ = nullptr;
     HMODULE warp_module_ = nullptr;
@@ -127,6 +144,19 @@ private:
     float dpi_scale_ = 1.0f;
 };
 
+// --- Interactive Win32 Event Hooks (so apps never need to rewrite WndProc) ---
+struct WindowCallbacks {
+    std::function<void(const HitRegion& hit, float x_dip, float y_dip)> on_click;
+    std::function<void(const HitRegion& hit, float x_dip, float y_dip)> on_hover;
+    std::function<void(float delta_y_dip, float x_dip, float y_dip)> on_wheel;
+    std::function<void(std::string_view utf8_text)> on_text_input;
+    std::function<void(std::string_view comp_utf8, bool committed)> on_ime_composition;
+    std::function<void(uint32_t vk_code, bool ctrl_down, bool shift_down)> on_key_down;
+    std::function<void()> on_escape;
+    std::function<void()> on_open_settings;
+    std::function<void()> on_open_cmdk;
+};
+
 // --- Pure Win32 Borderless Mica Window Shell ---
 struct WindowConfig {
     AppBrand brand = AppBrand::Jvs;
@@ -137,6 +167,7 @@ struct WindowConfig {
     int32_t height = 680;
     bool enable_mica = true;
     bool enable_tray = true;
+    bool exclude_from_capture = false;
 };
 
 using BuildFrameFn = std::function<void(
@@ -156,13 +187,19 @@ public:
 
     bool create();
     void set_frame_builder(BuildFrameFn builder);
+    void set_callbacks(WindowCallbacks callbacks);
     void set_theme_mode(ThemeMode mode);
+    void set_direction(Direction dir);
+    void set_settings_mode(bool settings_mode);
+    void set_capture_excluded(bool excluded);
+    void invalidate() noexcept;
     void trigger_spirit_click();
     int32_t run_loop();
     void destroy() noexcept;
 
     HWND hwnd() const noexcept { return hwnd_; }
     ResolvedTheme resolved_theme() const noexcept { return resolved_theme_; }
+    ShellLayoutState& layout_state() noexcept { return layout_state_; }
 
 private:
     static LRESULT CALLBACK wnd_proc_thunk(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp);
@@ -183,6 +220,7 @@ private:
     WarpD2DRenderer renderer_{};
     TrayIconController tray_{};
     BuildFrameFn frame_builder_{};
+    WindowCallbacks callbacks_{};
     bool anim_timer_active_ = false;
     uint64_t last_tick_ms_ = 0U;
     HCURSOR cursor_arrow_ = nullptr;

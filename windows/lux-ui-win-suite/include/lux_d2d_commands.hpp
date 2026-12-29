@@ -3,11 +3,17 @@
 
 #include "lux_tokens.hpp"
 
+#include <algorithm>
 #include <cstdint>
 #include <string>
 #include <vector>
 
 namespace lux::d2d {
+
+constexpr float clamp_corner_radius(float r, float width, float height) noexcept {
+    const float max_r = std::min(width, height) * 0.5f;
+    return std::max(0.0f, std::min(r, max_r));
+}
 
 enum class CmdKind : uint8_t {
     FillRect = 0,
@@ -62,7 +68,7 @@ public:
         Command c{};
         c.kind = CmdKind::FillRoundedRect;
         c.x = x; c.y = y; c.w = w; c.h = h;
-        c.radius = r;
+        c.radius = clamp_corner_radius(r, w, h);
         c.color = color;
         c.tag = std::move(tag);
         cmds_.push_back(std::move(c));
@@ -72,7 +78,7 @@ public:
         Command c{};
         c.kind = CmdKind::StrokeRoundedRect;
         c.x = x; c.y = y; c.w = w; c.h = h;
-        c.radius = r;
+        c.radius = clamp_corner_radius(r, w, h);
         c.stroke_width = sw;
         c.color = color;
         c.tag = std::move(tag);
@@ -147,10 +153,11 @@ public:
     void draw_card(float x, float y, float w, float h, bool is_dark, float dpi_scale, std::string tag = {}) {
         const auto p = tokens::LuxTokens::palette(is_dark);
         const float bw = tokens::LuxTokens::hairline(dpi_scale);
-        fill_rounded(x, y, w, h, tokens::Metrics::kRadiusCard, p.bg_card, tag);
-        stroke_rounded(x, y, w, h, tokens::Metrics::kRadiusCard, bw, p.border, tag + ".border");
-        if (is_dark) {
-            line(x + tokens::Metrics::kRadiusCard, y + bw, x + w - tokens::Metrics::kRadiusCard, y + bw,
+        const float r = clamp_corner_radius(tokens::Metrics::kRadiusCard, w, h);
+        fill_rounded(x, y, w, h, r, p.bg_card, tag);
+        stroke_rounded(x, y, w, h, r, bw, p.border, tag + ".border");
+        if (is_dark && w > r * 2.0f) {
+            line(x + r, y + bw, x + w - r, y + bw,
                  bw, p.card_top_catchlight, false, tag + ".catchlight");
         }
     }
