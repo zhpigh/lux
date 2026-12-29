@@ -13,11 +13,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -28,8 +29,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.lux.ui.components.LuxCardRow
 import com.lux.ui.components.LuxDivider
 import com.lux.ui.components.LuxIcon
@@ -37,19 +40,25 @@ import com.lux.ui.components.LuxIconGlyph
 import com.lux.ui.components.LuxListCard
 import com.lux.ui.settings.LuxSettingsSection
 import com.lux.ui.theme.LuxTheme
-import com.lux.ui.tokens.LuxTokens
+import com.lux.ui.theme.luxString
+import dev.luxui.tokens.LuxFormFactors
+import dev.luxui.tokens.LuxMetrics as GenMetrics
 
 /**
- * Adaptive Settings Container:
- * - Tablet/Foldable: draggable settings sidebar (default 184.dp, range 156-260.dp, double-tap reset,
- *   minimal footer with NO duplicate feedback/settings/theme strip) + full-bleed opaque main canvas.
- * - Phone: native grouped section list -> detail push screen with Apple-clean borderless back arrow.
+ * Adaptive Settings Container (v2 Phone vs Tablet Differentiation):
+ * - Phone (<600.dp): `< Back` ABOVE Large Title "Settings" (28.sp) + 52.dp Inset Grouped 7-page card
+ *   + independent bottom Feedback card -> native Push detail screen.
+ * - Tablet/Foldable (>=600.dp): 184.dp draggable settings sidebar (156..260.dp, double-tap reset,
+ *   zero footer clutter) + full-bleed opaque right settings canvas.
  */
 @Composable
 fun LuxSettingsShell(
     activeSection: LuxSettingsSection,
     onSelectSection: (LuxSettingsSection) -> Unit,
     onBackToApp: (() -> Unit)? = null,
+    onOpenFeedback: (() -> Unit)? = null,
+    initialPhoneInDetail: Boolean = false,
+    onPhoneDetailStateChange: ((Boolean) -> Unit)? = null,
     modifier: Modifier = Modifier,
     sectionContent: @Composable (LuxSettingsSection) -> Unit
 ) {
@@ -58,9 +67,9 @@ fun LuxSettingsShell(
     val density = LocalDensity.current
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
 
-    var sidebarWidthDp by remember { mutableFloatStateOf(LuxTokens.Sidebar.SETTINGS_DEFAULT_DP) }
+    var sidebarWidthDp by remember { mutableFloatStateOf(GenMetrics.settingsSidebarDefaultWidth) }
     var dragging by remember { mutableStateOf(false) }
-    var phoneInDetail by remember { mutableStateOf(false) }
+    var phoneInDetail by remember(initialPhoneInDetail) { mutableStateOf(initialPhoneInDetail) }
 
     BoxWithConstraints(
         modifier = modifier
@@ -74,38 +83,73 @@ fun LuxSettingsShell(
                     modifier = Modifier
                         .fillMaxSize()
                         .background(colors.bgCanvasGrouped)
+                        .statusBarsPadding()
                         .verticalScroll(rememberScrollState())
                         .padding(LuxTheme.metrics.s4),
                     verticalArrangement = Arrangement.spacedBy(LuxTheme.metrics.s3)
                 ) {
+                    // < Back strictly ABOVE Large Title "Settings" (aligned with iOS root screen)
                     if (onBackToApp != null) {
-                        LuxSettingsBackRow(label = "返回", onClick = onBackToApp)
+                        LuxSettingsBackRow(label = luxString("back"), onClick = onBackToApp)
                     }
                     BasicText(
-                        text = "设置",
-                        style = typography.pageTitle.copy(color = colors.textPrimary)
+                        text = luxString("settings"),
+                        style = typography.display.copy(
+                            fontSize = LuxFormFactors.Phone.largeTitleSize.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.textPrimary
+                        )
                     )
+                    // 52.dp Inset Grouped 7-page card
                     LuxListCard {
                         LuxSettingsSection.entries.forEachIndexed { idx, section ->
                             LuxCardRow(
-                                title = section.label,
+                                title = luxString(section.titleKey),
+                                subtitle = luxString(section.subtitleKey),
+                                minHeight = LuxFormFactors.Phone.insetGroupedRowMinHeight.dp,
                                 showDivider = idx < LuxSettingsSection.entries.lastIndex,
                                 onClick = {
                                     onSelectSection(section)
                                     phoneInDetail = true
+                                    onPhoneDetailStateChange?.invoke(true)
                                 },
                                 leading = {
                                     LuxIcon(
                                         glyph = section.icon,
-                                        size = LuxTokens.Icons.SETTINGS_DP.dp,
-                                        tint = colors.textSecondary,
-                                        fillMaskColor = colors.bgCard
+                                        size = GenMetrics.settingsIconSize.dp,
+                                        tint = colors.textSecondary
                                     )
                                 },
                                 trailing = {
                                     LuxIcon(
                                         glyph = LuxIconGlyph.CHEVRON_RIGHT,
-                                        size = LuxTokens.Icons.COMPACT_DP.dp,
+                                        size = (GenMetrics.toolbarIconSize - 2f).dp,
+                                        tint = colors.textMuted
+                                    )
+                                }
+                            )
+                        }
+                    }
+
+                    // Independent bottom Feedback card (aligned with iOS settings root)
+                    if (onOpenFeedback != null) {
+                        LuxListCard {
+                            LuxCardRow(
+                                title = luxString("feedback"),
+                                minHeight = LuxFormFactors.Phone.insetGroupedRowMinHeight.dp,
+                                showDivider = false,
+                                onClick = onOpenFeedback,
+                                leading = {
+                                    LuxIcon(
+                                        glyph = LuxIconGlyph.FEEDBACK,
+                                        size = GenMetrics.feedbackIconSize.dp,
+                                        tint = colors.textSecondary
+                                    )
+                                },
+                                trailing = {
+                                    LuxIcon(
+                                        glyph = LuxIconGlyph.CHEVRON_RIGHT,
+                                        size = (GenMetrics.toolbarIconSize - 2f).dp,
                                         tint = colors.textMuted
                                     )
                                 }
@@ -114,11 +158,22 @@ fun LuxSettingsShell(
                     }
                 }
             } else {
-                Column(modifier = Modifier.fillMaxSize().background(colors.bgCanvas)) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(colors.bgCanvas)
+                        .statusBarsPadding()
+                ) {
                     LuxSettingsBackRow(
-                        label = "设置",
-                        onClick = { phoneInDetail = false },
-                        modifier = Modifier.padding(horizontal = LuxTheme.metrics.s4, vertical = LuxTheme.metrics.s2)
+                        label = luxString("settings"),
+                        onClick = {
+                            phoneInDetail = false
+                            onPhoneDetailStateChange?.invoke(false)
+                        },
+                        modifier = Modifier.padding(
+                            horizontal = LuxTheme.metrics.s4,
+                            vertical = LuxTheme.metrics.s2
+                        )
                     )
                     LuxDivider()
                     Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
@@ -128,7 +183,7 @@ fun LuxSettingsShell(
             }
         } else {
             Row(modifier = Modifier.fillMaxSize()) {
-                // Draggable settings sidebar (184.dp default, 156-260.dp, zero footer clutter)
+                // Draggable settings sidebar (184.dp default, 156..260.dp, zero footer clutter)
                 Column(
                     modifier = Modifier
                         .width(sidebarWidthDp.dp)
@@ -139,18 +194,18 @@ fun LuxSettingsShell(
                 ) {
                     if (onBackToApp != null) {
                         LuxSettingsBackRow(
-                            label = "返回",
+                            label = luxString("back"),
                             onClick = onBackToApp,
                             modifier = Modifier.padding(bottom = LuxTheme.metrics.s2)
                         )
                     }
                     LuxSettingsSection.entries.forEach { section ->
                         LuxSidebarNavRow(
-                            label = section.label,
+                            label = luxString(section.titleKey),
                             icon = section.icon,
                             selected = section == activeSection,
                             collapsed = false,
-                            iconSizeDp = LuxTokens.Icons.SETTINGS_DP,
+                            iconSizeDp = GenMetrics.settingsIconSize,
                             onClick = { onSelectSection(section) }
                         )
                     }
@@ -181,7 +236,7 @@ fun LuxSettingsShell(
                 ) {
                     Box(
                         modifier = Modifier
-                            .widthIn(max = LuxTokens.Sidebar.MAX_CONTENT_WIDTH_DP.dp)
+                            .widthIn(max = GenMetrics.contentMaxWidth.dp)
                             .fillMaxSize()
                     ) {
                         sectionContent(activeSection)
@@ -201,14 +256,14 @@ private fun LuxSettingsBackRow(
     val colors = LuxTheme.colors
     Row(
         modifier = modifier
-            .height(LuxTokens.Heights.BUTTON_MD_DP.dp)
+            .height(GenMetrics.buttonMdHeight.dp)
             .clickable(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(LuxTheme.metrics.s1)
     ) {
         LuxIcon(
             glyph = LuxIconGlyph.BACK,
-            size = LuxTokens.Icons.BACK_DP.dp,
+            size = GenMetrics.backIconSize.dp,
             tint = colors.textSecondary
         )
         BasicText(
@@ -218,9 +273,7 @@ private fun LuxSettingsBackRow(
     }
 }
 
-/**
- * Shared settings page scaffold with fixed non-scrolling header and independently scrollable body.
- */
+/** Shared settings page scaffold with fixed non-scrolling header and independently scrollable body. */
 @Composable
 fun LuxSettingsPageScaffold(
     title: String,
@@ -238,14 +291,10 @@ fun LuxSettingsPageScaffold(
             .fillMaxSize()
             .background(colors.bgCanvas)
     ) {
-        // Fixed header (does not scroll with body)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(
-                    horizontal = LuxTheme.metrics.s5,
-                    vertical = LuxTheme.metrics.s4
-                ),
+                .padding(horizontal = LuxTheme.metrics.s5, vertical = LuxTheme.metrics.s4),
             verticalArrangement = Arrangement.spacedBy(LuxTheme.metrics.s2)
         ) {
             Row(
@@ -255,7 +304,7 @@ fun LuxSettingsPageScaffold(
             ) {
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(LuxTokens.Spacing.XXS_DP.dp)
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     BasicText(
                         text = title,
@@ -277,7 +326,6 @@ fun LuxSettingsPageScaffold(
 
         LuxDivider()
 
-        // Independently scrolling settings body
         Column(
             modifier = Modifier
                 .weight(1f)

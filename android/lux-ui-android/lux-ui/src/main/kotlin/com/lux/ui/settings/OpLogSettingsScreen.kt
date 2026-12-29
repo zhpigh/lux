@@ -7,10 +7,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -34,13 +35,14 @@ import com.lux.ui.components.LuxStatusDot
 import com.lux.ui.components.LuxStatusTone
 import com.lux.ui.components.LuxTextInput
 import com.lux.ui.shell.LuxSettingsPageScaffold
+import com.lux.ui.theme.LuxAndroidSpec
 import com.lux.ui.theme.LuxTheme
-import com.lux.ui.tokens.LuxTokens
+import com.lux.ui.theme.luxBidiLtr
+import com.lux.ui.theme.luxString
+import dev.luxui.tokens.LuxMetrics as GenMetrics
 
 /**
- * Universal Settings 5/7: Activity Log & Time Machine (操作日志).
- * Fixed header + filter + search; independently scrolling log list with human diff,
- * single-step Undo, Time Machine restore preview, and R3-guarded Clear Logs.
+ * Universal Settings 5/7: Operation Log & Time Machine.
  */
 @Composable
 fun OpLogSettingsScreen(
@@ -53,7 +55,7 @@ fun OpLogSettingsScreen(
 ) {
     val colors = LuxTheme.colors
     val typography = LuxTheme.typography
-    var filterIdx by remember { mutableStateOf(0) }
+    var filterIdx by remember { mutableIntStateOf(0) }
     var searchQuery by remember { mutableStateOf("") }
     var expandedId by remember { mutableStateOf<String?>(null) }
     var restoreTarget by remember { mutableStateOf<LuxOpLogEntry?>(null) }
@@ -68,19 +70,19 @@ fun OpLogSettingsScreen(
     val filtered = LuxSettingsLogic.filterOpLogs(entries, actorFilter, searchQuery)
 
     LuxSettingsPageScaffold(
-        title = "操作日志",
-        subtitle = "仅记录本软件的状态变更，隐私信息已自动隐藏。",
+        title = luxString("settingsOpLog"),
+        subtitle = luxString("settingsOpLogSubtitle"),
         modifier = modifier,
         headerAction = {
             Row(horizontalArrangement = Arrangement.spacedBy(LuxTheme.metrics.s2)) {
                 LuxButton(
-                    text = "导出日志",
+                    text = luxString("opLogExport"),
                     size = LuxButtonSize.SM,
                     variant = LuxButtonVariant.SECONDARY,
                     onClick = onExportLogs
                 )
                 LuxButton(
-                    text = "清空",
+                    text = luxString("opLogClear"),
                     size = LuxButtonSize.SM,
                     variant = LuxButtonVariant.DANGER_SOFT,
                     onClick = { confirmClear = true }
@@ -94,14 +96,19 @@ fun OpLogSettingsScreen(
                 horizontalArrangement = Arrangement.spacedBy(LuxTheme.metrics.s2)
             ) {
                 LuxSegmentedControl(
-                    options = listOf("全部", "人", "AI", "异常"),
+                    options = listOf(
+                        luxString("opLogAll"),
+                        luxString("opLogHuman"),
+                        luxString("opLogAi"),
+                        luxString("opLogFailed")
+                    ),
                     selectedIndex = filterIdx,
                     onSelect = { filterIdx = it }
                 )
                 LuxTextInput(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
-                    placeholder = "搜索操作记录…",
+                    placeholder = luxString("search"),
                     compact = true,
                     leadingIcon = LuxIconGlyph.SEARCH,
                     modifier = Modifier.weight(1f)
@@ -112,7 +119,7 @@ fun OpLogSettingsScreen(
         if (filtered.isEmpty()) {
             LuxCard(modifier = Modifier.fillMaxWidth()) {
                 BasicText(
-                    text = "暂无符合条件的操作记录",
+                    text = luxString("settingsOpLogSubtitle"),
                     style = typography.bodyCompact.copy(color = colors.textSecondary)
                 )
             }
@@ -130,10 +137,7 @@ fun OpLogSettingsScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable { expandedId = if (expanded) null else entry.id }
-                            .padding(
-                                horizontal = LuxTheme.metrics.s4,
-                                vertical = LuxTheme.metrics.s3
-                            ),
+                            .padding(horizontal = LuxTheme.metrics.s4, vertical = LuxTheme.metrics.s3),
                         verticalArrangement = Arrangement.spacedBy(LuxTheme.metrics.s2)
                     ) {
                         Row(
@@ -142,18 +146,18 @@ fun OpLogSettingsScreen(
                             horizontalArrangement = Arrangement.spacedBy(LuxTheme.metrics.s3)
                         ) {
                             LuxBadge(
-                                text = entry.actor.label,
+                                text = luxString(entry.actor.labelKey),
                                 tone = if (entry.actor == LuxOpActor.HUMAN) {
                                     LuxBadgeTone.OUTLINED
                                 } else {
                                     LuxBadgeTone.NEUTRAL
                                 },
                                 leadingIcon = actorGlyph,
-                                modifier = Modifier.width(LuxTokens.Spacing.BADGE_ACTOR_WIDTH_DP.dp + LuxTheme.metrics.s4)
+                                modifier = Modifier.widthIn(min = LuxAndroidSpec.BADGE_ACTOR_WIDTH_DP.dp)
                             )
                             Column(modifier = Modifier.weight(1f)) {
                                 BasicText(
-                                    text = entry.summary,
+                                    text = luxBidiLtr(entry.summary),
                                     style = typography.bodyCompact.copy(color = colors.textPrimary)
                                 )
                                 Row(
@@ -161,7 +165,7 @@ fun OpLogSettingsScreen(
                                     horizontalArrangement = Arrangement.spacedBy(LuxTheme.metrics.s2)
                                 ) {
                                     LuxNumericText(
-                                        text = "${entry.timestamp} · ${entry.source}",
+                                        text = "${entry.timestamp} · ${luxString(entry.sourceKey)}",
                                         style = typography.numericCaption.copy(color = colors.textMuted)
                                     )
                                     if (entry.actor == LuxOpActor.ERROR) {
@@ -171,12 +175,12 @@ fun OpLogSettingsScreen(
                             }
                             if (entry.undone) {
                                 BasicText(
-                                    text = "已撤销",
+                                    text = luxString("done"),
                                     style = typography.caption.copy(color = colors.textMuted)
                                 )
                             } else if (entry.reversible) {
                                 LuxButton(
-                                    text = "撤销",
+                                    text = luxString("undo"),
                                     size = LuxButtonSize.XS,
                                     variant = LuxButtonVariant.SECONDARY,
                                     onClick = { onUndoEntry(entry) }
@@ -184,7 +188,7 @@ fun OpLogSettingsScreen(
                             }
                             LuxIcon(
                                 glyph = if (expanded) LuxIconGlyph.CHEVRON_DOWN else LuxIconGlyph.CHEVRON_RIGHT,
-                                size = LuxTokens.Icons.COMPACT_DP.dp,
+                                size = (GenMetrics.toolbarIconSize - 2f).dp,
                                 tint = colors.textMuted
                             )
                         }
@@ -195,19 +199,15 @@ fun OpLogSettingsScreen(
                                 backgroundColor = colors.bgCard2
                             ) {
                                 BasicText(
-                                    text = "修改前：${entry.beforeValue}",
-                                    style = typography.caption.copy(color = colors.textSecondary)
-                                )
-                                BasicText(
-                                    text = "修改后：${entry.afterValue}",
-                                    style = typography.caption.copy(color = colors.textPrimary)
+                                    text = luxBidiLtr("${entry.beforeValue} -> ${entry.afterValue}"),
+                                    style = typography.mono.copy(color = colors.textPrimary)
                                 )
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.End
                                 ) {
                                     LuxButton(
-                                        text = "恢复到此状态",
+                                        text = luxString("opLogRestorePoint"),
                                         size = LuxButtonSize.XS,
                                         variant = LuxButtonVariant.SECONDARY,
                                         onClick = { restoreTarget = entry }
@@ -229,9 +229,9 @@ fun OpLogSettingsScreen(
         val count = LuxSettingsLogic.timeMachineRevertCount(entries, target.id)
         LuxConfirmModal(
             visible = true,
-            title = "恢复到此状态？",
-            description = "将按逆序还原此时间点之后的 $count 项变更，并记录至操作日志。",
-            confirmLabel = "恢复状态",
+            title = luxString("opLogRestorePoint"),
+            description = "${luxString("undo")} ($count)",
+            confirmLabel = luxString("confirm"),
             destructive = false,
             onDismiss = { restoreTarget = null },
             onConfirm = { onRestoreToEntry(target) }
@@ -240,9 +240,9 @@ fun OpLogSettingsScreen(
 
     LuxConfirmModal(
         visible = confirmClear,
-        title = "确认清空全部操作日志？",
-        description = "清空后将无法从时间机器回溯历史变更，此操作不可撤销。",
-        confirmLabel = "确认清空",
+        title = luxString("opLogClear"),
+        description = luxString("settingsOpLogSubtitle"),
+        confirmLabel = luxString("delete"),
         destructive = true,
         onDismiss = { confirmClear = false },
         onConfirm = onClearLogs

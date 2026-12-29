@@ -34,22 +34,22 @@ import com.lux.ui.components.LuxIconGlyph
 import com.lux.ui.components.LuxNumericText
 import com.lux.ui.components.LuxStatusDot
 import com.lux.ui.components.LuxStatusTone
+import com.lux.ui.theme.LuxAndroidSpec
 import com.lux.ui.theme.LuxTheme
-import com.lux.ui.tokens.LuxTokens
+import com.lux.ui.theme.luxBidiLtr
+import com.lux.ui.theme.luxString
+import dev.luxui.tokens.LuxMetrics as GenMetrics
 
 @Immutable
 data class MgoMirrorTelemetry(
     val deviceName: String = "Pixel 9 Pro",
-    val resolutionLabel: String = "1080×2400",
+    val resolutionLabel: String = "1080x2400",
     val fps: Int = 120,
     val bitrateMbps: Float = 8.4f,
     val latencyMs: Int = 11,
     val streaming: Boolean = true
 )
 
-/**
- * Hardware Surface binding contract for mgo MediaCodec / HardwareBuffer decoder output.
- */
 interface MgoSurfaceSink {
     fun onSurfaceAvailable(surface: Surface, width: Int, height: Int)
     fun onSurfaceChanged(surface: Surface, width: Int, height: Int) {}
@@ -57,10 +57,7 @@ interface MgoSurfaceSink {
     fun onPointerEvent(action: Int, normX: Float, normY: Float) {}
 }
 
-/**
- * Exclusive Business Slot 1/8 (mgo): Native Android SurfaceView hardware video mirror slot.
- * Zero WebView / zero canvas software copy: binds directly to SurfaceHolder for MediaCodec output.
- */
+/** Exclusive Business Slot 1/8 (mgo): Native Android SurfaceView hardware video mirror slot. */
 @Composable
 fun MgoSurfaceMirrorSlot(
     telemetry: MgoMirrorTelemetry,
@@ -71,7 +68,7 @@ fun MgoSurfaceMirrorSlot(
 ) {
     val colors = LuxTheme.colors
     val typography = LuxTheme.typography
-    val shape = RoundedCornerShape(LuxTokens.Radii.MD_DP.dp)
+    val shape = RoundedCornerShape(GenMetrics.radiusMd.dp)
 
     Column(
         modifier = modifier
@@ -98,14 +95,16 @@ fun MgoSurfaceMirrorSlot(
                     text = telemetry.deviceName,
                     style = typography.bodyMedium.copy(color = colors.textPrimary)
                 )
+                val fpsVal = telemetry.fps
+                val latLabel = LuxSlotsLogic.formatLatency(telemetry.latencyMs)
                 LuxNumericText(
-                    text = "${telemetry.fps} fps · ${LuxSlotsLogic.formatLatency(telemetry.latencyMs)}",
+                    text = "$fpsVal fps · $latLabel",
                     style = typography.numericCaption.copy(color = colors.textSecondary)
                 )
             }
             if (onToggleFullscreen != null) {
                 LuxButton(
-                    text = "全屏",
+                    text = luxString("more"),
                     size = LuxButtonSize.XS,
                     variant = LuxButtonVariant.SECONDARY,
                     leadingIcon = LuxIconGlyph.EXPAND,
@@ -114,13 +113,12 @@ fun MgoSurfaceMirrorSlot(
             }
         }
 
-        // Hardware SurfaceView container (pure OLED black backing, zero fake bezel chrome)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = LuxTokens.Heights.MIRROR_MIN_DP.dp)
+                .heightIn(min = LuxAndroidSpec.MIRROR_MIN_DP.dp)
                 .aspectRatio(aspectRatio.coerceIn(0.4f, 2.2f))
-                .clip(RoundedCornerShape(LuxTokens.Radii.SM_DP.dp))
+                .clip(RoundedCornerShape(GenMetrics.radiusSm.dp))
                 .background(colors.oledBlack),
             contentAlignment = Alignment.BottomEnd
         ) {
@@ -159,9 +157,10 @@ fun MgoSurfaceMirrorSlot(
                 }
             )
 
-            // Subtle corner resolution pill
+            val resLabel = telemetry.resolutionLabel
+            val mbps = "%.1f".format(telemetry.bitrateMbps)
             LuxBadge(
-                text = "${telemetry.resolutionLabel} · ${"%.1f".format(telemetry.bitrateMbps)} Mbps",
+                text = luxBidiLtr("$resLabel · $mbps Mbps"),
                 modifier = Modifier.padding(LuxTheme.metrics.s2)
             )
         }

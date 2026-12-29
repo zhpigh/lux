@@ -18,8 +18,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.lux.ui.theme.LuxAndroidSpec
 import com.lux.ui.theme.LuxTheme
-import com.lux.ui.tokens.LuxTokens
+import dev.luxui.tokens.LuxMetrics as GenMetrics
 
 enum class LuxBadgeTone {
     NEUTRAL,
@@ -30,9 +31,7 @@ enum class LuxBadgeTone {
     DANGER_SOFT
 }
 
-/**
- * Monochrome or low-saturation soft semantic badge/pill (never loud rainbow walls).
- */
+/** Monochrome or low-saturation soft semantic badge/pill. */
 @Composable
 fun LuxBadge(
     text: String,
@@ -42,11 +41,11 @@ fun LuxBadge(
 ) {
     val colors = LuxTheme.colors
     val typography = LuxTheme.typography
-    val shape = RoundedCornerShape(LuxTokens.Radii.XS_DP.dp)
+    val shape = RoundedCornerShape(GenMetrics.radiusXs.dp)
 
     val bg: Color = when (tone) {
         LuxBadgeTone.NEUTRAL -> colors.bgCard2
-        LuxBadgeTone.OUTLINED -> Color(LuxTokens.Shared.TRANSPARENT)
+        LuxBadgeTone.OUTLINED -> colors.transparent
         LuxBadgeTone.SUCCESS_SOFT -> colors.statusSuccessSoft
         LuxBadgeTone.INFO_SOFT -> colors.statusInfoSoft
         LuxBadgeTone.WARNING_SOFT -> colors.statusWarningSoft
@@ -68,18 +67,18 @@ fun LuxBadge(
 
     Row(
         modifier = modifier
-            .height(LuxTokens.Heights.BADGE_TTL_DP.dp)
+            .height(LuxAndroidSpec.BADGE_HEIGHT_DP.dp)
             .clip(shape)
             .background(bg, shape)
             .then(borderMod)
-            .padding(horizontal = LuxTokens.Spacing.S2_DP.dp),
+            .padding(horizontal = GenMetrics.space2.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(LuxTokens.Spacing.S1_DP.dp)
+        horizontalArrangement = Arrangement.spacedBy(GenMetrics.space1.dp)
     ) {
         if (leadingIcon != null) {
             LuxIcon(
                 glyph = leadingIcon,
-                size = LuxTokens.Icons.MICRO_DP.dp,
+                size = 12.dp,
                 tint = fg
             )
         }
@@ -89,31 +88,26 @@ fun LuxBadge(
             overflow = TextOverflow.Ellipsis,
             style = typography.micro.copy(
                 color = fg,
-                fontFeatureSettings = LuxTokens.Typography.TABULAR_NUMS_FEATURE
+                fontFeatureSettings = LuxAndroidSpec.TABULAR_NUMS_FEATURE
             )
         )
     }
 }
 
-/**
- * 6.dp-radius keyboard shortcut keycap (e.g. "⌘K", "Esc").
- */
+/** 6.dp-radius keyboard shortcut keycap (e.g. "Ctrl+K", "Esc"). */
 @Composable
 fun LuxKeycap(
     label: String,
     modifier: Modifier = Modifier
 ) {
     val colors = LuxTheme.colors
-    val shape = RoundedCornerShape(LuxTokens.Radii.XS_DP.dp)
+    val shape = RoundedCornerShape(GenMetrics.radiusXs.dp)
     Box(
         modifier = modifier
             .clip(shape)
             .background(colors.bgCard2, shape)
             .border(LuxTheme.metrics.hairline, colors.border, shape)
-            .padding(
-                horizontal = LuxTokens.Spacing.S1_5_DP.dp,
-                vertical = LuxTokens.Spacing.XXS_DP.dp
-            ),
+            .padding(horizontal = (GenMetrics.space1 + 2f).dp, vertical = 2.dp),
         contentAlignment = Alignment.Center
     ) {
         BasicText(
@@ -124,25 +118,25 @@ fun LuxKeycap(
     }
 }
 
-/**
- * Enforces tabular numerals ("tnum") for all live metrics, speeds, latencies, and countdowns.
- */
+/** Enforces tabular numerals ("tnum") + BiDi LTR isolation for live metrics, speeds, latencies, and versions. */
 @Composable
 fun LuxNumericText(
     text: String,
     modifier: Modifier = Modifier,
     style: TextStyle = LuxTheme.typography.numericBody,
     color: Color = style.color,
-    maxLines: Int = 1
+    maxLines: Int = 1,
+    isolateBidiLtr: Boolean = true
 ) {
+    val display = if (isolateBidiLtr) LuxTheme.locale.bidiIsolateLtr(text) else text
     BasicText(
-        text = text,
+        text = display,
         modifier = modifier,
         maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
         style = style.copy(
             color = color,
-            fontFeatureSettings = LuxTokens.Typography.TABULAR_NUMS_FEATURE
+            fontFeatureSettings = LuxAndroidSpec.TABULAR_NUMS_FEATURE
         )
     )
 }

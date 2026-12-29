@@ -19,8 +19,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.lux.ui.theme.LuxAndroidSpec
 import com.lux.ui.theme.LuxTheme
-import com.lux.ui.tokens.LuxTokens
+import dev.luxui.tokens.LuxMetrics as GenMetrics
+import dev.luxui.tokens.LuxMotion as GenMotion
 
 enum class LuxStatusTone {
     SUCCESS,
@@ -30,15 +32,12 @@ enum class LuxStatusTone {
     NEUTRAL
 }
 
-/**
- * Jewel-bright 6.dp / 7.dp status dot (SSOT: #30D158 / #64D2FF / #FFD60A / #FF453A on Dark).
- * Strictly restrained; zero background CPU when [pulsing] is false or reduced motion is active.
- */
+/** Jewel-bright 6.dp / 7.dp status dot (0% CPU when not pulsing or reduced motion active). */
 @Composable
 fun LuxStatusDot(
     tone: LuxStatusTone,
     modifier: Modifier = Modifier,
-    size: Dp = LuxTokens.Spacing.STATUS_DOT_DP.dp,
+    size: Dp = GenMetrics.statusDotSize.dp,
     pulsing: Boolean = false,
     ringColor: Color? = null,
     overrideColor: Color? = null
@@ -60,7 +59,7 @@ fun LuxStatusDot(
             initialValue = 0.55f,
             targetValue = 1f,
             animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = LuxTokens.Motion.ORB_APPROVAL_BREATHE_MS / 2),
+                animation = tween(durationMillis = GenMotion.orbApprovalBreathMs / 2),
                 repeatMode = RepeatMode.Reverse
             ),
             label = "luxDotAlpha"
@@ -71,7 +70,7 @@ fun LuxStatusDot(
     }
 
     val borderMod = if (ringColor != null) {
-        Modifier.border(LuxTokens.Border.ORB_RING_DP.dp, ringColor, CircleShape)
+        Modifier.border(LuxAndroidSpec.FOCUS_RING_DP.dp, ringColor, CircleShape)
     } else {
         Modifier
     }

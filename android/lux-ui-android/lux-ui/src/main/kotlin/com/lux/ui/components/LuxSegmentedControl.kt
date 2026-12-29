@@ -32,15 +32,14 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.lux.ui.theme.LuxAndroidSpec
 import com.lux.ui.theme.LuxTheme
-import com.lux.ui.tokens.LuxTokens
+import dev.luxui.tokens.LuxMetrics as GenMetrics
 
 /**
  * SSOT 28.dp Segmented Control:
- * - Outer track height: strictly 28.dp
- * - Outer track border: 0.5.dp hairline (Dark 0.08 white / Light 0.07 ink)
- * - Outer padding / inner gap: 2.dp / 2.dp
- * - Inner sliding thumb: strictly 0.dp border, 5.dp radius, 120Hz crisp spring slide
+ * - Outer track height: 28.dp; outer border: 0.5.dp; padding/gap: 2.dp/2.dp
+ * - Inner sliding thumb: 0.dp border, 5.dp radius, 120Hz crisp spring slide, RTL-aware.
  */
 @Composable
 fun LuxSegmentedControl(
@@ -55,20 +54,20 @@ fun LuxSegmentedControl(
     val colors = LuxTheme.colors
     val motion = LuxTheme.motion
     val typography = LuxTheme.typography
-    val trackShape = RoundedCornerShape(LuxTokens.Radii.CONTROL_DP.dp)
-    val thumbShape = RoundedCornerShape(LuxTokens.Radii.SEG_THUMB_DP.dp)
-    val trackPad = LuxTokens.Spacing.SEG_PAD_DP.dp
-    val gap = LuxTokens.Spacing.SEG_GAP_DP.dp
+    val trackShape = RoundedCornerShape(GenMetrics.segmentRadius.dp)
+    val thumbShape = RoundedCornerShape(GenMetrics.segmentThumbRadius.dp)
+    val trackPad = GenMetrics.segmentPadding.dp
+    val gap = GenMetrics.segmentGap.dp
     val hairline = LuxTheme.metrics.hairline
 
     val widthMod = if (fillWidth) modifier.fillMaxWidth() else modifier
 
     BoxWithConstraints(
         modifier = widthMod
-            .height(LuxTokens.Heights.SEGMENT_DP.dp)
+            .height(GenMetrics.segmentHeight.dp)
             .clip(trackShape)
             .background(colors.bgTrack, trackShape)
-            .border(width = hairline, color = colors.segTrackBorder, shape = trackShape)
+            .border(width = GenMetrics.segmentBorderWidth.dp, color = colors.segTrackBorder, shape = trackShape)
             .padding(trackPad)
     ) {
         val count = options.size
@@ -81,14 +80,13 @@ fun LuxSegmentedControl(
             label = "luxSegThumb"
         )
 
-        // Sliding thumb — zero border (border: none per SSOT)
         Box(
             modifier = Modifier
                 .offset(x = animatedOffset)
                 .width(itemWidth)
                 .fillMaxHeight()
                 .shadow(
-                    elevation = LuxTokens.Spacing.CARD_ELEVATION_LIGHT_DP.dp,
+                    elevation = LuxAndroidSpec.CARD_ELEVATION_LIGHT_DP.dp,
                     shape = thumbShape,
                     ambientColor = colors.shadowSubtle,
                     spotColor = colors.shadowSubtle
@@ -117,7 +115,7 @@ fun LuxSegmentedControl(
                     modifier = Modifier
                         .width(itemWidth)
                         .fillMaxHeight()
-                        .padding(end = if (index < count - 1) gap else LuxTokens.Spacing.ZERO_DP.dp)
+                        .padding(end = if (index < count - 1) gap else 0.dp)
                         .clip(thumbShape)
                         .semantics {
                             role = Role.Tab
@@ -143,10 +141,7 @@ fun LuxSegmentedControl(
     }
 }
 
-/**
- * Icon-only 3-state segmented control used in sidebar footer ([🖥 | ☀ | ☾]).
- * Shares identical 28.dp geometry, 0.5.dp outer track border, and 0.dp thumb border.
- */
+/** Icon-only 3-state segmented control used in expanded sidebar footer ([System | Light | Dark]). */
 @Composable
 fun LuxIconSegmentedControl(
     glyphs: List<LuxIconGlyph>,
@@ -159,19 +154,18 @@ fun LuxIconSegmentedControl(
     val clampedIndex = selectedIndex.coerceIn(0, glyphs.lastIndex)
     val colors = LuxTheme.colors
     val motion = LuxTheme.motion
-    val trackShape = RoundedCornerShape(LuxTokens.Radii.CONTROL_DP.dp)
-    val thumbShape = RoundedCornerShape(LuxTokens.Radii.SEG_THUMB_DP.dp)
-    val trackPad = LuxTokens.Spacing.SEG_PAD_DP.dp
-    val gap = LuxTokens.Spacing.SEG_GAP_DP.dp
-    val hairline = LuxTheme.metrics.hairline
+    val trackShape = RoundedCornerShape(GenMetrics.segmentRadius.dp)
+    val thumbShape = RoundedCornerShape(GenMetrics.segmentThumbRadius.dp)
+    val trackPad = GenMetrics.segmentPadding.dp
+    val gap = GenMetrics.segmentGap.dp
 
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .height(LuxTokens.Heights.SEGMENT_DP.dp)
+            .height(GenMetrics.segmentHeight.dp)
             .clip(trackShape)
             .background(colors.bgTrack, trackShape)
-            .border(width = hairline, color = colors.segTrackBorder, shape = trackShape)
+            .border(width = GenMetrics.segmentBorderWidth.dp, color = colors.segTrackBorder, shape = trackShape)
             .padding(trackPad)
     ) {
         val count = glyphs.size
@@ -200,7 +194,7 @@ fun LuxIconSegmentedControl(
                     modifier = Modifier
                         .width(itemWidth)
                         .fillMaxHeight()
-                        .padding(end = if (index < count - 1) gap else LuxTokens.Spacing.ZERO_DP.dp)
+                        .padding(end = if (index < count - 1) gap else 0.dp)
                         .clip(thumbShape)
                         .semantics {
                             role = Role.Tab
@@ -214,7 +208,7 @@ fun LuxIconSegmentedControl(
                 ) {
                     LuxIcon(
                         glyph = glyph,
-                        size = LuxTokens.Icons.COMPACT_DP.dp,
+                        size = (GenMetrics.toolbarIconSize - 2f).dp,
                         tint = if (isSelected) colors.textPrimary else colors.textMuted,
                         contentDescription = contentDescriptions.getOrNull(index)
                     )

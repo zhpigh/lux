@@ -14,6 +14,12 @@ android {
         consumerProguardFiles("consumer-rules.pro")
     }
 
+    sourceSets {
+        getByName("main") {
+            kotlin.srcDir("../../../tokens/generated/android")
+        }
+    }
+
     buildFeatures {
         compose = true
     }

@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import com.lux.ui.components.LuxAvatar
 import com.lux.ui.components.LuxBadge
 import com.lux.ui.components.LuxButton
 import com.lux.ui.components.LuxButtonSize
@@ -33,15 +34,18 @@ import com.lux.ui.components.LuxStatusDot
 import com.lux.ui.components.LuxStatusTone
 import com.lux.ui.components.LuxTextInput
 import com.lux.ui.shell.LuxShellMath
+import com.lux.ui.theme.LuxAndroidSpec
 import com.lux.ui.theme.LuxTheme
-import com.lux.ui.tokens.LuxTokens
+import com.lux.ui.theme.luxString
+import dev.luxui.tokens.LuxMetrics as GenMetrics
 
 @Immutable
 data class EmoChannelSummary(
     val id: String,
     val name: String,
     val lastSnippet: String,
-    val unreadCount: Int = 0
+    val unreadCount: Int = 0,
+    val channelIconKey: String? = "thirdParty.telegram"
 )
 
 @Immutable
@@ -54,8 +58,8 @@ data class EmoMessageItem(
 )
 
 /**
- * Exclusive Business Slot 7/8 (emo): Adaptive 3-pane (Tablet/Foldable) / single-stack (Phone)
- * message stream with IME-aware composer bar and zero "Enter to send" boilerplate.
+ * Exclusive Business Slot 7/8 (emo): Adaptive 3-pane (Tablet) / single-stack (Phone)
+ * message stream with LuxAvatar channel badges & IME-aware composer bar.
  */
 @Composable
 fun EmoMessageFlowSlot(
@@ -71,7 +75,7 @@ fun EmoMessageFlowSlot(
 ) {
     val colors = LuxTheme.colors
     val typography = LuxTheme.typography
-    val shape = RoundedCornerShape(LuxTokens.Radii.MD_DP.dp)
+    val shape = RoundedCornerShape(GenMetrics.radiusMd.dp)
 
     BoxWithConstraints(
         modifier = modifier
@@ -83,30 +87,31 @@ fun EmoMessageFlowSlot(
         val threePane = LuxShellMath.supportsThreePane(maxWidth.value)
 
         Row(modifier = Modifier.fillMaxWidth()) {
-            // Pane 1: Channel list (visible inline on tablet/foldable >= 840.dp)
             if (threePane) {
                 Column(
                     modifier = Modifier
-                        .width(LuxTokens.Sidebar.SETTINGS_DEFAULT_DP.dp)
+                        .width(GenMetrics.settingsSidebarDefaultWidth.dp)
                         .padding(LuxTheme.metrics.s2),
                     verticalArrangement = Arrangement.spacedBy(LuxTheme.metrics.s1)
                 ) {
                     channels.forEach { ch ->
                         val selected = ch.id == selectedChannelId
-                        val itemShape = RoundedCornerShape(LuxTokens.Radii.CONTROL_DP.dp)
+                        val itemShape = RoundedCornerShape(GenMetrics.navItemRadius.dp)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(itemShape)
-                                .background(
-                                    if (selected) colors.navActive else colors.bgCard,
-                                    itemShape
-                                )
+                                .background(if (selected) colors.navActive else colors.bgCard, itemShape)
                                 .clickable { onSelectChannel(ch.id) }
                                 .padding(LuxTheme.metrics.s2),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            horizontalArrangement = Arrangement.spacedBy(LuxTheme.metrics.s2)
                         ) {
+                            LuxAvatar(
+                                initials = ch.name.take(2),
+                                size = 30.dp,
+                                channelIconName = ch.channelIconKey
+                            )
                             Column(modifier = Modifier.weight(1f)) {
                                 BasicText(
                                     text = ch.name,
@@ -124,17 +129,15 @@ fun EmoMessageFlowSlot(
                         }
                     }
                 }
-                LuxDivider(vertical = true, modifier = Modifier.heightIn(min = LuxTokens.Heights.SCANNER_MIN_DP.dp))
+                LuxDivider(vertical = true, modifier = Modifier.heightIn(min = LuxAndroidSpec.SCANNER_MIN_DP.dp))
             }
 
-            // Pane 2: Active message stream + IME-aware composer
             Column(
                 modifier = Modifier
                     .weight(1f)
                     .padding(LuxTheme.metrics.s3),
                 verticalArrangement = Arrangement.spacedBy(LuxTheme.metrics.s2)
             ) {
-                // Single-stack channel chips on phone/compact widths
                 if (!threePane && channels.isNotEmpty()) {
                     Row(horizontalArrangement = Arrangement.spacedBy(LuxTheme.metrics.s1)) {
                         channels.take(3).forEach { ch ->
@@ -154,7 +157,7 @@ fun EmoMessageFlowSlot(
                     verticalArrangement = Arrangement.spacedBy(LuxTheme.metrics.s2)
                 ) {
                     messages.forEach { msg ->
-                        val bubbleShape = RoundedCornerShape(LuxTokens.Radii.SM_DP.dp)
+                        val bubbleShape = RoundedCornerShape(GenMetrics.radiusSm.dp)
                         val align = if (msg.fromSelf) Alignment.End else Alignment.Start
                         Column(
                             modifier = Modifier.fillMaxWidth(),
@@ -163,15 +166,9 @@ fun EmoMessageFlowSlot(
                             Column(
                                 modifier = Modifier
                                     .clip(bubbleShape)
-                                    .background(
-                                        if (msg.fromSelf) colors.navActive else colors.bgCard2,
-                                        bubbleShape
-                                    )
-                                    .padding(
-                                        horizontal = LuxTheme.metrics.s3,
-                                        vertical = LuxTheme.metrics.s2
-                                    ),
-                                verticalArrangement = Arrangement.spacedBy(LuxTokens.Spacing.XXS_DP.dp)
+                                    .background(if (msg.fromSelf) colors.navActive else colors.bgCard2, bubbleShape)
+                                    .padding(horizontal = LuxTheme.metrics.s3, vertical = LuxTheme.metrics.s2),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
                                 Row(
                                     horizontalArrangement = Arrangement.spacedBy(LuxTheme.metrics.s2),
@@ -197,7 +194,6 @@ fun EmoMessageFlowSlot(
 
                 LuxDivider()
 
-                // Composer bar (zero "Press Enter to send" boilerplate, IME padding aware)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -208,25 +204,24 @@ fun EmoMessageFlowSlot(
                     LuxTextInput(
                         value = draftText,
                         onValueChange = onDraftChange,
-                        placeholder = "输入消息…",
+                        placeholder = luxString("search"),
                         compact = true,
                         modifier = Modifier.weight(1f)
                     )
                     LuxIconButton(
                         glyph = LuxIconGlyph.SEND,
-                        contentDescription = "发送",
+                        contentDescription = luxString("confirm"),
                         enabled = draftText.isNotBlank(),
                         onClick = onSendMessage
                     )
                 }
             }
 
-            // Pane 3: Relationship / thread context (visible on >= 840.dp)
             if (threePane) {
-                LuxDivider(vertical = true, modifier = Modifier.heightIn(min = LuxTokens.Heights.SCANNER_MIN_DP.dp))
+                LuxDivider(vertical = true, modifier = Modifier.heightIn(min = LuxAndroidSpec.SCANNER_MIN_DP.dp))
                 Column(
                     modifier = Modifier
-                        .width(LuxTokens.Sidebar.EXPANDED_DEFAULT_DP.dp)
+                        .width(GenMetrics.sidebarDefaultWidth.dp)
                         .padding(LuxTheme.metrics.s3),
                     verticalArrangement = Arrangement.spacedBy(LuxTheme.metrics.s2)
                 ) {
@@ -236,7 +231,7 @@ fun EmoMessageFlowSlot(
                     ) {
                         LuxStatusDot(tone = LuxStatusTone.SUCCESS)
                         BasicText(
-                            text = "上下文摘要",
+                            text = luxString("aiAssistant"),
                             style = typography.captionMedium.copy(color = colors.textPrimary)
                         )
                     }

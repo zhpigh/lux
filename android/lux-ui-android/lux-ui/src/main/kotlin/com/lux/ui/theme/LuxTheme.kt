@@ -25,14 +25,20 @@ import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.invalidateDraw
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.lux.ui.tokens.LuxTokens
+import dev.luxui.tokens.LuxFormFactor
+import dev.luxui.tokens.LuxMetrics as GenMetrics
+import dev.luxui.tokens.LuxMotion as GenMotion
+import dev.luxui.tokens.LuxTextStyle
+import dev.luxui.tokens.LuxTypography as GenTypography
 import kotlinx.coroutines.launch
 
 @Immutable
@@ -54,138 +60,97 @@ data class LuxTypography(
     val numericTitle: TextStyle
 )
 
+private fun LuxTextStyle.toComposeStyle(
+    color: Color,
+    weightOverride: FontWeight? = null,
+    fontFamily: FontFamily = FontFamily.SansSerif,
+    tabular: Boolean = false
+): TextStyle = TextStyle(
+    fontFamily = fontFamily,
+    fontWeight = weightOverride ?: when {
+        weight >= 600 -> FontWeight.SemiBold
+        weight >= 500 -> FontWeight.Medium
+        else -> FontWeight.Normal
+    },
+    fontSize = size.sp,
+    lineHeight = (size * lineHeight).sp,
+    letterSpacing = if (trackingEm != 0f) (size * trackingEm).sp else 0.sp,
+    fontFeatureSettings = if (tabular) LuxAndroidSpec.TABULAR_NUMS_FEATURE else null,
+    color = color
+)
+
 @Immutable
 data class LuxMotionSpec(val reducedMotion: Boolean) {
     val easeOut: CubicBezierEasing = CubicBezierEasing(
-        LuxTokens.Motion.EASE_OUT_X1,
-        LuxTokens.Motion.EASE_OUT_Y1,
-        LuxTokens.Motion.EASE_OUT_X2,
-        LuxTokens.Motion.EASE_OUT_Y2
+        GenMotion.easeOut.x1, GenMotion.easeOut.y1, GenMotion.easeOut.x2, GenMotion.easeOut.y2
     )
 
     val brandEase: CubicBezierEasing = CubicBezierEasing(
-        LuxTokens.Motion.BRAND_EASE_X1,
-        LuxTokens.Motion.BRAND_EASE_Y1,
-        LuxTokens.Motion.BRAND_EASE_X2,
-        LuxTokens.Motion.BRAND_EASE_Y2
+        GenMotion.spiritEase.x1, GenMotion.spiritEase.y1, GenMotion.spiritEase.x2, GenMotion.spiritEase.y2
     )
 
     fun <T> crispSpring(): SpringSpec<T> = spring(
-        dampingRatio = LuxTokens.Motion.SPRING_DAMPING_RATIO,
-        stiffness = if (reducedMotion) LuxTokens.Motion.SPRING_STIFFNESS * 8f else LuxTokens.Motion.SPRING_STIFFNESS
+        dampingRatio = GenMotion.spring120Hz.appleDampingFraction,
+        stiffness = if (reducedMotion) GenMotion.spring120Hz.stiffness * 8f else GenMotion.spring120Hz.stiffness
     )
 
     fun <T> fastTween(): TweenSpec<T> = tween(
-        durationMillis = if (reducedMotion) LuxTokens.Motion.REDUCED_MOTION_MAX_MS else LuxTokens.Motion.FAST_MS,
+        durationMillis = if (reducedMotion) LuxAndroidSpec.REDUCED_MOTION_MAX_MS else GenMotion.fastMs,
         easing = easeOut
     )
 
     fun <T> normalTween(): TweenSpec<T> = tween(
-        durationMillis = if (reducedMotion) LuxTokens.Motion.REDUCED_MOTION_MAX_MS else LuxTokens.Motion.NORMAL_MS,
+        durationMillis = if (reducedMotion) LuxAndroidSpec.REDUCED_MOTION_MAX_MS else GenMotion.normalMs,
         easing = easeOut
     )
 
     fun <T> slowTween(): TweenSpec<T> = tween(
-        durationMillis = if (reducedMotion) LuxTokens.Motion.REDUCED_MOTION_MAX_MS else LuxTokens.Motion.SLOW_MS,
+        durationMillis = if (reducedMotion) LuxAndroidSpec.REDUCED_MOTION_MAX_MS else GenMotion.slowMs,
         easing = easeOut
     )
 }
 
 @Immutable
 data class LuxMetrics(
-    val hairline: Dp = LuxTokens.Border.HAIRLINE_DP.dp,
-    val zeroBorder: Dp = LuxTokens.Border.ZERO_DP.dp,
-    val radiusXs: Dp = LuxTokens.Radii.XS_DP.dp,
-    val radiusControl: Dp = LuxTokens.Radii.CONTROL_DP.dp,
-    val radiusSm: Dp = LuxTokens.Radii.SM_DP.dp,
-    val radiusMd: Dp = LuxTokens.Radii.MD_DP.dp,
-    val radiusLg: Dp = LuxTokens.Radii.LG_DP.dp,
-    val radiusSheet: Dp = LuxTokens.Radii.SHEET_DP.dp,
-    val radiusPill: Dp = LuxTokens.Radii.PILL_DP.dp,
-    val s1: Dp = LuxTokens.Spacing.S1_DP.dp,
-    val s2: Dp = LuxTokens.Spacing.S2_DP.dp,
-    val s3: Dp = LuxTokens.Spacing.S3_DP.dp,
-    val s4: Dp = LuxTokens.Spacing.S4_DP.dp,
-    val s5: Dp = LuxTokens.Spacing.S5_DP.dp,
-    val s6: Dp = LuxTokens.Spacing.S6_DP.dp
+    val hairline: Dp = GenMetrics.hairline2x.dp,
+    val zeroBorder: Dp = GenMetrics.segmentThumbBorderWidth.dp,
+    val radiusXs: Dp = GenMetrics.radiusXs.dp,
+    val radiusControl: Dp = GenMetrics.segmentRadius.dp,
+    val radiusSm: Dp = GenMetrics.radiusSm.dp,
+    val radiusMd: Dp = GenMetrics.radiusMd.dp,
+    val radiusLg: Dp = GenMetrics.radiusLg.dp,
+    val radiusSheet: Dp = GenMetrics.radiusSheet.dp,
+    val radiusPill: Dp = GenMetrics.radiusPill.dp,
+    val s1: Dp = GenMetrics.space1.dp,
+    val s2: Dp = GenMetrics.space2.dp,
+    val s3: Dp = GenMetrics.space3.dp,
+    val s4: Dp = GenMetrics.space4.dp,
+    val s5: Dp = GenMetrics.space5.dp,
+    val s6: Dp = GenMetrics.space6.dp
 )
 
 fun luxDefaultTypography(colors: LuxColorScheme): LuxTypography = LuxTypography(
-    display = TextStyle(
-        fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.SemiBold,
-        fontSize = LuxTokens.Typography.DISPLAY_SP.sp, lineHeight = LuxTokens.Typography.DISPLAY_LINE_SP.sp,
-        color = colors.textPrimary
+    display = GenTypography.display.toComposeStyle(colors.textPrimary),
+    pageTitle = GenTypography.pageTitle.toComposeStyle(colors.textPrimary),
+    sectionTitle = GenTypography.sectionTitle.toComposeStyle(colors.textPrimary),
+    body = GenTypography.body.toComposeStyle(colors.textPrimary),
+    bodyMedium = GenTypography.body.toComposeStyle(colors.textPrimary, weightOverride = FontWeight.Medium),
+    bodyCompact = GenTypography.navItem.toComposeStyle(colors.textPrimary, weightOverride = FontWeight.Normal),
+    buttonMd = GenTypography.buttonMd.toComposeStyle(colors.textPrimary),
+    caption = GenTypography.caption.toComposeStyle(colors.textSecondary, weightOverride = FontWeight.Normal),
+    captionMedium = GenTypography.caption.toComposeStyle(colors.textPrimary, weightOverride = FontWeight.Medium),
+    buttonXs = GenTypography.buttonXs.toComposeStyle(colors.textPrimary),
+    micro = GenTypography.micro.toComposeStyle(colors.textMuted),
+    mono = GenTypography.navItem.toComposeStyle(
+        colors.textPrimary, weightOverride = FontWeight.Normal, fontFamily = FontFamily.Monospace, tabular = true
     ),
-    pageTitle = TextStyle(
-        fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.SemiBold,
-        fontSize = LuxTokens.Typography.PAGE_TITLE_SP.sp, lineHeight = LuxTokens.Typography.PAGE_TITLE_LINE_SP.sp,
-        color = colors.textPrimary
+    numericBody = GenTypography.body.toComposeStyle(
+        colors.textPrimary, weightOverride = FontWeight.Medium, tabular = true
     ),
-    sectionTitle = TextStyle(
-        fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.SemiBold,
-        fontSize = LuxTokens.Typography.SECTION_TITLE_SP.sp, lineHeight = LuxTokens.Typography.SECTION_TITLE_LINE_SP.sp,
-        color = colors.textPrimary
+    numericCaption = GenTypography.caption.toComposeStyle(
+        colors.textSecondary, weightOverride = FontWeight.Medium, tabular = true
     ),
-    body = TextStyle(
-        fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Normal,
-        fontSize = LuxTokens.Typography.BODY_SP.sp, lineHeight = LuxTokens.Typography.BODY_LINE_SP.sp,
-        color = colors.textPrimary
-    ),
-    bodyMedium = TextStyle(
-        fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Medium,
-        fontSize = LuxTokens.Typography.BODY_SP.sp, lineHeight = LuxTokens.Typography.BODY_LINE_SP.sp,
-        color = colors.textPrimary
-    ),
-    bodyCompact = TextStyle(
-        fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Normal,
-        fontSize = LuxTokens.Typography.BODY_COMPACT_SP.sp, lineHeight = LuxTokens.Typography.BODY_COMPACT_LINE_SP.sp,
-        color = colors.textPrimary
-    ),
-    buttonMd = TextStyle(
-        fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Medium,
-        fontSize = LuxTokens.Typography.BUTTON_MD_SP.sp, lineHeight = LuxTokens.Typography.CAPTION_LINE_SP.sp,
-        color = colors.textPrimary
-    ),
-    caption = TextStyle(
-        fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Normal,
-        fontSize = LuxTokens.Typography.CAPTION_SP.sp, lineHeight = LuxTokens.Typography.CAPTION_LINE_SP.sp,
-        color = colors.textSecondary
-    ),
-    captionMedium = TextStyle(
-        fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Medium,
-        fontSize = LuxTokens.Typography.CAPTION_SP.sp, lineHeight = LuxTokens.Typography.CAPTION_LINE_SP.sp,
-        color = colors.textPrimary
-    ),
-    buttonXs = TextStyle(
-        fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Medium,
-        fontSize = LuxTokens.Typography.BUTTON_XS_SP.sp, lineHeight = LuxTokens.Typography.MICRO_LINE_SP.sp,
-        color = colors.textPrimary
-    ),
-    micro = TextStyle(
-        fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Medium,
-        fontSize = LuxTokens.Typography.MICRO_SP.sp, lineHeight = LuxTokens.Typography.MICRO_LINE_SP.sp,
-        color = colors.textMuted
-    ),
-    mono = TextStyle(
-        fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Normal,
-        fontSize = LuxTokens.Typography.BODY_COMPACT_SP.sp, lineHeight = LuxTokens.Typography.BODY_COMPACT_LINE_SP.sp,
-        fontFeatureSettings = LuxTokens.Typography.TABULAR_NUMS_FEATURE, color = colors.textPrimary
-    ),
-    numericBody = TextStyle(
-        fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Medium,
-        fontSize = LuxTokens.Typography.BODY_SP.sp, lineHeight = LuxTokens.Typography.BODY_LINE_SP.sp,
-        fontFeatureSettings = LuxTokens.Typography.TABULAR_NUMS_FEATURE, color = colors.textPrimary
-    ),
-    numericCaption = TextStyle(
-        fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Medium,
-        fontSize = LuxTokens.Typography.CAPTION_SP.sp, lineHeight = LuxTokens.Typography.CAPTION_LINE_SP.sp,
-        fontFeatureSettings = LuxTokens.Typography.TABULAR_NUMS_FEATURE, color = colors.textSecondary
-    ),
-    numericTitle = TextStyle(
-        fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.SemiBold,
-        fontSize = LuxTokens.Typography.PAGE_TITLE_SP.sp, lineHeight = LuxTokens.Typography.PAGE_TITLE_LINE_SP.sp,
-        fontFeatureSettings = LuxTokens.Typography.TABULAR_NUMS_FEATURE, color = colors.textPrimary
-    )
+    numericTitle = GenTypography.pageTitle.toComposeStyle(colors.textPrimary, tabular = true)
 )
 
 /** Crisp, zero-purple monochrome press indication replacing Material Ripple. */
@@ -245,19 +210,43 @@ object LuxTheme {
         @Composable @ReadOnlyComposable get() = LocalLuxMotion.current
     val appearanceMode: LuxAppearanceMode
         @Composable @ReadOnlyComposable get() = LocalLuxAppearanceMode.current
+    val locale: LuxLocaleEnv
+        @Composable @ReadOnlyComposable get() = LocalLuxLocale.current
+    val device: LuxDeviceEnv
+        @Composable @ReadOnlyComposable get() = LocalLuxDevice.current
 }
 
 @Composable
 fun LuxTheme(
     appearanceMode: LuxAppearanceMode = LuxAppearanceMode.SYSTEM,
+    localeCode: String = "system",
+    contrastMode: LuxContrastMode = LuxContrastMode.STANDARD,
+    surfaceProfile: LuxSurfaceProfile = LuxSurfaceProfile.STANDARD,
     reducedMotionOverride: Boolean? = null,
+    formFactorOverride: LuxFormFactor? = null,
     content: @Composable () -> Unit
 ) {
     val systemDark = isSystemInDarkTheme()
-    val isDark = resolveLuxDarkTheme(appearanceMode, systemDark)
-    val colors = remember(isDark) { if (isDark) luxDarkColorScheme() else luxLightColorScheme() }
+    val tokenTheme = remember(appearanceMode, systemDark, contrastMode, surfaceProfile) {
+        resolveLuxTokenTheme(appearanceMode, systemDark, contrastMode, surfaceProfile)
+    }
+    val colors = remember(tokenTheme) { luxColorScheme(tokenTheme) }
     val typography = remember(colors) { luxDefaultTypography(colors) }
-    val metrics = remember { LuxMetrics() }
+    val metrics = remember(colors.isHighContrast) {
+        LuxMetrics(
+            hairline = if (colors.isHighContrast) GenMetrics.hcBorderWidth.dp else GenMetrics.hairline2x.dp
+        )
+    }
+    val config = LocalConfiguration.current
+    val deviceEnv = remember(config.screenWidthDp, config.screenHeightDp, formFactorOverride) {
+        LuxDeviceEnv.fromViewport(
+            widthDp = config.screenWidthDp.toFloat(),
+            heightDp = config.screenHeightDp.toFloat(),
+            overrideFormFactor = formFactorOverride
+        )
+    }
+    val localeEnv = remember(localeCode) { LuxLocaleEnv.fromCode(localeCode) }
+
     val context = LocalContext.current
     val systemReducedMotion = remember(context) {
         val scale = try {
@@ -282,6 +271,9 @@ fun LuxTheme(
         LocalLuxMetrics provides metrics,
         LocalLuxMotion provides motion,
         LocalLuxAppearanceMode provides appearanceMode,
+        LocalLuxLocale provides localeEnv,
+        LocalLuxDevice provides deviceEnv,
+        LocalLayoutDirection provides localeEnv.layoutDirection,
         LocalIndication provides indication,
         content = content
     )

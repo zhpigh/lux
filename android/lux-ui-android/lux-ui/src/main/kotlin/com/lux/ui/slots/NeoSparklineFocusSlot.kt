@@ -25,8 +25,11 @@ import com.lux.ui.components.LuxButtonVariant
 import com.lux.ui.components.LuxCard
 import com.lux.ui.components.LuxDivider
 import com.lux.ui.components.LuxNumericText
+import com.lux.ui.theme.LuxAndroidSpec
 import com.lux.ui.theme.LuxTheme
-import com.lux.ui.tokens.LuxTokens
+import com.lux.ui.theme.luxBidiLtr
+import com.lux.ui.theme.luxString
+import dev.luxui.tokens.LuxMetrics as GenMetrics
 
 @Immutable
 data class NeoFocusCardItem(
@@ -37,14 +40,10 @@ data class NeoFocusCardItem(
     val metricLabel: String,
     val metricValue: String,
     val sparkline: List<Float>,
-    val primaryActionLabel: String = "一键安装"
+    val primaryActionLabel: String = ""
 )
 
-/**
- * Exclusive Business Slot 8/8 (neo): Crisp monochrome Sparkline + Focus single-card stream.
- * Restrained single-card presentation with 0.5.dp top catchlight, tabular numerals,
- * and zero decorative rainbow tags.
- */
+/** Exclusive Business Slot 8/8 (neo): Crisp monochrome Sparkline + Focus single-card stream. */
 @Composable
 fun NeoSparklineFocusSlot(
     card: NeoFocusCardItem,
@@ -58,6 +57,7 @@ fun NeoSparklineFocusSlot(
     val colors = LuxTheme.colors
     val typography = LuxTheme.typography
     val normalized = LuxSlotsLogic.normalizeSparkline(card.sparkline)
+    val actionLabel = card.primaryActionLabel.ifEmpty { luxString("apply") }
 
     LuxCard(modifier = modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(LuxTheme.metrics.s3)) {
@@ -76,7 +76,7 @@ fun NeoSparklineFocusSlot(
                         style = typography.caption.copy(color = colors.textMuted)
                     )
                 }
-                LuxBadge(text = "${currentIndex + 1} / $totalCount")
+                LuxBadge(text = luxBidiLtr("${currentIndex + 1} / $totalCount"))
             }
 
             BasicText(
@@ -84,13 +84,12 @@ fun NeoSparklineFocusSlot(
                 style = typography.bodyCompact.copy(color = colors.textSecondary)
             )
 
-            // Monochrome Canvas Sparkline with hairline baseline
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.Bottom,
                 horizontalArrangement = Arrangement.spacedBy(LuxTheme.metrics.s4)
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(LuxTokens.Spacing.XXS_DP.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     BasicText(
                         text = card.metricLabel,
                         style = typography.micro.copy(color = colors.textMuted)
@@ -104,9 +103,9 @@ fun NeoSparklineFocusSlot(
                 Canvas(
                     modifier = Modifier
                         .weight(1f)
-                        .height(LuxTokens.Heights.SPARKLINE_MIN_DP.dp)
+                        .height(LuxAndroidSpec.SPARKLINE_MIN_DP.dp)
                 ) {
-                    val hairlinePx = LuxTokens.Border.HAIRLINE_DP.dp.toPx()
+                    val hairlinePx = GenMetrics.hairline2x.dp.toPx()
                     drawLine(
                         color = colors.border,
                         start = Offset(0f, size.height - hairlinePx),
@@ -129,14 +128,14 @@ fun NeoSparklineFocusSlot(
                             path = path,
                             color = colors.textPrimary,
                             style = Stroke(
-                                width = LuxTokens.Icons.STROKE_UI_DP.dp.toPx(),
+                                width = GenMetrics.toolbarIconStroke.dp.toPx(),
                                 cap = StrokeCap.Round,
                                 join = StrokeJoin.Round
                             )
                         )
                         drawCircle(
                             color = colors.textPrimary,
-                            radius = LuxTokens.Spacing.S1_DP.dp.toPx(),
+                            radius = GenMetrics.space1.dp.toPx(),
                             center = Offset(lastX, lastY)
                         )
                     }
@@ -152,14 +151,14 @@ fun NeoSparklineFocusSlot(
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(LuxTheme.metrics.s2)) {
                     LuxButton(
-                        text = "上一张",
+                        text = luxString("back"),
                         size = LuxButtonSize.SM,
                         variant = LuxButtonVariant.SECONDARY,
                         enabled = currentIndex > 0,
                         onClick = onPrevious
                     )
                     LuxButton(
-                        text = "下一张",
+                        text = luxString("more"),
                         size = LuxButtonSize.SM,
                         variant = LuxButtonVariant.SECONDARY,
                         enabled = currentIndex < totalCount - 1,
@@ -167,7 +166,7 @@ fun NeoSparklineFocusSlot(
                     )
                 }
                 LuxButton(
-                    text = card.primaryActionLabel,
+                    text = actionLabel,
                     size = LuxButtonSize.SM,
                     variant = LuxButtonVariant.PRIMARY,
                     onClick = { onPrimaryAction(card) }

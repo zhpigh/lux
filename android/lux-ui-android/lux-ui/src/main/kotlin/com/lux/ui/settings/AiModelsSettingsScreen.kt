@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.lux.ui.components.LuxAdaptiveModal
 import com.lux.ui.components.LuxBadge
 import com.lux.ui.components.LuxButton
 import com.lux.ui.components.LuxButtonSize
@@ -21,22 +22,24 @@ import com.lux.ui.components.LuxButtonVariant
 import com.lux.ui.components.LuxCard
 import com.lux.ui.components.LuxCardRow
 import com.lux.ui.components.LuxCircularQuotaRing
+import com.lux.ui.components.LuxIcon
 import com.lux.ui.components.LuxIconGlyph
 import com.lux.ui.components.LuxListCard
-import com.lux.ui.components.LuxModal
 import com.lux.ui.components.LuxNumericText
 import com.lux.ui.components.LuxProgressBar
 import com.lux.ui.components.LuxSegmentedControl
 import com.lux.ui.components.LuxSwitch
 import com.lux.ui.components.LuxTextInput
+import com.lux.ui.components.LuxThinkingEffortSlider
 import com.lux.ui.shell.LuxSettingsPageScaffold
 import com.lux.ui.theme.LuxTheme
-import com.lux.ui.tokens.LuxTokens
+import com.lux.ui.theme.luxString
+import dev.luxui.tokens.LuxMetrics as GenMetrics
 
 /**
- * Universal Settings 2/7: AI & Models (AI 与模型).
- * Two-stage SSOT layout: top single-row AI Assistant card with quota ring +
- * Local Tools / Cloud Models 2-tab switcher + auto-fallback + honest 3-stage quota bars.
+ * Universal Settings 2/7: AI & Models.
+ * Master AI Assistant card, 4-level Thinking Effort slider, Local Tools / Cloud Models 2-tab switch,
+ * auto-failover toggle, and honest 3-stage quota bars with 3rd-party brand SVG icons.
  */
 @Composable
 fun AiModelsSettingsScreen(
@@ -54,16 +57,14 @@ fun AiModelsSettingsScreen(
         ?: state.accounts.firstOrNull()
 
     LuxSettingsPageScaffold(
-        title = "AI 与模型",
-        subtitle = "未配置密钥时全部基础功能仍可离线使用。",
+        title = luxString("settingsAiModels"),
+        subtitle = luxString("settingsAiModelsSubtitle"),
         modifier = modifier
     ) {
-        // Stage 1: Single-row AI Assistant master card
         LuxListCard {
             LuxCardRow(
-                title = "AI 助手",
-                subtitle = selectedAccount?.name ?: "尚未选择模型",
-                showDivider = false,
+                title = luxString("aiAssistant"),
+                subtitle = selectedAccount?.name ?: luxString("aiAssistantDesc"),
                 leading = {
                     LuxCircularQuotaRing(usedFraction = selectedAccount?.usedFraction ?: 0f)
                 },
@@ -75,32 +76,9 @@ fun AiModelsSettingsScreen(
                     )
                 }
             )
-        }
-
-        // Stage 2: Local Tools | Cloud Models 2-Tab toolbar (all 28.dp height parity)
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            LuxSegmentedControl(
-                options = listOf("本机工具", "云端模型"),
-                selectedIndex = state.activeTab,
-                onSelect = { onStateChange(state.copy(activeTab = it)) }
-            )
-            LuxButton(
-                text = "添加模型",
-                size = LuxButtonSize.SM,
-                variant = LuxButtonVariant.SECONDARY,
-                leadingIcon = LuxIconGlyph.PLUS,
-                onClick = { addModalVisible = true }
-            )
-        }
-
-        LuxListCard {
             LuxCardRow(
-                title = "额度不足自动切换",
-                subtitle = "当前账号接近上限时平滑切换至备用模型",
+                title = luxString("aiAutoFailover"),
+                subtitle = luxString("aiAutoFailoverDesc"),
                 showDivider = false,
                 trailing = {
                     LuxSwitch(
@@ -109,6 +87,40 @@ fun AiModelsSettingsScreen(
                         onCheckedChange = { onStateChange(state.copy(autoFallbackOnQuota = it)) }
                     )
                 }
+            )
+        }
+
+        // 4-level AI Thinking Effort knob
+        LuxCard(modifier = Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(LuxTheme.metrics.s2)) {
+                BasicText(
+                    text = luxString("aiThinkingEffort"),
+                    style = typography.bodyMedium.copy(color = colors.textPrimary)
+                )
+                LuxThinkingEffortSlider(
+                    levelIndex = state.thinkingEffortLevel,
+                    onLevelChange = { onStateChange(state.copy(thinkingEffortLevel = it)) }
+                )
+            }
+        }
+
+        // Local Tools | Cloud Models 2-Tab toolbar (strictly 28.dp height parity)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            LuxSegmentedControl(
+                options = listOf(luxString("aiLocalTools"), luxString("aiCloudModels")),
+                selectedIndex = state.activeTab,
+                onSelect = { onStateChange(state.copy(activeTab = it)) }
+            )
+            LuxButton(
+                text = luxString("aiCloudModels"),
+                size = LuxButtonSize.SM,
+                variant = LuxButtonVariant.SECONDARY,
+                leadingIcon = LuxIconGlyph.PLUS,
+                onClick = { addModalVisible = true }
             )
         }
 
@@ -123,6 +135,7 @@ fun AiModelsSettingsScreen(
                 account.usedFraction >= 0.80f -> colors.statusWarning
                 else -> colors.textSecondary
             }
+            val pct = (account.usedFraction * 100f).toInt()
             LuxCard(
                 modifier = Modifier.fillMaxWidth(),
                 onClick = { expandedAccountId = if (isExpanded) null else account.id }
@@ -133,18 +146,29 @@ fun AiModelsSettingsScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            BasicText(
-                                text = account.name,
-                                style = typography.bodyMedium.copy(color = colors.textPrimary)
+                        Row(
+                            modifier = Modifier.weight(1f),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(LuxTheme.metrics.s2)
+                        ) {
+                            LuxIcon(
+                                name = account.providerIconKey,
+                                size = GenMetrics.sidebarIconSize.dp,
+                                tint = colors.textPrimary
                             )
-                            LuxNumericText(
-                                text = "${account.provider} · ${account.quotaLabel}",
-                                style = typography.numericCaption.copy(color = colors.textSecondary)
-                            )
+                            Column {
+                                BasicText(
+                                    text = account.name,
+                                    style = typography.bodyMedium.copy(color = colors.textPrimary)
+                                )
+                                LuxNumericText(
+                                    text = "${account.provider} · $pct% ${luxString(account.quotaKey)}",
+                                    style = typography.numericCaption.copy(color = colors.textSecondary)
+                                )
+                            }
                         }
                         LuxButton(
-                            text = if (state.selectedModelId == account.id) "当前使用" else "选用",
+                            text = if (state.selectedModelId == account.id) luxString("done") else luxString("apply"),
                             size = LuxButtonSize.XS,
                             variant = if (state.selectedModelId == account.id) {
                                 LuxButtonVariant.PRIMARY
@@ -157,14 +181,12 @@ fun AiModelsSettingsScreen(
 
                     LuxProgressBar(
                         progress = account.usedFraction,
-                        height = LuxTokens.Heights.PROGRESS_THIN_DP.dp,
+                        height = GenMetrics.progressBarHeight.dp,
                         fillColor = barColor
                     )
 
                     if (isExpanded && account.models.isNotEmpty()) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(LuxTheme.metrics.s2)
-                        ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(LuxTheme.metrics.s2)) {
                             account.models.forEach { modelName ->
                                 LuxBadge(text = modelName)
                             }
@@ -175,20 +197,20 @@ fun AiModelsSettingsScreen(
         }
     }
 
-    LuxModal(
+    LuxAdaptiveModal(
         visible = addModalVisible,
-        title = "添加云端模型",
-        subtitle = "填入接口名称后即可加入可用列表",
+        title = luxString("aiCloudModels"),
+        subtitle = luxString("settingsAiModelsSubtitle"),
         onDismiss = { addModalVisible = false },
         footer = {
             LuxButton(
-                text = "取消",
+                text = luxString("cancel"),
                 size = LuxButtonSize.MD,
                 variant = LuxButtonVariant.SECONDARY,
                 onClick = { addModalVisible = false }
             )
             LuxButton(
-                text = "保存模型",
+                text = luxString("save"),
                 size = LuxButtonSize.MD,
                 variant = LuxButtonVariant.PRIMARY,
                 enabled = newProviderName.isNotBlank(),
@@ -196,18 +218,14 @@ fun AiModelsSettingsScreen(
                     val created = LuxModelAccount(
                         id = "cloud-${state.accounts.size + 1}",
                         name = newProviderName.trim(),
-                        provider = "自定义云端",
+                        provider = "OpenAI",
+                        providerIconKey = "thirdParty.openai",
                         isLocalTool = false,
                         usedFraction = 0.05f,
-                        quotaLabel = "5% 本月额度",
-                        models = listOf("默认模型")
+                        quotaKey = "quotaMonthlyBudget",
+                        models = listOf("default")
                     )
-                    onStateChange(
-                        state.copy(
-                            activeTab = 1,
-                            accounts = state.accounts + created
-                        )
-                    )
+                    onStateChange(state.copy(activeTab = 1, accounts = state.accounts + created))
                     newProviderName = ""
                     addModalVisible = false
                 }
@@ -217,7 +235,7 @@ fun AiModelsSettingsScreen(
         LuxTextInput(
             value = newProviderName,
             onValueChange = { newProviderName = it },
-            placeholder = "输入模型服务名称",
+            placeholder = luxString("aiCloudModels"),
             compact = true
         )
     }

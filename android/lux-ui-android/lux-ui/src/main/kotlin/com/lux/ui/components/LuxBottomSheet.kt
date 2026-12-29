@@ -11,8 +11,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -29,17 +32,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.lux.ui.theme.LuxTheme
-import com.lux.ui.tokens.LuxTokens
+import com.lux.ui.theme.luxString
+import dev.luxui.tokens.LuxFormFactors
 import kotlin.math.roundToInt
 
 /**
- * 100% opaque native BottomSheet (#222224 Dark / #FFFFFF Light, 20.dp top corners).
- * Renders inside a full-bleed Dialog so mobile TabBar is automatically obscured.
+ * 100% opaque native BottomSheet (#222224 Dark / #FFFFFF Light, 20.dp top corners, 36x4.dp drag handle).
+ * - Docks seamlessly 0px above the soft keyboard via [imePadding].
+ * - First scrim tap blurs focus and hides the soft keyboard before dismissing on the next tap.
+ * - Swipe-down drag-to-dismiss; renders in full-bleed Dialog so Phone bottom TabBar is hidden.
  */
 @Composable
 fun LuxBottomSheet(
@@ -53,9 +62,13 @@ fun LuxBottomSheet(
     if (!visible) return
     val colors = LuxTheme.colors
     val typography = LuxTheme.typography
+    val density = LocalDensity.current
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val imeBottomPx = WindowInsets.ime.getBottom(density)
     val sheetShape = RoundedCornerShape(
-        topStart = LuxTokens.Radii.SHEET_DP.dp,
-        topEnd = LuxTokens.Radii.SHEET_DP.dp
+        topStart = LuxFormFactors.Phone.sheetTopRadius.dp,
+        topEnd = LuxFormFactors.Phone.sheetTopRadius.dp
     )
     var dragOffsetPx by remember { mutableFloatStateOf(0f) }
 
@@ -72,12 +85,20 @@ fun LuxBottomSheet(
             modifier = Modifier
                 .fillMaxSize()
                 .background(colors.scrim)
-                .clickable(interactionSource = scrimSource, indication = null, onClick = onDismiss),
+                .clickable(interactionSource = scrimSource, indication = null) {
+                    if (imeBottomPx > 0) {
+                        focusManager.clearFocus(force = true)
+                        keyboardController?.hide()
+                    } else {
+                        onDismiss()
+                    }
+                },
             contentAlignment = Alignment.BottomCenter
         ) {
             Column(
                 modifier = modifier
                     .fillMaxWidth()
+                    .imePadding()
                     .offset { IntOffset(0, dragOffsetPx.roundToInt().coerceAtLeast(0)) }
                     .clip(sheetShape)
                     .background(colors.bgElevated, sheetShape)
@@ -108,8 +129,8 @@ fun LuxBottomSheet(
                     Box(
                         modifier = Modifier
                             .size(
-                                width = LuxTokens.Heights.SHEET_HANDLE_W_DP.dp,
-                                height = LuxTokens.Heights.SHEET_HANDLE_H_DP.dp
+                                width = LuxFormFactors.Phone.sheetHandleWidth.dp,
+                                height = LuxFormFactors.Phone.sheetHandleHeight.dp
                             )
                             .clip(CircleShape)
                             .background(colors.borderStrong)
@@ -135,7 +156,7 @@ fun LuxBottomSheet(
                     }
                     LuxIconButton(
                         glyph = LuxIconGlyph.CLOSE,
-                        contentDescription = "关闭",
+                        contentDescription = luxString("close"),
                         outlined = false,
                         onClick = onDismiss
                     )

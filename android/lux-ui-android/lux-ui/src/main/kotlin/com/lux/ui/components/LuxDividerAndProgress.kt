@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
@@ -21,7 +22,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.lux.ui.theme.LuxTheme
-import com.lux.ui.tokens.LuxTokens
+import dev.luxui.tokens.LuxMetrics as GenMetrics
 
 /** True 0.5.dp hairline divider (horizontal or vertical). */
 @Composable
@@ -39,14 +40,12 @@ fun LuxDivider(
     Box(modifier = sizeMod.background(color))
 }
 
-/**
- * Minimalist 2.dp progress bar (monochrome by default; jewel semantic tones only when explicitly active/alert).
- */
+/** Minimalist 2.dp progress bar with automatic RTL fill direction via Alignment.CenterStart. */
 @Composable
 fun LuxProgressBar(
     progress: Float,
     modifier: Modifier = Modifier,
-    height: Dp = LuxTokens.Heights.PROGRESS_THIN_DP.dp,
+    height: Dp = GenMetrics.progressBarHeight.dp,
     fillColor: Color = LuxTheme.colors.textSecondary,
     trackColor: Color = LuxTheme.colors.border
 ) {
@@ -56,7 +55,8 @@ fun LuxProgressBar(
             .fillMaxWidth()
             .height(height)
             .clip(CircleShape)
-            .background(trackColor)
+            .background(trackColor),
+        contentAlignment = Alignment.CenterStart
     ) {
         Box(
             modifier = Modifier
@@ -68,16 +68,13 @@ fun LuxProgressBar(
     }
 }
 
-/**
- * Honest 3-stage circular quota ring used in AI & Models unified selector.
- * Normal usage uses crisp neutral gray; >=80% amber; >=95% danger red.
- */
+/** Honest 3-stage circular quota ring (neutral -> >=80% warning -> >=95% danger). */
 @Composable
 fun LuxCircularQuotaRing(
     usedFraction: Float,
     modifier: Modifier = Modifier,
-    size: Dp = LuxTokens.Icons.NAV_DP.dp,
-    strokeWidth: Dp = LuxTokens.Heights.PROGRESS_THIN_DP.dp
+    size: Dp = GenMetrics.sidebarIconSize.dp,
+    strokeWidth: Dp = GenMetrics.progressBarHeight.dp
 ) {
     val clamped = usedFraction.coerceIn(0f, 1f)
     val colors = LuxTheme.colors

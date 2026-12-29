@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -23,12 +24,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.lux.ui.theme.LuxAndroidSpec
 import com.lux.ui.theme.LuxTheme
-import com.lux.ui.tokens.LuxTokens
+import dev.luxui.tokens.LuxFormFactors
+import dev.luxui.tokens.LuxMetrics as GenMetrics
 
 /**
  * Static Lux Card featuring true 0.5.dp hairline border and dark-mode 0.5.dp top catchlight.
- * Light mode pairs pure white #FFFFFF with subtle cool-ink hairline and micro elevation.
  */
 @Composable
 fun LuxCard(
@@ -46,7 +48,7 @@ fun LuxCard(
 
     val lightShadowModifier = if (!colors.isDark) {
         Modifier.shadow(
-            elevation = LuxTokens.Spacing.CARD_ELEVATION_LIGHT_DP.dp,
+            elevation = LuxAndroidSpec.CARD_ELEVATION_LIGHT_DP.dp,
             shape = shape,
             ambientColor = colors.shadowSubtle,
             spotColor = colors.shadowSubtle
@@ -86,9 +88,7 @@ fun LuxCard(
     )
 }
 
-/**
- * Grouped list card with zero inner outer-padding so rows sit edge-to-edge under hairlines.
- */
+/** Grouped list card with zero inner outer-padding so rows sit edge-to-edge under hairlines. */
 @Composable
 fun LuxListCard(
     modifier: Modifier = Modifier,
@@ -96,13 +96,14 @@ fun LuxListCard(
 ) {
     LuxCard(
         modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(LuxTokens.Spacing.ZERO_DP.dp),
+        contentPadding = PaddingValues(0.dp),
         content = content
     )
 }
 
 /**
  * Standard horizontal row inside a [LuxListCard] with single-line alignment and optional divider.
+ * On Phone inset grouped lists, enforces >= 52.dp row height when [minHeight] is provided.
  */
 @Composable
 fun LuxCardRow(
@@ -110,6 +111,7 @@ fun LuxCardRow(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     showDivider: Boolean = true,
+    minHeight: Dp = if (LuxTheme.device.isPhone) LuxFormFactors.Phone.insetGroupedRowMinHeight.dp else 0.dp,
     onClick: (() -> Unit)? = null,
     leading: (@Composable () -> Unit)? = null,
     trailing: @Composable () -> Unit
@@ -122,6 +124,7 @@ fun LuxCardRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .heightIn(min = minHeight)
                 .padding(
                     horizontal = LuxTheme.metrics.s4,
                     vertical = LuxTheme.metrics.s3
@@ -134,7 +137,7 @@ fun LuxCardRow(
             }
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(LuxTokens.Spacing.XXS_DP.dp)
+                verticalArrangement = Arrangement.spacedBy((GenMetrics.space1 / 2f).dp)
             ) {
                 BasicText(
                     text = title,

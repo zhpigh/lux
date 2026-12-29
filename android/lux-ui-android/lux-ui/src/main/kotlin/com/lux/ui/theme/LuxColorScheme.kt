@@ -3,7 +3,10 @@ package com.lux.ui.theme
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
-import com.lux.ui.tokens.LuxTokens
+import dev.luxui.tokens.LuxPalette
+import dev.luxui.tokens.LuxRgba
+import dev.luxui.tokens.LuxTheme as LuxTokenTheme
+import dev.luxui.tokens.LuxTokens as GeneratedTokens
 
 /** Three-state appearance mode matching SSOT: System (default) / Light / Dark. */
 enum class LuxAppearanceMode {
@@ -18,18 +21,49 @@ enum class LuxAppearanceMode {
     }
 }
 
-/**
- * Resolves [LuxAppearanceMode] against system dark mode without Material You color tint.
- */
+enum class LuxContrastMode {
+    STANDARD,
+    HIGH
+}
+
+enum class LuxSurfaceProfile {
+    STANDARD,
+    OLED_BLACK,
+    LIVING_ROOM_DARK
+}
+
+fun LuxRgba.toComposeColor(): Color = Color(argb)
+
+/** Resolves [LuxAppearanceMode] against system dark mode without Material You color tint. */
 fun resolveLuxDarkTheme(mode: LuxAppearanceMode, systemDark: Boolean): Boolean = when (mode) {
     LuxAppearanceMode.SYSTEM -> systemDark
     LuxAppearanceMode.LIGHT -> false
     LuxAppearanceMode.DARK -> true
 }
 
+/** Resolves all 5 v2 palettes from the 4D LuxThemeEnv axes. */
+fun resolveLuxTokenTheme(
+    appearanceMode: LuxAppearanceMode,
+    systemDark: Boolean,
+    contrastMode: LuxContrastMode = LuxContrastMode.STANDARD,
+    surfaceProfile: LuxSurfaceProfile = LuxSurfaceProfile.STANDARD
+): LuxTokenTheme {
+    if (surfaceProfile == LuxSurfaceProfile.OLED_BLACK) return LuxTokenTheme.OLED_WATCH
+    val isDark = resolveLuxDarkTheme(appearanceMode, systemDark)
+    return when {
+        isDark && contrastMode == LuxContrastMode.HIGH -> LuxTokenTheme.DARK_HIGH_CONTRAST
+        !isDark && contrastMode == LuxContrastMode.HIGH -> LuxTokenTheme.LIGHT_HIGH_CONTRAST
+        isDark -> LuxTokenTheme.DARK
+        else -> LuxTokenTheme.LIGHT
+    }
+}
+
 @Immutable
 data class LuxColorScheme(
+    val tokenTheme: LuxTokenTheme,
     val isDark: Boolean,
+    val isHighContrast: Boolean,
+    val transparent: Color,
     val bgCanvas: Color,
     val bgCanvasGrouped: Color,
     val bgSidebar: Color,
@@ -38,6 +72,7 @@ data class LuxColorScheme(
     val bgBtnHover: Color,
     val bgTrack: Color,
     val bgElevated: Color,
+    val bgInput: Color,
     val segThumb: Color,
     val textPrimary: Color,
     val textSecondary: Color,
@@ -50,8 +85,17 @@ data class LuxColorScheme(
     val segThumbCatchlight: Color,
     val navHover: Color,
     val navActive: Color,
+    val focusRing: Color,
     val switchOffTrack: Color,
     val switchOffKnob: Color,
+    val switchMonoOnTrack: Color,
+    val switchMonoOnKnob: Color,
+    val switchMonoOffTrack: Color,
+    val switchMonoOffKnob: Color,
+    val switchGreenOnTrack: Color,
+    val switchGreenOnKnob: Color,
+    val switchGreenOffTrack: Color,
+    val switchGreenOffKnob: Color,
     val pillActive: Color,
     val pillActiveText: Color,
     val scrim: Color,
@@ -77,100 +121,76 @@ data class LuxColorScheme(
     val dangerOnSolid: Color
 )
 
-fun luxDarkColorScheme(): LuxColorScheme = LuxColorScheme(
-    isDark = true,
-    bgCanvas = Color(LuxTokens.Dark.BG_CANVAS),
-    bgCanvasGrouped = Color(LuxTokens.Dark.BG_CANVAS_GROUPED),
-    bgSidebar = Color(LuxTokens.Dark.BG_SIDEBAR),
-    bgCard = Color(LuxTokens.Dark.BG_CARD),
-    bgCard2 = Color(LuxTokens.Dark.BG_CARD_2),
-    bgBtnHover = Color(LuxTokens.Dark.BG_BTN_HOVER),
-    bgTrack = Color(LuxTokens.Dark.BG_TRACK),
-    bgElevated = Color(LuxTokens.Dark.BG_ELEVATED),
-    segThumb = Color(LuxTokens.Dark.SEG_THUMB),
-    textPrimary = Color(LuxTokens.Dark.TEXT_PRIMARY),
-    textSecondary = Color(LuxTokens.Dark.TEXT_SECONDARY),
-    textMuted = Color(LuxTokens.Dark.TEXT_MUTED),
-    textDisabled = Color(LuxTokens.Dark.TEXT_DISABLED),
-    border = Color(LuxTokens.Dark.BORDER),
-    borderStrong = Color(LuxTokens.Dark.BORDER_STRONG),
-    segTrackBorder = Color(LuxTokens.Dark.SEG_TRACK_BORDER),
-    cardCatchlight = Color(LuxTokens.Dark.CARD_CATCHLIGHT),
-    segThumbCatchlight = Color(LuxTokens.Dark.SEG_THUMB_CATCHLIGHT),
-    navHover = Color(LuxTokens.Dark.NAV_HOVER),
-    navActive = Color(LuxTokens.Dark.NAV_ACTIVE),
-    switchOffTrack = Color(LuxTokens.Dark.SWITCH_OFF_TRACK),
-    switchOffKnob = Color(LuxTokens.Dark.SWITCH_OFF_KNOB),
-    pillActive = Color(LuxTokens.Dark.PILL_ACTIVE),
-    pillActiveText = Color(LuxTokens.Dark.PILL_ACTIVE_TEXT),
-    scrim = Color(LuxTokens.Dark.SCRIM),
-    shadowSubtle = Color(LuxTokens.Dark.SHADOW_SUBTLE),
-    statusSuccess = Color(LuxTokens.Dark.STATUS_SUCCESS),
-    statusInfo = Color(LuxTokens.Dark.STATUS_INFO),
-    statusWarning = Color(LuxTokens.Dark.STATUS_WARNING),
-    statusDanger = Color(LuxTokens.Dark.STATUS_DANGER),
-    statusSuccessSoft = Color(LuxTokens.Dark.STATUS_SUCCESS_SOFT),
-    statusInfoSoft = Color(LuxTokens.Dark.STATUS_INFO_SOFT),
-    statusWarningSoft = Color(LuxTokens.Dark.STATUS_WARNING_SOFT),
-    statusDangerSoft = Color(LuxTokens.Dark.STATUS_DANGER_SOFT),
-    oledBlack = Color(LuxTokens.Dark.OLED_BLACK),
-    orbBg = Color(LuxTokens.Dark.ORB_BG),
-    orbBorder = Color(LuxTokens.Dark.ORB_BORDER),
-    islandTextPrimary = Color(LuxTokens.Dark.ISLAND_TEXT_PRIMARY),
-    islandTextSecondary = Color(LuxTokens.Dark.ISLAND_TEXT_SECONDARY),
-    islandTextMuted = Color(LuxTokens.Dark.ISLAND_TEXT_MUTED),
-    resizerIdle = Color(LuxTokens.Shared.RESIZER_IDLE),
-    resizerHover = Color(LuxTokens.Shared.RESIZER_HOVER),
-    resizerActive = Color(LuxTokens.Shared.RESIZER_ACTIVE),
-    pressOverlay = Color(LuxTokens.Shared.PRESS_OVERLAY_DARK),
-    dangerOnSolid = Color(LuxTokens.Shared.DANGER_ON_SOLID)
-)
+fun luxColorScheme(tokenTheme: LuxTokenTheme): LuxColorScheme {
+    val p: LuxPalette = GeneratedTokens.palette(tokenTheme)
+    val isDark = tokenTheme != LuxTokenTheme.LIGHT && tokenTheme != LuxTokenTheme.LIGHT_HIGH_CONTRAST
+    val isHc = tokenTheme == LuxTokenTheme.DARK_HIGH_CONTRAST || tokenTheme == LuxTokenTheme.LIGHT_HIGH_CONTRAST
+    val onOled = p.textOnOled.toComposeColor()
+    return LuxColorScheme(
+        tokenTheme = tokenTheme,
+        isDark = isDark,
+        isHighContrast = isHc,
+        transparent = p.transparent.toComposeColor(),
+        bgCanvas = p.bgCanvas.toComposeColor(),
+        bgCanvasGrouped = p.bgCanvasMobileGroup.toComposeColor(),
+        bgSidebar = p.bgSidebar.toComposeColor(),
+        bgCard = p.bgCard.toComposeColor(),
+        bgCard2 = p.bgCardSecondary.toComposeColor(),
+        bgBtnHover = p.bgCardSecondaryHover.toComposeColor(),
+        bgTrack = p.bgTrack.toComposeColor(),
+        bgElevated = p.bgElevated.toComposeColor(),
+        bgInput = p.bgInput.toComposeColor(),
+        segThumb = p.segThumb.toComposeColor(),
+        textPrimary = p.textPrimary.toComposeColor(),
+        textSecondary = p.textSecondary.toComposeColor(),
+        textMuted = p.textMuted.toComposeColor(),
+        textDisabled = p.textDisabled.toComposeColor(),
+        border = p.border.toComposeColor(),
+        borderStrong = p.borderStrong.toComposeColor(),
+        segTrackBorder = p.segBorder.toComposeColor(),
+        cardCatchlight = p.cardCatchlight.toComposeColor(),
+        segThumbCatchlight = p.segThumbCatchlight.toComposeColor(),
+        navHover = p.navHover.toComposeColor(),
+        navActive = p.navActive.toComposeColor(),
+        focusRing = p.focusRing.toComposeColor(),
+        switchOffTrack = p.switchOffTrack.toComposeColor(),
+        switchOffKnob = p.switchOffKnob.toComposeColor(),
+        switchMonoOnTrack = p.switchMonoOnTrack.toComposeColor(),
+        switchMonoOnKnob = p.switchMonoOnKnob.toComposeColor(),
+        switchMonoOffTrack = p.switchMonoOffTrack.toComposeColor(),
+        switchMonoOffKnob = p.switchMonoOffKnob.toComposeColor(),
+        switchGreenOnTrack = p.switchGreenOnTrack.toComposeColor(),
+        switchGreenOnKnob = p.switchGreenOnKnob.toComposeColor(),
+        switchGreenOffTrack = p.switchGreenOffTrack.toComposeColor(),
+        switchGreenOffKnob = p.switchGreenOffKnob.toComposeColor(),
+        pillActive = p.pillActiveBg.toComposeColor(),
+        pillActiveText = p.pillActiveText.toComposeColor(),
+        scrim = p.scrim.toComposeColor(),
+        shadowSubtle = p.shadowAmbient.toComposeColor(),
+        statusSuccess = p.statusSuccess.toComposeColor(),
+        statusInfo = p.statusInfo.toComposeColor(),
+        statusWarning = p.statusWarning.toComposeColor(),
+        statusDanger = p.statusDanger.toComposeColor(),
+        statusSuccessSoft = p.statusSuccessSoft.toComposeColor(),
+        statusInfoSoft = p.statusInfoSoft.toComposeColor(),
+        statusWarningSoft = p.statusWarningSoft.toComposeColor(),
+        statusDangerSoft = p.statusDangerSoft.toComposeColor(),
+        oledBlack = p.bgOled.toComposeColor(),
+        orbBg = p.orbSurface.toComposeColor(),
+        orbBorder = p.orbBorder.toComposeColor(),
+        islandTextPrimary = onOled,
+        islandTextSecondary = onOled.copy(alpha = 0.68f),
+        islandTextMuted = onOled.copy(alpha = 0.45f),
+        resizerIdle = p.transparent.toComposeColor(),
+        resizerHover = p.resizerHover.toComposeColor(),
+        resizerActive = p.resizerActive.toComposeColor(),
+        pressOverlay = p.navHover.toComposeColor(),
+        dangerOnSolid = onOled
+    )
+}
 
-fun luxLightColorScheme(): LuxColorScheme = LuxColorScheme(
-    isDark = false,
-    bgCanvas = Color(LuxTokens.Light.BG_CANVAS),
-    bgCanvasGrouped = Color(LuxTokens.Light.BG_CANVAS_GROUPED),
-    bgSidebar = Color(LuxTokens.Light.BG_SIDEBAR),
-    bgCard = Color(LuxTokens.Light.BG_CARD),
-    bgCard2 = Color(LuxTokens.Light.BG_CARD_2),
-    bgBtnHover = Color(LuxTokens.Light.BG_BTN_HOVER),
-    bgTrack = Color(LuxTokens.Light.BG_TRACK),
-    bgElevated = Color(LuxTokens.Light.BG_ELEVATED),
-    segThumb = Color(LuxTokens.Light.SEG_THUMB),
-    textPrimary = Color(LuxTokens.Light.TEXT_PRIMARY),
-    textSecondary = Color(LuxTokens.Light.TEXT_SECONDARY),
-    textMuted = Color(LuxTokens.Light.TEXT_MUTED),
-    textDisabled = Color(LuxTokens.Light.TEXT_DISABLED),
-    border = Color(LuxTokens.Light.BORDER),
-    borderStrong = Color(LuxTokens.Light.BORDER_STRONG),
-    segTrackBorder = Color(LuxTokens.Light.SEG_TRACK_BORDER),
-    cardCatchlight = Color(LuxTokens.Light.CARD_CATCHLIGHT),
-    segThumbCatchlight = Color(LuxTokens.Light.SEG_THUMB_CATCHLIGHT),
-    navHover = Color(LuxTokens.Light.NAV_HOVER),
-    navActive = Color(LuxTokens.Light.NAV_ACTIVE),
-    switchOffTrack = Color(LuxTokens.Light.SWITCH_OFF_TRACK),
-    switchOffKnob = Color(LuxTokens.Light.SWITCH_OFF_KNOB),
-    pillActive = Color(LuxTokens.Light.PILL_ACTIVE),
-    pillActiveText = Color(LuxTokens.Light.PILL_ACTIVE_TEXT),
-    scrim = Color(LuxTokens.Light.SCRIM),
-    shadowSubtle = Color(LuxTokens.Light.SHADOW_SUBTLE),
-    statusSuccess = Color(LuxTokens.Light.STATUS_SUCCESS),
-    statusInfo = Color(LuxTokens.Light.STATUS_INFO),
-    statusWarning = Color(LuxTokens.Light.STATUS_WARNING),
-    statusDanger = Color(LuxTokens.Light.STATUS_DANGER),
-    statusSuccessSoft = Color(LuxTokens.Light.STATUS_SUCCESS_SOFT),
-    statusInfoSoft = Color(LuxTokens.Light.STATUS_INFO_SOFT),
-    statusWarningSoft = Color(LuxTokens.Light.STATUS_WARNING_SOFT),
-    statusDangerSoft = Color(LuxTokens.Light.STATUS_DANGER_SOFT),
-    oledBlack = Color(LuxTokens.Light.OLED_BLACK),
-    orbBg = Color(LuxTokens.Light.ORB_BG),
-    orbBorder = Color(LuxTokens.Light.ORB_BORDER),
-    islandTextPrimary = Color(LuxTokens.Light.ISLAND_TEXT_PRIMARY),
-    islandTextSecondary = Color(LuxTokens.Light.ISLAND_TEXT_SECONDARY),
-    islandTextMuted = Color(LuxTokens.Light.ISLAND_TEXT_MUTED),
-    resizerIdle = Color(LuxTokens.Shared.RESIZER_IDLE),
-    resizerHover = Color(LuxTokens.Shared.RESIZER_HOVER),
-    resizerActive = Color(LuxTokens.Shared.RESIZER_ACTIVE),
-    pressOverlay = Color(LuxTokens.Shared.PRESS_OVERLAY_LIGHT),
-    dangerOnSolid = Color(LuxTokens.Shared.DANGER_ON_SOLID)
-)
+fun luxDarkColorScheme(): LuxColorScheme = luxColorScheme(LuxTokenTheme.DARK)
+fun luxLightColorScheme(): LuxColorScheme = luxColorScheme(LuxTokenTheme.LIGHT)
+fun luxDarkHighContrastColorScheme(): LuxColorScheme = luxColorScheme(LuxTokenTheme.DARK_HIGH_CONTRAST)
+fun luxLightHighContrastColorScheme(): LuxColorScheme = luxColorScheme(LuxTokenTheme.LIGHT_HIGH_CONTRAST)
+fun luxOledWatchColorScheme(): LuxColorScheme = luxColorScheme(LuxTokenTheme.OLED_WATCH)

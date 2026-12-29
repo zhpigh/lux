@@ -27,12 +27,16 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.lux.ui.theme.LuxAndroidSpec
 import com.lux.ui.theme.LuxTheme
-import com.lux.ui.tokens.LuxTokens
+import com.lux.ui.theme.luxString
+import dev.luxui.tokens.LuxFormFactors
+import dev.luxui.tokens.LuxMetrics as GenMetrics
 
 /**
  * Calm Lux text input with 0.5.dp subtle idle border and gentle focus border lift.
- * Never shows harsh idle white ring or "Press Enter to send" boilerplate.
+ * Uses 16.sp minimum font size on non-compact Phone fields per SSOT form-factor law.
  */
 @Composable
 fun LuxTextInput(
@@ -51,32 +55,37 @@ fun LuxTextInput(
 ) {
     val colors = LuxTheme.colors
     val typography = LuxTheme.typography
+    val isPhone = LuxTheme.device.isPhone
     var focused by remember { mutableStateOf(false) }
 
-    val minHeight = if (compact) LuxTokens.Heights.INPUT_COMPACT_DP.dp else LuxTokens.Heights.INPUT_MOBILE_DP.dp
-    val shape = RoundedCornerShape(LuxTokens.Radii.SM_DP.dp)
+    val minHeight = if (compact) LuxAndroidSpec.INPUT_COMPACT_DP.dp else LuxAndroidSpec.INPUT_MOBILE_DP.dp
+    val shape = RoundedCornerShape(GenMetrics.radiusSm.dp)
     val borderColor = if (focused) colors.borderStrong else colors.border
-    val borderWidth = if (focused) LuxTokens.Border.FOCUS_RING_DP.dp else LuxTheme.metrics.hairline
-    val bgColor = if (colors.isDark) colors.bgCard else colors.bgCard
+    val borderWidth = if (focused) LuxAndroidSpec.FOCUS_RING_DP.dp else LuxTheme.metrics.hairline
+    val baseStyle = if (!compact && isPhone) {
+        typography.body.copy(fontSize = LuxFormFactors.Phone.minInputFontSize.sp)
+    } else {
+        typography.bodyCompact
+    }
 
     Row(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = minHeight)
             .clip(shape)
-            .background(bgColor, shape)
+            .background(colors.bgInput, shape)
             .border(width = borderWidth, color = borderColor, shape = shape)
             .padding(
-                horizontal = LuxTokens.Spacing.S3_DP.dp,
-                vertical = LuxTokens.Spacing.S1_5_DP.dp
+                horizontal = GenMetrics.space3.dp,
+                vertical = (GenMetrics.space1 + 2f).dp
             ),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(LuxTokens.Spacing.S2_DP.dp)
+        horizontalArrangement = Arrangement.spacedBy(GenMetrics.space2.dp)
     ) {
         if (leadingIcon != null) {
             LuxIcon(
                 glyph = leadingIcon,
-                size = LuxTokens.Icons.COMPACT_DP.dp,
+                size = (GenMetrics.toolbarIconSize - 2f).dp,
                 tint = colors.textMuted
             )
         }
@@ -89,7 +98,7 @@ fun LuxTextInput(
                 BasicText(
                     text = placeholder,
                     maxLines = if (singleLine) 1 else 3,
-                    style = typography.bodyCompact.copy(color = colors.textMuted)
+                    style = baseStyle.copy(color = colors.textMuted)
                 )
             }
             BasicTextField(
@@ -97,7 +106,7 @@ fun LuxTextInput(
                 onValueChange = onValueChange,
                 enabled = enabled,
                 singleLine = singleLine,
-                textStyle = typography.bodyCompact.copy(color = colors.textPrimary),
+                textStyle = baseStyle.copy(color = colors.textPrimary),
                 cursorBrush = SolidColor(colors.textPrimary),
                 keyboardOptions = keyboardOptions,
                 keyboardActions = keyboardActions,
@@ -111,15 +120,15 @@ fun LuxTextInput(
         if (showClearButton && value.isNotEmpty() && enabled) {
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(LuxTokens.Radii.XS_DP.dp))
+                    .clip(RoundedCornerShape(GenMetrics.radiusXs.dp))
                     .clickable { onValueChange("") }
-                    .padding(LuxTokens.Spacing.XXS_DP.dp)
+                    .padding(2.dp)
             ) {
                 LuxIcon(
                     glyph = LuxIconGlyph.CLOSE,
-                    size = LuxTokens.Icons.MICRO_DP.dp,
+                    size = 12.dp,
                     tint = colors.textMuted,
-                    contentDescription = "清除"
+                    contentDescription = luxString("close")
                 )
             }
         }

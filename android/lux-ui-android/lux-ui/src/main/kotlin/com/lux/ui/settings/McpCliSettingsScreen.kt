@@ -27,11 +27,13 @@ import com.lux.ui.components.LuxSegmentedControl
 import com.lux.ui.components.LuxSwitch
 import com.lux.ui.shell.LuxSettingsPageScaffold
 import com.lux.ui.theme.LuxTheme
+import com.lux.ui.theme.luxBidiLtr
+import com.lux.ui.theme.luxString
 
 /**
- * Universal Settings 3/7: MCP & CLI (MCP 与 CLI).
- * 3-tab segmented switch (MCP | CLI | 权限), 4 equal-width permission cards (never a SegmentedControl),
- * collapsible permission guide, anti-lockout rollback banner, and 4-column access table with log jump.
+ * Universal Settings 3/7: MCP & CLI.
+ * 3-tab segmented switch (MCP | CLI | Permissions), 4 equal-width permission cards,
+ * collapsible permission guide, anti-lockout rollback banner, and access table with log jump.
  */
 @Composable
 fun McpCliSettingsScreen(
@@ -46,12 +48,16 @@ fun McpCliSettingsScreen(
     var previousPerm by remember { mutableStateOf<LuxGlobalPermissionLevel?>(null) }
 
     LuxSettingsPageScaffold(
-        title = "MCP 与 CLI",
-        subtitle = "管理本机连接通道、命令行能力与统一访问权限。",
+        title = luxString("settingsMcpCli"),
+        subtitle = luxString("settingsMcpCliSubtitle"),
         modifier = modifier,
         headerExtra = {
             LuxSegmentedControl(
-                options = listOf("MCP", "CLI", "权限"),
+                options = listOf(
+                    luxString("tabMcp"),
+                    luxString("tabCli"),
+                    luxString("tabPermissions")
+                ),
                 selectedIndex = state.activeTab,
                 onSelect = { onStateChange(state.copy(activeTab = it)) }
             )
@@ -73,8 +79,8 @@ fun McpCliSettingsScreen(
             0 -> {
                 LuxListCard {
                     LuxCardRow(
-                        title = "本地标准通道 (stdio)",
-                        subtitle = "默认开启，供本机客户端零配置直连",
+                        title = luxBidiLtr("MCP stdio"),
+                        subtitle = luxString("settingsMcpCliSubtitle"),
                         trailing = {
                             LuxSwitch(
                                 checked = state.stdioEnabled,
@@ -84,8 +90,8 @@ fun McpCliSettingsScreen(
                         }
                     )
                     LuxCardRow(
-                        title = "本地 HTTP 服务",
-                        subtitle = "按需开启，仅监听本机回环地址",
+                        title = luxBidiLtr("HTTP 127.0.0.1:17890"),
+                        subtitle = luxString("tabMcp"),
                         showDivider = false,
                         trailing = {
                             LuxSwitch(
@@ -100,9 +106,9 @@ fun McpCliSettingsScreen(
             1 -> {
                 LuxListCard {
                     val entries = state.cliGroups.entries.toList()
-                    entries.forEachIndexed { idx, (groupName, enabled) ->
+                    entries.forEachIndexed { idx, (groupKey, enabled) ->
                         LuxCardRow(
-                            title = groupName,
+                            title = luxString(groupKey),
                             showDivider = idx < entries.lastIndex,
                             trailing = {
                                 LuxSwitch(
@@ -110,7 +116,7 @@ fun McpCliSettingsScreen(
                                     compact = true,
                                     onCheckedChange = { next ->
                                         onStateChange(
-                                            state.copy(cliGroups = state.cliGroups + (groupName to next))
+                                            state.copy(cliGroups = state.cliGroups + (groupKey to next))
                                         )
                                     }
                                 )
@@ -120,7 +126,6 @@ fun McpCliSettingsScreen(
                 }
             }
             else -> {
-                // 4 equal-width selectable cards (never SegmentedControl per SSOT)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(LuxTheme.metrics.s2)
@@ -139,13 +144,13 @@ fun McpCliSettingsScreen(
                             }
                         ) {
                             BasicText(
-                                text = level.label,
+                                text = luxString(level.titleKey),
                                 style = typography.captionMedium.copy(
                                     color = if (selected) colors.textPrimary else colors.textSecondary
                                 )
                             )
                             BasicText(
-                                text = level.summary,
+                                text = luxString(level.descKey),
                                 style = typography.micro.copy(color = colors.textMuted)
                             )
                         }
@@ -153,9 +158,10 @@ fun McpCliSettingsScreen(
                 }
 
                 LuxButton(
-                    text = if (guideExpanded) "▾ 权限说明" else "▸ 权限说明",
+                    text = luxString("tabPermissions"),
                     size = LuxButtonSize.XS,
                     variant = LuxButtonVariant.GHOST,
+                    leadingIcon = if (guideExpanded) LuxIconGlyph.CHEVRON_DOWN else LuxIconGlyph.CHEVRON_RIGHT,
                     onClick = { guideExpanded = !guideExpanded }
                 )
 
@@ -164,7 +170,7 @@ fun McpCliSettingsScreen(
                         Column(verticalArrangement = Arrangement.spacedBy(LuxTheme.metrics.s1)) {
                             LuxGlobalPermissionLevel.entries.forEach { level ->
                                 BasicText(
-                                    text = "${level.label}：${level.summary}",
+                                    text = "${luxString(level.titleKey)} — ${luxString(level.descKey)}",
                                     style = typography.caption.copy(color = colors.textSecondary)
                                 )
                             }
@@ -172,22 +178,21 @@ fun McpCliSettingsScreen(
                     }
                 }
 
-                // 4-column access control list with clock jump to OpLog
                 LuxListCard {
                     state.accessRows.forEachIndexed { idx, row ->
                         LuxCardRow(
-                            title = row.name,
-                            subtitle = row.scope,
+                            title = luxBidiLtr(row.name),
+                            subtitle = luxString(row.scopeKey),
                             showDivider = idx < state.accessRows.lastIndex,
                             trailing = {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(LuxTheme.metrics.s2)
                                 ) {
-                                    LuxBadge(text = row.policy)
+                                    LuxBadge(text = luxString(row.policyKey))
                                     LuxIconButton(
                                         glyph = LuxIconGlyph.CLOCK,
-                                        contentDescription = "查看操作日志",
+                                        contentDescription = luxString("settingsOpLog"),
                                         outlined = false,
                                         onClick = onJumpToOpLog
                                     )

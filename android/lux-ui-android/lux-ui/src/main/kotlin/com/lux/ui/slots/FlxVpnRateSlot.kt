@@ -19,28 +19,26 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
-import com.lux.ui.components.LuxButton
-import com.lux.ui.components.LuxButtonSize
-import com.lux.ui.components.LuxButtonVariant
 import com.lux.ui.components.LuxCard
 import com.lux.ui.components.LuxDivider
+import com.lux.ui.components.LuxIcon
 import com.lux.ui.components.LuxNumericText
 import com.lux.ui.components.LuxStatusDot
 import com.lux.ui.components.LuxStatusTone
+import com.lux.ui.components.LuxSwitch
+import com.lux.ui.theme.LuxAndroidSpec
 import com.lux.ui.theme.LuxTheme
-import com.lux.ui.tokens.LuxTokens
+import com.lux.ui.theme.luxString
+import dev.luxui.tokens.LuxMetrics as GenMetrics
+import dev.luxui.tokens.LuxSwitchTone
 
-/**
- * Native Android VpnService permission preparation helper.
- */
 object FlxVpnServiceBridge {
     fun prepareIntent(context: Context): Intent? = VpnService.prepare(context)
 }
 
 /**
  * Exclusive Business Slot 4/8 (flx): Native VpnService live throughput & tunnel status slot.
- * Strictly monochrome tabular numerals for speeds & latency (zero neon-green number spam);
- * jewel status dot reserved solely for the 6.dp active indicator.
+ * Renders real vector country flag from LuxIconCatalog and master SEMANTIC_GREEN LuxSwitch.
  */
 @Composable
 fun FlxVpnRateSlot(
@@ -62,6 +60,10 @@ fun FlxVpnRateSlot(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(LuxTheme.metrics.s2)
                 ) {
+                    LuxIcon(
+                        name = telemetry.flagIconKey,
+                        size = 16.dp
+                    )
                     LuxStatusDot(
                         tone = if (telemetry.connected) LuxStatusTone.SUCCESS else LuxStatusTone.NEUTRAL
                     )
@@ -70,30 +72,39 @@ fun FlxVpnRateSlot(
                             text = telemetry.nodeName,
                             style = typography.bodyMedium.copy(color = colors.textPrimary)
                         )
+                        val latencyLabel = LuxSlotsLogic.formatLatency(telemetry.latencyMs)
+                        val uptime = telemetry.uptimeLabel
                         LuxNumericText(
-                            text = "${LuxSlotsLogic.formatLatency(telemetry.latencyMs)} · ${telemetry.uptimeLabel}",
+                            text = "$latencyLabel · $uptime",
                             style = typography.numericCaption.copy(color = colors.textSecondary)
                         )
                     }
                 }
-                LuxButton(
-                    text = if (telemetry.connected) "断开" else "连接",
-                    size = LuxButtonSize.SM,
-                    variant = if (telemetry.connected) LuxButtonVariant.SECONDARY else LuxButtonVariant.PRIMARY,
-                    onClick = onToggleConnection
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(LuxTheme.metrics.s2)
+                ) {
+                    BasicText(
+                        text = if (telemetry.connected) luxString("tvConnected") else luxString("tvDisconnected"),
+                        style = typography.micro.copy(color = colors.textMuted)
+                    )
+                    LuxSwitch(
+                        checked = telemetry.connected,
+                        tone = LuxSwitchTone.SEMANTIC_GREEN,
+                        onCheckedChange = { onToggleConnection() }
+                    )
+                }
             }
 
             LuxDivider()
 
-            // Crisp tabular-nums RX / TX metrics in pure neutral gray
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(LuxTokens.Spacing.XXS_DP.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     BasicText(
-                        text = "下载速率",
+                        text = "RX",
                         style = typography.micro.copy(color = colors.textMuted)
                     )
                     LuxNumericText(
@@ -103,10 +114,10 @@ fun FlxVpnRateSlot(
                 }
                 Column(
                     horizontalAlignment = Alignment.End,
-                    verticalArrangement = Arrangement.spacedBy(LuxTokens.Spacing.XXS_DP.dp)
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     BasicText(
-                        text = "上传速率",
+                        text = "TX",
                         style = typography.micro.copy(color = colors.textMuted)
                     )
                     LuxNumericText(
@@ -116,13 +127,12 @@ fun FlxVpnRateSlot(
                 }
             }
 
-            // Subtle monochrome throughput curve
             val points = LuxSlotsLogic.normalizeSparkline(telemetry.historySamples)
             if (points.size >= 2) {
                 Canvas(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(LuxTokens.Heights.IME_BAR_DP.dp)
+                        .height(LuxAndroidSpec.IME_BAR_DP.dp)
                 ) {
                     val path = Path()
                     val stepX = size.width / (points.size - 1)
@@ -135,7 +145,7 @@ fun FlxVpnRateSlot(
                         path = path,
                         color = if (telemetry.connected) colors.textPrimary else colors.textMuted,
                         style = Stroke(
-                            width = LuxTokens.Icons.STROKE_SETTINGS_DP.dp.toPx(),
+                            width = GenMetrics.settingsIconStroke.dp.toPx(),
                             cap = StrokeCap.Round,
                             join = StrokeJoin.Round
                         )

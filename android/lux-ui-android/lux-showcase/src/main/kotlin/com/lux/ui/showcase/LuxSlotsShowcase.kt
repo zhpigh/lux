@@ -38,6 +38,7 @@ import com.lux.ui.slots.OriCandidateItem
 import com.lux.ui.slots.OriImeCandidateSlot
 import com.lux.ui.slots.SenNativeHostGlowSlot
 import com.lux.ui.theme.LuxTheme
+import com.lux.ui.theme.luxString
 
 /** Interactive showcase of all 8 exclusive native business slots across the 7 apps. */
 @Composable
@@ -47,6 +48,7 @@ fun LuxSlotsShowcase(
 ) {
     val colors = LuxTheme.colors
     val typography = LuxTheme.typography
+    val locale = LuxTheme.locale
 
     var jvsState by remember { mutableStateOf(JvsLiveUpdateState()) }
     var orbState by remember { mutableStateOf(JvsOrbState.WORKING) }
@@ -71,19 +73,19 @@ fun LuxSlotsShowcase(
         listOf(
             NeoFocusCardItem(
                 id = "n1",
-                title = "lux-ui 原生组件库",
+                title = "lux-ui v2.0",
                 author = "Sovereign Suite",
-                summary = "零 WebView、纯原生多端同源视觉光学体系，支持 120Hz 紧致弹簧动效。",
-                metricLabel = "本周安装趋势",
+                summary = "Pure native optical design tokens, 195 SVG vectors, and 120Hz springs.",
+                metricLabel = "Weekly installs",
                 metricValue = "12,480",
                 sparkline = listOf(12f, 18f, 15f, 24f, 29f, 34f, 41f)
             ),
             NeoFocusCardItem(
                 id = "n2",
-                title = "极简离线翻译器",
+                title = "Local Translate",
                 author = "Open Craft",
-                summary = "本地词典优先，毫秒级划词响应，不上传任何原文内容。",
-                metricLabel = "活跃节点",
+                summary = "On-device dictionary and instant selection with zero cloud upload.",
+                metricLabel = "Active nodes",
                 metricValue = "3,920",
                 sparkline = listOf(8f, 10f, 14f, 12f, 19f, 22f, 27f)
             )
@@ -97,33 +99,28 @@ fun LuxSlotsShowcase(
             .padding(LuxTheme.metrics.s4),
         verticalArrangement = Arrangement.spacedBy(LuxTheme.metrics.s4)
     ) {
-        BasicText(
-            text = "7 端原生业务槽位",
-            style = typography.pageTitle.copy(color = colors.textPrimary)
-        )
-
-        // 1. jvs Live Updates + 6-state Floating Orb
         JvsLiveUpdateCapsuleSlot(
             state = jvsState,
             onToggleExpand = { jvsState = jvsState.copy(expanded = !jvsState.expanded) },
             onPauseResume = { jvsState = LuxSlotsLogic.togglePause(jvsState) },
             onTakeover = {
                 jvsState = LuxSlotsLogic.immediateTakeover(jvsState)
-                onShowToast("已 0ms 交还操控权")
+                onShowToast(locale.str("wristTakeover"))
             },
             onReject = { jvsState = jvsState.copy(mode = JvsLiveUpdateMode.CONTROLLING) },
             onApprove = {
                 jvsState = jvsState.copy(mode = JvsLiveUpdateMode.CONTROLLING)
-                onShowToast("已确认执行")
+                onShowToast(locale.str("wristApprove"))
             }
         )
+
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             BasicText(
-                text = "jvs 边角悬浮助手 (点击循环 6 态)",
+                text = "jvs · ${luxString("aiAssistant")}",
                 style = typography.caption.copy(color = colors.textSecondary)
             )
             JvsFloatingOrb(
@@ -135,7 +132,6 @@ fun LuxSlotsShowcase(
             )
         }
 
-        // 2. flx VpnService Live Rate
         FlxVpnRateSlot(
             telemetry = vpnState,
             onToggleConnection = {
@@ -147,79 +143,73 @@ fun LuxSlotsShowcase(
             }
         )
 
-        // 3. ori InputMethodService Candidate & Guide
         OriImeCandidateSlot(
             imeEnabled = false,
-            composingText = "nihao",
+            composingText = "lux",
             candidates = listOf(
-                OriCandidateItem("1", "你好"),
-                OriCandidateItem("2", "拟好"),
-                OriCandidateItem("3", "霓虹")
+                OriCandidateItem("1", "lux-ui"),
+                OriCandidateItem("2", "compose"),
+                OriCandidateItem("3", "vector")
             ),
-            onCommitCandidate = { onShowToast("已上屏：${it.text}") },
-            onVoiceInput = { onShowToast("开始语音输入") },
-            onOpenImeSettings = { onShowToast("前往系统输入法设置") }
+            onCommitCandidate = { onShowToast(it.text) },
+            onVoiceInput = { onShowToast(locale.str("aiAssistant")) },
+            onOpenImeSettings = { onShowToast(locale.str("permOpenSystemSettings")) }
         )
 
-        // 4. sen Native Host + 3-Layer AI Glow
         SenNativeHostGlowSlot(
-            title = "技术文档纯净阅读",
+            title = "sen · Reader",
             urlDisplay = "docs.local/lux-optics",
             aiGlowActive = senGlow,
             onToggleAiGlow = { senGlow = !senGlow }
         ) {
             BasicText(
-                text = "原生内容宿主区域 · AI 活跃时呈现三层极克制光学微光",
+                text = luxString("aboutPrivacy"),
                 style = typography.bodyCompact.copy(color = colors.textSecondary)
             )
         }
 
-        // 5. emo Adaptive 3-pane / single-stack Message Flow
         EmoMessageFlowSlot(
             channels = listOf(
-                EmoChannelSummary("ch1", "林悦", "周四 14:00 评审可直接演示", 2),
-                EmoChannelSummary("ch2", "设计同步", "已拉齐 0.5dp 发丝线")
+                EmoChannelSummary("ch1", "Lin Yue", "14:00 design review ready", 2, "thirdParty.feishu"),
+                EmoChannelSummary("ch2", "Design Sync", "0.5dp hairlines verified", 0, "thirdParty.slack")
             ),
             selectedChannelId = emoChannel,
             messages = listOf(
-                EmoMessageItem("m1", "林悦", "14:28", "周四 14:00 评审可直接演示"),
-                EmoMessageItem("m2", "我", "14:29", "收到，Android Compose 端已就绪", fromSelf = true)
+                EmoMessageItem("m1", "Lin Yue", "14:28", "14:00 design review ready"),
+                EmoMessageItem("m2", "Me", "14:29", "Android Compose v2 is ready", fromSelf = true)
             ),
             draftText = emoDraft,
-            contextSummary = "最近约定：周四 14:00 评审演示；偏好简短直接沟通。",
+            contextSummary = luxString("aboutPrivacy"),
             onSelectChannel = { emoChannel = it },
             onDraftChange = { emoDraft = it },
             onSendMessage = {
-                onShowToast("已发送：$emoDraft")
+                onShowToast(locale.str("done"))
                 emoDraft = ""
             }
         )
 
-        // 6. neo Sparkline + Focus Single-Card Stream
         NeoSparklineFocusSlot(
             card = neoCards[neoIndex],
             currentIndex = neoIndex,
             totalCount = neoCards.size,
             onPrevious = { if (neoIndex > 0) neoIndex -= 1 },
             onNext = { if (neoIndex < neoCards.lastIndex) neoIndex += 1 },
-            onPrimaryAction = { onShowToast("开始安装：${it.title}") }
+            onPrimaryAction = { onShowToast(it.title) }
         )
 
-        // 7. mgo Hardware SurfaceView Video Mirror
         MgoSurfaceMirrorSlot(
             telemetry = MgoMirrorTelemetry(),
             aspectRatio = 16f / 9f,
-            onToggleFullscreen = { onShowToast("切换镜像全屏") }
+            onToggleFullscreen = { onShowToast(locale.str("more")) }
         )
 
-        // 8. flx / mgo / emo CameraX QR Scanner
         LuxCameraQrSlot(
             hasCameraPermission = cameraGranted,
             torchEnabled = torchOn,
-            hintText = "将二维码置于取景框内自动识别",
+            hintText = luxString("tvScanToPair"),
             onRequestPermission = { cameraGranted = true },
             onToggleTorch = { torchOn = !torchOn },
-            onPickFromGallery = { onShowToast("打开系统相册识别") }
+            onPickFromGallery = { onShowToast(locale.str("advImportSnapshot")) }
         )
     }
 }
