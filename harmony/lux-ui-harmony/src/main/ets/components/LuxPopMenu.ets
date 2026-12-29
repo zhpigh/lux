@@ -168,6 +168,7 @@ export struct LuxPopMenu {
           .width('100%')
           .padding(LuxMetrics.popMenuPadding)
         }
+        .align(Alignment.TopStart)
         .constraintSize({
           minWidth: LuxMetrics.popMenuMinWidth,
           maxWidth: LuxMetrics.popMenuMaxWidth,

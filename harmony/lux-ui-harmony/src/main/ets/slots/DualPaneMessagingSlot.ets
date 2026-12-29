@@ -134,6 +134,7 @@ export struct DualPaneMessagingSlot {
       .width('100%')
       .padding(LuxMetrics.space2)
     }
+    .align(Alignment.TopStart)
     .height('100%')
     .scrollBar(BarState.Off)
   }
@@ -215,6 +216,7 @@ export struct DualPaneMessagingSlot {
         .width('100%')
         .padding(LuxMetrics.space4)
       }
+      .align(Alignment.TopStart)
       .layoutWeight(1)
       .scrollBar(BarState.Off)
 
