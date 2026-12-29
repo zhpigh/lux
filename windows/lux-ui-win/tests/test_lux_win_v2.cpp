@@ -6,6 +6,7 @@
 #include "lux_layout.hpp"
 #include "lux_render_bridge.hpp"
 #include "lux_widgets.hpp"
+#include "../examples/showcase_app.hpp"
 
 #include <cmath>
 #include <iostream>
@@ -191,6 +192,50 @@ void test_unified_settings_and_bridge() {
     lux_settings_destroy(suite);
 }
 
+void test_showcase_fab_clearance_and_rtl_mirror() {
+    using namespace lux;
+    const auto check_mode = [](const char* loc, Direction expect_dir) {
+        showcase::ShowcaseApp app{};
+        app.set_theme(ThemeMode::Dark, true);
+        app.set_locale(loc);
+        const ShellLayoutState st = ShellLayoutState::create(AppBrand::Jvs, app.locale.direction());
+        const ShellLayout layout = compute_shell_layout(st, 1024.0f, 680.0f, 2.0f);
+        RenderList rl{};
+        FloatingOrbMachine orb{};
+        app.build_frame(rl, layout, tokens::kDarkPalette, 2.0f, orb.snapshot(false));
+        EXPECT_TRUE(rl.direction == expect_dir);
+
+        // Verify FloatingOrb has >= 16px clearance from every button, switch, and segmented item.
+        Rect orb_rect{};
+        for (const auto& h : rl.hit_regions) {
+            if (h.kind == HitTargetKind::FloatingOrb) orb_rect = h.rect;
+        }
+        EXPECT_TRUE(orb_rect.width > 40.0f);
+        for (const auto& h : rl.hit_regions) {
+            if (h.kind == HitTargetKind::Button || h.kind == HitTargetKind::Switch ||
+                h.kind == HitTargetKind::SegmentedItem) {
+                if (h.rect.x >= layout.canvas_rect.x && h.rect.right() <= layout.canvas_rect.right()) {
+                    EXPECT_TRUE(h.rect.bottom() + 16.0f <= orb_rect.y);
+                }
+            }
+        }
+        // Verify all technical LTR tokens in showcase are wrapped in LRI..PDI.
+        bool found_keycap_iso = false;
+        bool found_provider_iso = false;
+        for (const auto& c : rl.commands) {
+            if (c.kind == CmdKind::Text && c.text.find("Ctrl+,") != std::string::npos) {
+                found_keycap_iso = c.text.starts_with("\xE2\x81\xA6") && c.text.ends_with("\xE2\x81\xA9");
+            }
+            if (c.kind == CmdKind::Text && c.text.find("OpenAI") != std::string::npos) {
+                found_provider_iso = c.text.starts_with("\xE2\x81\xA6") && c.text.ends_with("\xE2\x81\xA9");
+            }
+        }
+        EXPECT_TRUE(found_keycap_iso && found_provider_iso);
+    };
+    check_mode("zh-Hans", Direction::Ltr);
+    check_mode("ar", Direction::Rtl);
+}
+
 } // namespace
 
 int main() {
@@ -198,6 +243,7 @@ int main() {
     test_icons_flags_and_locale_env();
     test_widgets_portal_and_scroll();
     test_unified_settings_and_bridge();
+    test_showcase_fab_clearance_and_rtl_mirror();
 
     if (g_failures == 0) {
         std::cout << "[PASS] All lux-ui-win v2.0 overhaul tests succeeded (0 failures).\n";

@@ -29,13 +29,43 @@ DWRITE_FONT_WEIGHT to_dwrite_weight(FontWeight w) noexcept {
     return DWRITE_FONT_WEIGHT_NORMAL;
 }
 
-DWRITE_TEXT_ALIGNMENT to_dwrite_align(TextAlign a) noexcept {
+DWRITE_TEXT_ALIGNMENT to_dwrite_align(TextAlign a, bool flip_for_ltr_in_rtl = false) noexcept {
+    if (flip_for_ltr_in_rtl) {
+        if (a == TextAlign::Start) return DWRITE_TEXT_ALIGNMENT_TRAILING;
+        if (a == TextAlign::End) return DWRITE_TEXT_ALIGNMENT_LEADING;
+        return DWRITE_TEXT_ALIGNMENT_CENTER;
+    }
     switch (a) {
         case TextAlign::Start: return DWRITE_TEXT_ALIGNMENT_LEADING;
         case TextAlign::Center: return DWRITE_TEXT_ALIGNMENT_CENTER;
         case TextAlign::End: return DWRITE_TEXT_ALIGNMENT_TRAILING;
     }
     return DWRITE_TEXT_ALIGNMENT_LEADING;
+}
+
+std::wstring prepare_dwrite_text(std::string_view utf8, bool& out_force_ltr) {
+    constexpr std::string_view kLri = "\xE2\x81\xA6";
+    constexpr std::string_view kPdi = "\xE2\x81\xA9";
+    out_force_ltr = false;
+    if (utf8.size() >= kLri.size() + kPdi.size() &&
+        utf8.starts_with(kLri) && utf8.ends_with(kPdi) &&
+        utf8.find(kPdi, kLri.size()) == utf8.size() - kPdi.size()) {
+        out_force_ltr = true;
+        return utf8_to_wide(utf8.substr(kLri.size(), utf8.size() - kLri.size() - kPdi.size()));
+    }
+    // Translate embedded Unicode 6.3 LRI/PDI isolates to LRE+LRM / LRM+PDF for DirectWrite DrawText.
+    std::wstring wide = utf8_to_wide(utf8);
+    if (wide.find(L'\u2066') == std::wstring::npos && wide.find(L'\u2069') == std::wstring::npos) {
+        return wide;
+    }
+    std::wstring fixed;
+    fixed.reserve(wide.size() + 8);
+    for (wchar_t ch : wide) {
+        if (ch == L'\u2066') { fixed.push_back(L'\u202A'); fixed.push_back(L'\u200E'); }
+        else if (ch == L'\u2069') { fixed.push_back(L'\u200E'); fixed.push_back(L'\u202C'); }
+        else { fixed.push_back(ch); }
+    }
+    return fixed;
 }
 
 std::wstring resolve_dwrite_locale(const RenderList& list, const RenderCmd& cmd) {
@@ -206,15 +236,19 @@ void draw_single_command(
             break;
         case CmdKind::Text: {
             if (!dwrite_factory || cmd.text.empty()) break;
-            const std::wstring wide = utf8_to_wide(cmd.text);
+            bool force_ltr = false;
+            const std::wstring wide = prepare_dwrite_text(cmd.text, force_ltr);
+            const bool render_ltr = force_ltr || cmd.monospace;
+            const bool use_rtl_reading = (dir == Direction::Rtl) && !render_ltr;
+            const bool flip_align = (dir == Direction::Rtl) && render_ltr;
             const std::wstring family = utf8_to_wide(cmd.monospace ? tokens::kFontMono : tokens::kFontPrimary);
             const std::wstring locale = resolve_dwrite_locale(list, cmd);
             IDWriteTextFormat* fmt = nullptr;
             if (SUCCEEDED(dwrite_factory->CreateTextFormat(family.c_str(), nullptr, to_dwrite_weight(cmd.font_weight),
                                                            DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL,
                                                            cmd.font_size, locale.c_str(), &fmt)) && fmt) {
-                if (dir == Direction::Rtl) fmt->SetReadingDirection(DWRITE_READING_DIRECTION_RIGHT_TO_LEFT);
-                fmt->SetTextAlignment(to_dwrite_align(cmd.text_align));
+                if (use_rtl_reading) fmt->SetReadingDirection(DWRITE_READING_DIRECTION_RIGHT_TO_LEFT);
+                fmt->SetTextAlignment(to_dwrite_align(cmd.text_align, flip_align));
                 fmt->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
                 fmt->SetWordWrapping(cmd.multiline ? DWRITE_WORD_WRAPPING_WRAP : DWRITE_WORD_WRAPPING_NO_WRAP);
                 IDWriteInlineObject* ellipsis = nullptr;

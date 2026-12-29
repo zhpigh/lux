@@ -198,7 +198,7 @@ float LuxMarkdownView::emit(RenderList& out, const Palette& pal, float dpi_scale
             RenderCmd txt{};
             txt.kind = CmdKind::Text;
             txt.rect = {bounds.x + 10.0f, y, std::max(0.0f, bounds.width - 20.0f), 32.0f};
-            txt.text = blk.text;
+            txt.text = LuxLocaleEnv::bidi_isolate_ltr(blk.text);
             txt.font_size = 12.0f;
             txt.monospace = true;
             txt.fill = pal.text_primary;
@@ -236,7 +236,9 @@ float LuxMarkdownView::emit(RenderList& out, const Palette& pal, float dpi_scale
 // 23. LuxTrayPopover (332px solid opaque popover + standard footer)
 void LuxTrayPopover::emit(RenderList& out, const Palette& pal, float dpi_scale) const {
     const float w = tokens::metrics::kTrayPopoverWidth;
-    const Rect r{bounds.x, bounds.y, w, std::max(148.0f, bounds.height)};
+    const float min_h = quick_rows.empty() ? 108.0f : 148.0f;
+    const float h = (bounds.height > 0.0f) ? std::max(min_h, bounds.height) : 148.0f;
+    const Rect r{bounds.x, bounds.y, w, h};
     const float bw = tokens::metrics::hairline_px(dpi_scale);
 
     RenderCmd surf{};
@@ -251,21 +253,23 @@ void LuxTrayPopover::emit(RenderList& out, const Palette& pal, float dpi_scale) 
     out.push_cmd(std::move(surf));
 
     const float pad = 14.0f;
+    const bool is_rtl = (direction == Direction::Rtl);
+    const float icon_inset = (brand_icon != nullptr) ? 28.0f : 0.0f;
     if (brand_icon != nullptr) {
         RenderCmd mark{};
         mark.kind = CmdKind::SvgIcon;
         mark.icon = brand_icon;
-        mark.rect = {(direction == Direction::Rtl) ? (r.right() - pad - 20.0f) : (r.x + pad), r.y + pad, 20.0f, 20.0f};
+        mark.rect = {is_rtl ? (r.right() - pad - 20.0f) : (r.x + pad), r.y + pad, 20.0f, 20.0f};
         mark.fill = pal.text_primary;
         out.push_cmd(std::move(mark));
     }
 
-    const float sw_x = (direction == Direction::Rtl) ? (r.x + pad) : (r.right() - pad - tokens::metrics::kSwitchStdW);
+    const float sw_x = is_rtl ? (r.x + pad) : (r.right() - pad - tokens::metrics::kSwitchStdW);
     LuxSwitch{switch_id, sw_x, r.y + pad + 4.0f, master_enabled, SwitchSize::Standard,
               InteractionState::Default, direction, SwitchTone::SemanticGreen}.emit(out, pal, dpi_scale);
 
-    const float tx = (direction == Direction::Rtl) ? (sw_x + tokens::metrics::kSwitchStdW + 10.0f) : (r.x + pad + 28.0f);
-    const float tw = std::max(0.0f, w - pad * 2.0f - tokens::metrics::kSwitchStdW - 38.0f);
+    const float tx = is_rtl ? (sw_x + tokens::metrics::kSwitchStdW + 10.0f) : (r.x + pad + icon_inset);
+    const float tw = std::max(0.0f, w - pad * 2.0f - tokens::metrics::kSwitchStdW - icon_inset - 10.0f);
     RenderCmd head{};
     head.kind = CmdKind::Text;
     head.rect = {tx, r.y + pad - 2.0f, tw, 20.0f};
@@ -300,13 +304,16 @@ void LuxTrayPopover::emit(RenderList& out, const Palette& pal, float dpi_scale) 
     out.push_cmd(std::move(div));
 
     const float item_y = foot_y + (44.0f - tokens::metrics::kSegHeight) * 0.5f;
-    LuxButton{open_btn_id, {r.x + pad, item_y, 92.0f, tokens::metrics::kBtnSmHeight}, open_label,
+    const float open_x = is_rtl ? (r.right() - pad - 92.0f) : (r.x + pad);
+    const float fb_x = is_rtl ? (open_x - 6.0f - 28.0f) : (r.x + pad + 98.0f);
+    const float seg_x = is_rtl ? (r.x + pad) : (r.right() - pad - 92.0f);
+    LuxButton{open_btn_id, {open_x, item_y, 92.0f, tokens::metrics::kBtnSmHeight}, open_label,
               ButtonVariant::Ghost, ButtonSize::Sm, InteractionState::Default, nullptr, direction}.emit(out, pal, dpi_scale);
-    LuxButton{feedback_btn_id, {r.x + pad + 98.0f, item_y, 28.0f, tokens::metrics::kBtnSmHeight}, "",
+    LuxButton{feedback_btn_id, {fb_x, item_y, 28.0f, tokens::metrics::kBtnSmHeight}, "",
               ButtonVariant::Ghost, ButtonSize::Sm, InteractionState::Default, &tokens::icons::kUiFeedback, direction}.emit(out, pal, dpi_scale);
 
     LuxSegmentedControl tseg{};
-    tseg.bounds = {r.right() - pad - 92.0f, item_y, 92.0f, tokens::metrics::kSegHeight};
+    tseg.bounds = {seg_x, item_y, 92.0f, tokens::metrics::kSegHeight};
     tseg.icons = {&tokens::icons::kUiThemeSystem, &tokens::icons::kUiThemeLight, &tokens::icons::kUiThemeDark};
     tseg.active_index = static_cast<size_t>(theme_mode);
     tseg.direction = direction;

@@ -2,14 +2,29 @@
 
 #include "win32_shell.hpp"
 
+#include <algorithm>
+#include <cmath>
 #include <imm.h>
 #include <windowsx.h>
 
 namespace lux::win32 {
 
 namespace {
+constexpr int kSmCxPaddedBorder = 92;
+
 bool is_resizer_hit(HitTargetKind k) noexcept {
     return k == HitTargetKind::SidebarResizer || k == HitTargetKind::SettingsResizer;
+}
+
+int query_system_metric_for_dpi(int index, UINT dpi) noexcept {
+    using GetSystemMetricsForDpiFn = int(WINAPI*)(int, UINT);
+    HMODULE user32 = GetModuleHandleW(L"user32.dll");
+    if (user32 != nullptr) {
+        void* raw = reinterpret_cast<void*>(GetProcAddress(user32, "GetSystemMetricsForDpi"));
+        auto fn = reinterpret_cast<GetSystemMetricsForDpiFn>(raw);
+        if (fn != nullptr) return fn(index, dpi);
+    }
+    return GetSystemMetrics(index);
 }
 
 std::string query_ime_string(HWND hwnd, DWORD index) {
@@ -59,9 +74,32 @@ bool NativeWindow::create() {
     if (!hwnd_) return false;
 
     dpi_scale_ = query_window_dpi_scale(hwnd_);
+    const UINT dpi = static_cast<UINT>(std::lround(dpi_scale_ * 96.0f));
+    const int pad = query_system_metric_for_dpi(kSmCxPaddedBorder, dpi);
+    const int frame_x = query_system_metric_for_dpi(SM_CXFRAME, dpi) + pad;
+    const int frame_y = query_system_metric_for_dpi(SM_CYFRAME, dpi) + pad;
+    int phys_w = static_cast<int>(std::lround(static_cast<float>(cfg_.width) * dpi_scale_)) + frame_x * 2;
+    int phys_h = static_cast<int>(std::lround(static_cast<float>(cfg_.height) * dpi_scale_)) + frame_y;
+    HMONITOR mon = MonitorFromWindow(hwnd_, MONITOR_DEFAULTTONEAREST);
+    MONITORINFO mi{};
+    mi.cbSize = sizeof(MONITORINFO);
+    if (mon != nullptr && GetMonitorInfoW(mon, &mi)) {
+        const int work_w = static_cast<int>(mi.rcWork.right - mi.rcWork.left);
+        const int work_h = static_cast<int>(mi.rcWork.bottom - mi.rcWork.top);
+        const int margin = static_cast<int>(std::lround(24.0f * dpi_scale_));
+        if (work_w > margin) phys_w = (std::min)(phys_w, work_w - margin);
+        if (work_h > margin) phys_h = (std::min)(phys_h, work_h - margin);
+    }
+
     apply_mica_backdrop(hwnd_, resolved_theme_, cfg_.enable_mica);
+    SetWindowPos(hwnd_, nullptr, 0, 0, phys_w, phys_h,
+                 SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
     if (cfg_.exclude_from_capture) lux::win32::set_capture_excluded(hwnd_, true);
     if (!renderer_.initialize(hwnd_)) return false;
+    RECT rc{};
+    GetClientRect(hwnd_, &rc);
+    renderer_.resize(static_cast<uint32_t>((std::max)(1L, static_cast<long>(rc.right - rc.left))),
+                     static_cast<uint32_t>((std::max)(1L, static_cast<long>(rc.bottom - rc.top))), dpi_scale_);
     if (cfg_.enable_tray) tray_.attach(hwnd_, cfg_.brand, resolved_theme_, title_wide);
 
     ShowWindow(hwnd_, SW_SHOW);
@@ -160,7 +198,22 @@ LRESULT NativeWindow::handle_message(UINT msg, WPARAM wp, LPARAM lp) {
     }
 
     switch (msg) {
-        case WM_NCCALCSIZE: if (wp == TRUE) return 0; break;
+        case WM_NCCALCSIZE:
+            if (wp == TRUE) {
+                auto* params = reinterpret_cast<NCCALCSIZE_PARAMS*>(lp);
+                const UINT dpi = static_cast<UINT>(std::lround(dpi_scale_ * 96.0f));
+                const int pad = query_system_metric_for_dpi(kSmCxPaddedBorder, dpi);
+                const int frame_x = query_system_metric_for_dpi(SM_CXFRAME, dpi) + pad;
+                const int frame_y = query_system_metric_for_dpi(SM_CYFRAME, dpi) + pad;
+                params->rgrc[0].left += frame_x;
+                params->rgrc[0].right -= frame_x;
+                params->rgrc[0].bottom -= frame_y;
+                if (IsZoomed(hwnd_)) {
+                    params->rgrc[0].top += frame_y;
+                }
+                return 0;
+            }
+            break;
         case WM_ERASEBKGND: return 1;
         case WM_SIZE: renderer_.resize(LOWORD(lp), HIWORD(lp), dpi_scale_); invalidate(); return 0;
         case WM_DPICHANGED: {
@@ -175,7 +228,30 @@ LRESULT NativeWindow::handle_message(UINT msg, WPARAM wp, LPARAM lp) {
         case WM_NCHITTEST: {
             POINT pt{GET_X_LPARAM(lp), GET_Y_LPARAM(lp)};
             ScreenToClient(hwnd_, &pt);
-            const HitRegion hit = render_list_.hit_test(static_cast<float>(pt.x) / dpi_scale_, static_cast<float>(pt.y) / dpi_scale_);
+            RECT cr{};
+            GetClientRect(hwnd_, &cr);
+            if (!IsZoomed(hwnd_)) {
+                const int b = (std::max)(6, static_cast<int>(std::lround(6.0f * dpi_scale_)));
+                const bool left = pt.x < b;
+                const bool right = pt.x >= cr.right - b;
+                const bool top = pt.y < b;
+                const bool bottom = pt.y >= cr.bottom - b;
+                if (top && left) return HTTOPLEFT;
+                if (top && right) return HTTOPRIGHT;
+                if (bottom && left) return HTBOTTOMLEFT;
+                if (bottom && right) return HTBOTTOMRIGHT;
+                if (top) return HTTOP;
+                if (left) return HTLEFT;
+                if (right) return HTRIGHT;
+                if (bottom) return HTBOTTOM;
+            }
+            const HitRegion hit = render_list_.hit_test(
+                static_cast<float>(pt.x) / dpi_scale_, static_cast<float>(pt.y) / dpi_scale_);
+            if (hit.kind == HitTargetKind::CaptionMinimize ||
+                hit.kind == HitTargetKind::CaptionMaximize ||
+                hit.kind == HitTargetKind::CaptionClose) {
+                return HTCLIENT;
+            }
             return (hit.kind == HitTargetKind::TitlebarDrag) ? HTCAPTION : HTCLIENT;
         }
         case WM_SETCURSOR:
