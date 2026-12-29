@@ -1,22 +1,25 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 package com.lux.ui.components
 
-import com.lux.ui.tokens.LuxTokens
+import dev.luxui.tokens.LuxMotion as GenMotion
+import dev.luxui.tokens.LuxSpiritMotion
 
 /** All 7 sovereign products (+ mgo-mirror twin) using the Eastern Spirits motion language. */
 enum class LuxBrandProduct(
     val lowercaseName: String,
-    val spiritTitle: String,
-    val durationMs: Int
+    val iconKey: String,
+    val spiritMotion: LuxSpiritMotion
 ) {
-    ORI("ori", "白鹿", 400),
-    EMO("emo", "锦鲤", 380),
-    FLX("flx", "游鲲", 420),
-    MGO("mgo", "灵狐", 360),
-    MGO_MIRROR("mgo mirror", "灵狐镜像", 380),
-    SEN("sen", "雪鸮", 360),
-    JVS("jvs", "白泽", LuxTokens.Motion.BRAND_MOTION_MS),
-    NEO("neo", "玉蝉", 380)
+    ORI("ori", "ori.markMono", GenMotion.spiritOri),
+    EMO("emo", "emo.markMono", GenMotion.spiritEmo),
+    FLX("flx", "flx.markMono", GenMotion.spiritFlx),
+    MGO("mgo", "mgo.markMono", GenMotion.spiritMgo),
+    MGO_MIRROR("mgo mirror", "mgo-mirror.markMono", GenMotion.spiritMgoMirror),
+    SEN("sen", "sen.markMono", GenMotion.spiritSen),
+    JVS("jvs", "jvs.markMono", GenMotion.spiritJvs),
+    NEO("neo", "neo.markMono", GenMotion.spiritNeo);
+
+    val durationMs: Int get() = spiritMotion.durationMs
 }
 
 data class LuxLayerTransform(
@@ -39,11 +42,11 @@ data class LuxBrandMotionFrame(
 object LuxBrandMotionMath {
 
     const val VIEWBOX: Float = 512f
-    const val JVS_HEAD_PIVOT_X: Float = 242f
-    const val JVS_HEAD_PIVOT_Y: Float = 278f
-    const val JVS_MANE_PIVOT_X: Float = 204f
-    const val JVS_MANE_PIVOT_Y: Float = 262f
-    const val JVS_MANE_DELAY_MS: Int = 30
+    val JVS_HEAD_PIVOT_X: Float = GenMotion.spiritJvs.pivotPrimaryX
+    val JVS_HEAD_PIVOT_Y: Float = GenMotion.spiritJvs.pivotPrimaryY
+    val JVS_MANE_PIVOT_X: Float = GenMotion.spiritJvs.pivotSecondaryX
+    val JVS_MANE_PIVOT_Y: Float = GenMotion.spiritJvs.pivotSecondaryY
+    val JVS_MANE_DELAY_MS: Int = GenMotion.spiritJvs.secondaryDelayMs
 
     fun canTrigger(
         lastTriggerAtMs: Long,
@@ -51,7 +54,7 @@ object LuxBrandMotionMath {
         reducedMotion: Boolean
     ): Boolean {
         if (reducedMotion) return false
-        return lastTriggerAtMs < 0L || (nowMs - lastTriggerAtMs) >= LuxTokens.Motion.BRAND_THROTTLE_MS
+        return lastTriggerAtMs < 0L || (nowMs - lastTriggerAtMs) >= GenMotion.spiritThrottleMs.toLong()
     }
 
     /** Evaluates normalized progress [0f, 1f] into exact dual-layer transforms. */
@@ -61,10 +64,8 @@ object LuxBrandMotionMath {
 
         return when (product) {
             LuxBrandProduct.JVS -> {
-                // Layer 1 (head + twin horns): 0% -> 34% (-4deg, -4px) -> 68% (+1deg, +0.5px) -> 100%
-                val headRot = keyframe3(p, 0.34f, -4f, 0.68f, 1f)
+                val headRot = keyframe3(p, 0.34f, product.spiritMotion.primaryPeakDeg, 0.68f, 1f)
                 val headTy = keyframe3(p, 0.34f, -4f, 0.68f, 0.5f)
-                // Layer 2 (flowing silver mane): delayed 30ms -> 36% (+6.5deg, 1.025x) -> 72% (-1.2deg, 1x)
                 val delayFrac = JVS_MANE_DELAY_MS.toFloat() / product.durationMs.toFloat()
                 val mp = ((p - delayFrac) / (1f - delayFrac)).coerceIn(0f, 1f)
                 val maneRot = keyframe3(mp, 0.36f, 6.5f, 0.72f, -1.2f)
@@ -76,7 +77,7 @@ object LuxBrandMotionMath {
             }
             LuxBrandProduct.ORI -> LuxBrandMotionFrame(
                 primary = LuxLayerTransform(
-                    rotationDeg = keyframe3(p, 0.34f, 5.6f, 0.68f, -1.4f),
+                    rotationDeg = keyframe3(p, 0.34f, product.spiritMotion.primaryPeakDeg, 0.68f, -1.4f),
                     translateY = keyframe3(p, 0.34f, 4f, 0.68f, 0f)
                 ),
                 secondary = LuxLayerTransform(
@@ -87,7 +88,7 @@ object LuxBrandMotionMath {
             )
             LuxBrandProduct.EMO -> LuxBrandMotionFrame(
                 primary = LuxLayerTransform(
-                    rotationDeg = keyframe3(p, 0.34f, -3.5f, 0.68f, 1f),
+                    rotationDeg = keyframe3(p, 0.34f, product.spiritMotion.primaryPeakDeg, 0.68f, 1f),
                     translateX = keyframe3(p, 0.34f, 4f, 0.68f, 0f),
                     translateY = keyframe3(p, 0.34f, -4f, 0.68f, 0f)
                 ),
@@ -97,7 +98,7 @@ object LuxBrandMotionMath {
             )
             LuxBrandProduct.FLX -> LuxBrandMotionFrame(
                 primary = LuxLayerTransform(
-                    rotationDeg = keyframe3(p, 0.38f, -3.5f, 0.72f, 0.8f),
+                    rotationDeg = keyframe3(p, 0.38f, product.spiritMotion.primaryPeakDeg, 0.72f, 0.8f),
                     translateX = keyframe3(p, 0.38f, 12f, 0.72f, 0f),
                     translateY = keyframe3(p, 0.38f, -8f, 0.72f, 0f),
                     scale = 1f + keyframe3(p, 0.38f, 0.028f, 0.72f, 0f)
@@ -108,7 +109,7 @@ object LuxBrandMotionMath {
             )
             LuxBrandProduct.MGO -> LuxBrandMotionFrame(
                 primary = LuxLayerTransform(
-                    rotationDeg = keyframe3(p, 0.38f, -2.6f, 0.72f, 0.6f),
+                    rotationDeg = keyframe3(p, 0.38f, product.spiritMotion.primaryPeakDeg, 0.72f, 0.6f),
                     translateY = keyframe3(p, 0.38f, -4f, 0.72f, 0f)
                 ),
                 secondary = LuxLayerTransform(
@@ -133,7 +134,7 @@ object LuxBrandMotionMath {
             }
             LuxBrandProduct.NEO -> LuxBrandMotionFrame(
                 primary = LuxLayerTransform(
-                    rotationDeg = keyframe3(p, 0.32f, 5.5f, 0.68f, -1f),
+                    rotationDeg = keyframe3(p, 0.32f, product.spiritMotion.primaryPeakDeg, 0.68f, -1f),
                     translateY = keyframe3(p, 0.32f, 2f, 0.68f, 0f)
                 ),
                 secondary = LuxLayerTransform(

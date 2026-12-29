@@ -3,6 +3,7 @@ package com.lux.ui.settings
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -35,11 +36,14 @@ import com.lux.ui.components.LuxSwitch
 import com.lux.ui.shell.LuxSettingsPageScaffold
 import com.lux.ui.theme.LuxAppearanceMode
 import com.lux.ui.theme.LuxTheme
-import com.lux.ui.tokens.LuxTokens
+import com.lux.ui.theme.luxString
+import dev.luxui.tokens.LuxLocaleCatalog
+import dev.luxui.tokens.LuxMetrics as GenMetrics
 
 /**
- * Universal Settings 1/7: General (通用).
- * Single compact grouped card: Boot launch, Silent start, 3-state Appearance, and real Language Sheet.
+ * Universal Settings 1/7: General.
+ * Single compact grouped card: launch at login, silent start, 3-state appearance,
+ * and 30-locale instant hot-switch Language Sheet (including RTL ar/fa/he).
  */
 @Composable
 fun GeneralSettingsScreen(
@@ -49,6 +53,7 @@ fun GeneralSettingsScreen(
 ) {
     val colors = LuxTheme.colors
     val typography = LuxTheme.typography
+    val locale = LuxTheme.locale
     var languageSheetOpen by remember { mutableStateOf(false) }
     var appliedFlag by remember { mutableStateOf(false) }
 
@@ -58,17 +63,17 @@ fun GeneralSettingsScreen(
     }
 
     LuxSettingsPageScaffold(
-        title = "通用",
-        subtitle = "基础启动、外观与语言偏好，修改后即时生效。",
+        title = luxString("settingsGeneral"),
+        subtitle = luxString("settingsGeneralSubtitle"),
         modifier = modifier,
         headerAction = if (appliedFlag) {
-            { LuxBadge(text = "已生效", tone = LuxBadgeTone.SUCCESS_SOFT) }
+            { LuxBadge(text = luxString("done"), tone = LuxBadgeTone.SUCCESS_SOFT) }
         } else null
     ) {
         LuxListCard {
             LuxCardRow(
-                title = "开机自动启动",
-                subtitle = "设备开机后自动恢复后台服务",
+                title = luxString("launchAtLogin"),
+                subtitle = luxString("launchAtLoginDesc"),
                 trailing = {
                     LuxSwitch(
                         checked = state.launchAtBoot,
@@ -77,8 +82,8 @@ fun GeneralSettingsScreen(
                 }
             )
             LuxCardRow(
-                title = "静默启动到后台",
-                subtitle = "启动时不主动弹出主窗口打扰当前操作",
+                title = luxString("silentLaunchToTray"),
+                subtitle = luxString("silentLaunchToTrayDesc"),
                 trailing = {
                     LuxSwitch(
                         checked = state.silentBackgroundStart,
@@ -87,29 +92,34 @@ fun GeneralSettingsScreen(
                 }
             )
             LuxCardRow(
-                title = "外观",
-                subtitle = "跟随系统或手动锁定浅色与深色",
+                title = luxString("appearance"),
+                subtitle = luxString("appearanceDesc"),
                 trailing = {
                     LuxSegmentedControl(
-                        options = listOf("系统", "浅色", "深色"),
+                        options = listOf(
+                            luxString("themeSystem"),
+                            luxString("themeLight"),
+                            luxString("themeDark")
+                        ),
                         selectedIndex = state.appearanceMode.ordinal,
                         onSelect = { idx ->
                             update(state.copy(appearanceMode = LuxAppearanceMode.entries[idx]))
                         },
-                        modifier = Modifier.width(LuxTokens.Sidebar.EXPANDED_DEFAULT_DP.dp)
+                        modifier = Modifier.width(GenMetrics.sidebarDefaultWidth.dp)
                     )
                 }
             )
             LuxCardRow(
-                title = "语言",
-                subtitle = "实时切换界面语言，无需重启",
+                title = luxString("language"),
+                subtitle = luxString("languageDesc"),
                 showDivider = false,
                 onClick = { languageSheetOpen = true },
                 trailing = {
                     LuxButton(
-                        text = LuxSettingsLogic.languageLabel(state.languageCode),
+                        text = locale.localeNativeName(state.languageCode),
                         size = LuxButtonSize.SM,
                         variant = LuxButtonVariant.SECONDARY,
+                        leadingIcon = LuxIconGlyph.TRANSLATE,
                         onClick = { languageSheetOpen = true }
                     )
                 }
@@ -119,18 +129,19 @@ fun GeneralSettingsScreen(
 
     LuxBottomSheet(
         visible = languageSheetOpen,
-        title = "语言",
-        subtitle = "选择后立即生效",
+        title = luxString("language"),
+        subtitle = luxString("languageDesc"),
         onDismiss = { languageSheetOpen = false }
     ) {
-        androidx.compose.foundation.layout.Column(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(max = LuxTokens.Spacing.MODAL_MAX_WIDTH_DP.dp)
+                .heightIn(max = GenMetrics.modalWidth.dp)
                 .verticalScroll(rememberScrollState())
         ) {
+            val normalizedCurrent = LuxLocaleCatalog.normalize(state.languageCode)
             LuxSettingsLogic.supportedLanguages.forEachIndexed { idx, lang ->
-                val selected = lang.code == state.languageCode
+                val selected = lang.code == normalizedCurrent
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -143,7 +154,7 @@ fun GeneralSettingsScreen(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     BasicText(
-                        text = lang.nativeName,
+                        text = if (lang.code == "system") luxString("languageSystem") else lang.nativeName,
                         style = typography.body.copy(
                             color = if (selected) colors.textPrimary else colors.textSecondary
                         )
@@ -151,7 +162,7 @@ fun GeneralSettingsScreen(
                     if (selected) {
                         LuxIcon(
                             glyph = LuxIconGlyph.CHECK,
-                            size = LuxTokens.Icons.SETTINGS_DP.dp,
+                            size = GenMetrics.settingsIconSize.dp,
                             tint = colors.textPrimary
                         )
                     }

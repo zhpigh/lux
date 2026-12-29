@@ -3,7 +3,7 @@ package com.lux.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -18,12 +18,12 @@ import com.lux.ui.components.LuxListCard
 import com.lux.ui.components.LuxStatusDot
 import com.lux.ui.components.LuxStatusTone
 import com.lux.ui.shell.LuxSettingsPageScaffold
-import com.lux.ui.tokens.LuxTokens
+import com.lux.ui.theme.LuxAndroidSpec
+import com.lux.ui.theme.luxString
 
 /**
- * Universal Settings 4/7: System Permissions (系统权限).
- * - Pins ungranted OS permissions at the top.
- * - Single-line crisp subtitle; top-right Refresh button matches row action width/height (78x28.dp).
+ * Universal Settings 4/7: System Permissions.
+ * Pins ungranted OS permissions at the top with consistent 28.dp action height.
  */
 @Composable
 fun PermissionsSettingsScreen(
@@ -35,16 +35,16 @@ fun PermissionsSettingsScreen(
     val sorted = LuxSettingsLogic.sortedPermissions(permissions)
 
     LuxSettingsPageScaffold(
-        title = "系统权限",
-        subtitle = "仅在使用对应功能时引导开启，启动时不打扰。",
+        title = luxString("settingsPermissions"),
+        subtitle = luxString("settingsPermissionsSubtitle"),
         modifier = modifier,
         headerAction = {
             LuxButton(
-                text = "刷新状态",
+                text = luxString("refresh"),
                 size = LuxButtonSize.SM,
                 variant = LuxButtonVariant.SECONDARY,
                 onClick = onRefresh,
-                modifier = Modifier.width(LuxTokens.Spacing.ACTION_BTN_WIDTH_DP.dp)
+                modifier = Modifier.widthIn(min = LuxAndroidSpec.ACTION_BTN_WIDTH_DP.dp)
             )
         }
     ) {
@@ -62,17 +62,17 @@ fun PermissionsSettingsScreen(
                     trailing = {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(LuxTokens.Spacing.S2_DP.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             if (perm.granted) {
-                                LuxBadge(text = "已授权", tone = LuxBadgeTone.NEUTRAL)
+                                LuxBadge(text = luxString("permGranted"), tone = LuxBadgeTone.NEUTRAL)
                             } else {
                                 LuxButton(
-                                    text = "去授权",
+                                    text = luxString("permOpenSystemSettings"),
                                     size = LuxButtonSize.SM,
                                     variant = LuxButtonVariant.PRIMARY,
                                     onClick = { onRequestPermission(perm) },
-                                    modifier = Modifier.width(LuxTokens.Spacing.ACTION_BTN_WIDTH_DP.dp)
+                                    modifier = Modifier.widthIn(min = LuxAndroidSpec.ACTION_BTN_WIDTH_DP.dp)
                                 )
                             }
                         }

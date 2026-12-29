@@ -36,21 +36,17 @@ import com.lux.ui.components.LuxButtonSize
 import com.lux.ui.components.LuxButtonVariant
 import com.lux.ui.components.LuxIconButton
 import com.lux.ui.components.LuxIconGlyph
+import com.lux.ui.theme.LuxAndroidSpec
 import com.lux.ui.theme.LuxTheme
-import com.lux.ui.tokens.LuxTokens
+import com.lux.ui.theme.luxString
+import dev.luxui.tokens.LuxMetrics as GenMetrics
+import dev.luxui.tokens.LuxMotion as GenMotion
 
-/**
- * CameraX PreviewView / Surface host adapter so host apps plug in androidx.camera.view.PreviewView
- * with zero extra bloat when camera permission is absent.
- */
 fun interface LuxCameraHostFactory {
     fun createPreviewView(context: Context): View
 }
 
-/**
- * Exclusive Business Slot 3/8 (flx / mgo / emo): Native CameraX QR / Pairing Scanner Slot.
- * Clean monochrome viewfinder corners, reduced-motion aware scan line, torch & gallery controls.
- */
+/** Exclusive Business Slot 3/8 (flx / mgo / emo): Native CameraX QR / Pairing Scanner Slot. */
 @Composable
 fun LuxCameraQrSlot(
     hasCameraPermission: Boolean,
@@ -65,7 +61,7 @@ fun LuxCameraQrSlot(
     val colors = LuxTheme.colors
     val typography = LuxTheme.typography
     val reducedMotion = LuxTheme.motion.reducedMotion
-    val shape = RoundedCornerShape(LuxTokens.Radii.MD_DP.dp)
+    val shape = RoundedCornerShape(GenMetrics.radiusMd.dp)
 
     val scanFraction = if (hasCameraPermission && !reducedMotion) {
         val transition = rememberInfiniteTransition(label = "luxQrScan")
@@ -73,7 +69,7 @@ fun LuxCameraQrSlot(
             initialValue = 0.15f,
             targetValue = 0.85f,
             animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = LuxTokens.Motion.ORB_WORKING_MS),
+                animation = tween(durationMillis = GenMotion.orbWorkingSpinMs),
                 repeatMode = RepeatMode.Reverse
             ),
             label = "luxQrLine"
@@ -95,8 +91,8 @@ fun LuxCameraQrSlot(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(LuxTokens.Heights.SCANNER_MIN_DP.dp)
-                .clip(RoundedCornerShape(LuxTokens.Radii.SM_DP.dp))
+                .height(LuxAndroidSpec.SCANNER_MIN_DP.dp)
+                .clip(RoundedCornerShape(GenMetrics.radiusSm.dp))
                 .background(colors.oledBlack),
             contentAlignment = Alignment.Center
         ) {
@@ -105,7 +101,6 @@ fun LuxCameraQrSlot(
                     factory = { ctx -> cameraHostFactory.createPreviewView(ctx) },
                     modifier = Modifier.fillMaxSize()
                 )
-                // Crisp monochrome viewfinder reticle
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     val boxSize = size.minDimension * 0.62f
                     val left = (size.width - boxSize) / 2f
@@ -113,7 +108,7 @@ fun LuxCameraQrSlot(
                     val right = left + boxSize
                     val bottom = top + boxSize
                     val corner = boxSize * 0.16f
-                    val sw = LuxTokens.Border.SCAN_CORNER_DP.dp.toPx()
+                    val sw = LuxAndroidSpec.SCAN_CORNER_DP.dp.toPx()
                     val strokeColor = colors.islandTextPrimary
 
                     drawLine(strokeColor, Offset(left, top), Offset(left + corner, top), sw, StrokeCap.Round)
@@ -130,7 +125,7 @@ fun LuxCameraQrSlot(
                         color = colors.islandTextSecondary,
                         start = Offset(left + corner * 0.5f, lineY),
                         end = Offset(right - corner * 0.5f, lineY),
-                        strokeWidth = LuxTokens.Border.HAIRLINE_DP.dp.toPx() * 2f,
+                        strokeWidth = GenMetrics.hairline2x.dp.toPx() * 2f,
                         cap = StrokeCap.Round
                     )
                 }
@@ -141,11 +136,11 @@ fun LuxCameraQrSlot(
                     modifier = Modifier.padding(LuxTheme.metrics.s4)
                 ) {
                     BasicText(
-                        text = "需要相机权限以扫描二维码",
+                        text = luxString("settingsPermissions"),
                         style = typography.bodyCompact.copy(color = colors.islandTextPrimary)
                     )
                     LuxButton(
-                        text = "开启相机权限",
+                        text = luxString("permOpenSystemSettings"),
                         size = LuxButtonSize.SM,
                         variant = LuxButtonVariant.PRIMARY,
                         onClick = onRequestPermission
@@ -167,11 +162,11 @@ fun LuxCameraQrSlot(
             Row(horizontalArrangement = Arrangement.spacedBy(LuxTheme.metrics.s2)) {
                 LuxIconButton(
                     glyph = LuxIconGlyph.TORCH,
-                    contentDescription = if (torchEnabled) "关闭手电筒" else "开启手电筒",
+                    contentDescription = if (torchEnabled) luxString("close") else luxString("apply"),
                     onClick = onToggleTorch
                 )
                 LuxButton(
-                    text = "相册导入",
+                    text = luxString("advImportSnapshot"),
                     size = LuxButtonSize.SM,
                     variant = LuxButtonVariant.SECONDARY,
                     onClick = onPickFromGallery

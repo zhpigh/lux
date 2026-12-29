@@ -40,22 +40,18 @@ import com.lux.ui.components.LuxBadgeTone
 import com.lux.ui.components.LuxButton
 import com.lux.ui.components.LuxButtonSize
 import com.lux.ui.components.LuxButtonVariant
+import com.lux.ui.theme.LuxAndroidSpec
 import com.lux.ui.theme.LuxTheme
-import com.lux.ui.tokens.LuxTokens
+import com.lux.ui.theme.luxBidiLtr
+import com.lux.ui.theme.luxString
+import dev.luxui.tokens.LuxMetrics as GenMetrics
+import dev.luxui.tokens.LuxMotion as GenMotion
 
-/**
- * Native content view provider for sen (e.g. GeckoView / Chromium native engine / reader Surface).
- */
 fun interface SenNativeContentFactory {
     fun createHostView(context: Context): View
 }
 
-/**
- * Exclusive Business Slot 6/8 (sen): Native content host with restrained 3-layer AI aura glow.
- * - Idle: 0% CPU, clean 0.5.dp hairline frame.
- * - AI active: 3 concentric optical layers (outer whisper bloom + mid soft sweep + inner hairline)
- *   strictly respecting reduced motion.
- */
+/** Exclusive Business Slot 6/8 (sen): Native content host with restrained 3-layer AI aura glow. */
 @Composable
 fun SenNativeHostGlowSlot(
     title: String,
@@ -69,7 +65,7 @@ fun SenNativeHostGlowSlot(
     val colors = LuxTheme.colors
     val typography = LuxTheme.typography
     val reducedMotion = LuxTheme.motion.reducedMotion
-    val shape = RoundedCornerShape(LuxTokens.Radii.MD_DP.dp)
+    val shape = RoundedCornerShape(GenMetrics.radiusMd.dp)
 
     val phase = if (aiGlowActive && !reducedMotion) {
         val transition = rememberInfiniteTransition(label = "senAura")
@@ -77,7 +73,7 @@ fun SenNativeHostGlowSlot(
             initialValue = 0f,
             targetValue = 1f,
             animationSpec = infiniteRepeatable(
-                animation = tween(LuxTokens.Motion.ORB_APPROVAL_BREATHE_MS, easing = LinearEasing),
+                animation = tween(GenMotion.orbApprovalBreathMs, easing = LinearEasing),
                 repeatMode = RepeatMode.Reverse
             ),
             label = "senAuraPhase"
@@ -107,7 +103,7 @@ fun SenNativeHostGlowSlot(
                     style = typography.bodyMedium.copy(color = colors.textPrimary)
                 )
                 BasicText(
-                    text = urlDisplay,
+                    text = luxBidiLtr(urlDisplay),
                     style = typography.micro.copy(color = colors.textMuted)
                 )
             }
@@ -116,10 +112,10 @@ fun SenNativeHostGlowSlot(
                 horizontalArrangement = Arrangement.spacedBy(LuxTheme.metrics.s2)
             ) {
                 if (aiGlowActive) {
-                    LuxBadge(text = "AI 审阅中", tone = LuxBadgeTone.INFO_SOFT)
+                    LuxBadge(text = luxString("aiAssistant"), tone = LuxBadgeTone.INFO_SOFT)
                 }
                 LuxButton(
-                    text = if (aiGlowActive) "停止光晕" else "AI 审阅",
+                    text = if (aiGlowActive) luxString("wristPause") else luxString("aiAssistant"),
                     size = LuxButtonSize.XS,
                     variant = LuxButtonVariant.SECONDARY,
                     onClick = onToggleAiGlow
@@ -130,8 +126,8 @@ fun SenNativeHostGlowSlot(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = LuxTokens.Heights.SEN_HOST_MIN_DP.dp)
-                .clip(RoundedCornerShape(LuxTokens.Radii.SM_DP.dp))
+                .heightIn(min = LuxAndroidSpec.SEN_HOST_MIN_DP.dp)
+                .clip(RoundedCornerShape(GenMetrics.radiusSm.dp))
                 .background(colors.bgCanvas)
         ) {
             AndroidView(
@@ -149,9 +145,8 @@ fun SenNativeHostGlowSlot(
             }
 
             if (aiGlowActive) {
-                // 3-layer concentric AI optical aura (outer bloom -> mid diffusion -> crisp hairline)
                 Canvas(modifier = Modifier.matchParentSize()) {
-                    val corner = CornerRadius(LuxTokens.Radii.SM_DP.dp.toPx())
+                    val corner = CornerRadius(GenMetrics.radiusSm.dp.toPx())
                     val info = colors.statusInfo
                     val silver = colors.textPrimary
 
@@ -159,7 +154,6 @@ fun SenNativeHostGlowSlot(
                     val midAlpha = 0.16f + 0.10f * phase
                     val innerAlpha = 0.42f + 0.18f * phase
 
-                    // Layer 1: Outer whisper bloom
                     drawRoundRect(
                         brush = Brush.linearGradient(
                             colors = listOf(
@@ -171,9 +165,8 @@ fun SenNativeHostGlowSlot(
                             end = Offset(size.width, size.height)
                         ),
                         cornerRadius = corner,
-                        style = Stroke(width = LuxTokens.Spacing.S2_DP.dp.toPx())
+                        style = Stroke(width = GenMetrics.space2.dp.toPx())
                     )
-                    // Layer 2: Mid diffusion halo
                     drawRoundRect(
                         brush = Brush.linearGradient(
                             colors = listOf(
@@ -185,15 +178,14 @@ fun SenNativeHostGlowSlot(
                         topLeft = Offset(2f, 2f),
                         size = Size(size.width - 4f, size.height - 4f),
                         cornerRadius = corner,
-                        style = Stroke(width = LuxTokens.Spacing.S1_DP.dp.toPx())
+                        style = Stroke(width = GenMetrics.space1.dp.toPx())
                     )
-                    // Layer 3: Inner crisp optical hairline
                     drawRoundRect(
                         color = info.copy(alpha = innerAlpha),
                         topLeft = Offset(1f, 1f),
                         size = Size(size.width - 2f, size.height - 2f),
                         cornerRadius = corner,
-                        style = Stroke(width = LuxTokens.Border.HAIRLINE_DP.dp.toPx() * 2f)
+                        style = Stroke(width = GenMetrics.hairline2x.dp.toPx() * 2f)
                     )
                 }
             }

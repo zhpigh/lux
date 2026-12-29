@@ -9,10 +9,12 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -21,12 +23,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.lux.ui.components.LuxBrandMotion
 import com.lux.ui.components.LuxBrandProduct
 import com.lux.ui.components.LuxDivider
@@ -34,7 +39,8 @@ import com.lux.ui.components.LuxIcon
 import com.lux.ui.components.LuxIconGlyph
 import com.lux.ui.theme.LuxAppearanceMode
 import com.lux.ui.theme.LuxTheme
-import com.lux.ui.tokens.LuxTokens
+import dev.luxui.tokens.LuxFormFactors
+import dev.luxui.tokens.LuxMetrics as GenMetrics
 
 @Immutable
 data class LuxNavItem(
@@ -44,10 +50,11 @@ data class LuxNavItem(
 )
 
 /**
- * Adaptive native Android Shell:
- * - Phone (< 600.dp): clean native top bar + pure neutral bottom TabBar (auto-hides on modal/secondary routes)
- * - Tablet / Large Foldable (>= 600.dp): collapsible 156.dp/72.dp sidebar + draggable resizer +
- *   SSOT footer (Feedback -> Settings -> [System|Light|Dark] or centered 17.dp collapsed cycle button).
+ * Adaptive native Android Shell (v2 4D Form-Factor Differentiation):
+ * - Phone (< 600.dp): native Large Title header + locked 52.dp bottom TabBar with 22.dp icons,
+ *   10.5.sp labels, 3.dp item gap, and automatic hide on push/sheet/IME soft keyboard.
+ * - Tablet / Unfolded Foldable (>= 600.dp): default 72.dp icon Rail (expandable to 156.dp)
+ *   + draggable resizer + SSOT footer (Feedback -> Settings -> Theme Control).
  */
 @Composable
 fun LuxShell(
@@ -61,7 +68,10 @@ fun LuxShell(
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
     title: String = product.lowercaseName,
+    subtitle: String? = null,
+    showPhoneHeader: Boolean = true,
     hidePhoneBottomBar: Boolean = false,
+    tabletDefaultCollapsed: Boolean = true,
     topBarActions: @Composable () -> Unit = {},
     content: @Composable (LuxDeviceFormFactor) -> Unit
 ) {
@@ -77,6 +87,8 @@ fun LuxShell(
             LuxPhoneShell(
                 product = product,
                 title = title,
+                subtitle = subtitle,
+                showHeader = showPhoneHeader,
                 navItems = navItems,
                 selectedNavId = selectedNavId,
                 onSelectNav = onSelectNav,
@@ -94,6 +106,7 @@ fun LuxShell(
                 onAppearanceChange = onAppearanceChange,
                 onOpenFeedback = onOpenFeedback,
                 onOpenSettings = onOpenSettings,
+                defaultCollapsed = tabletDefaultCollapsed,
                 content = { content(formFactor) }
             )
         }
@@ -104,6 +117,8 @@ fun LuxShell(
 private fun LuxPhoneShell(
     product: LuxBrandProduct,
     title: String,
+    subtitle: String?,
+    showHeader: Boolean,
     navItems: List<LuxNavItem>,
     selectedNavId: String,
     onSelectNav: (String) -> Unit,
@@ -113,37 +128,78 @@ private fun LuxPhoneShell(
 ) {
     val colors = LuxTheme.colors
     val typography = LuxTheme.typography
+    val density = LocalDensity.current
+    val imeVisible = WindowInsets.ime.getBottom(density) > 0
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.bgCanvas)
     ) {
-        // Native-style frameless top bar
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(colors.bgCanvas)
-                .statusBarsPadding()
-                .height(LuxTokens.Heights.TOP_BAR_DP.dp)
-                .padding(horizontal = LuxTheme.metrics.s4),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(LuxTheme.metrics.s2)
-        ) {
-            LuxBrandMotion(
-                product = product,
-                size = LuxTokens.Icons.ORB_MARK_DP.dp
-            )
-            BasicText(
-                text = title,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                style = typography.sectionTitle.copy(color = colors.textPrimary),
-                modifier = Modifier.weight(1f)
-            )
-            topBarActions()
+        if (showHeader) {
+            // Native mobile Large Title header (28.sp Display title + clean top utility row)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(colors.bgCanvas)
+                    .statusBarsPadding()
+                    .padding(
+                        start = LuxTheme.metrics.s4,
+                        end = LuxTheme.metrics.s4,
+                        top = LuxTheme.metrics.s2,
+                        bottom = LuxTheme.metrics.s3
+                    ),
+                verticalArrangement = Arrangement.spacedBy(LuxTheme.metrics.s2)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(LuxTheme.metrics.s2)
+                    ) {
+                        LuxBrandMotion(
+                            product = product,
+                            size = GenMetrics.orbMarkSize.dp
+                        )
+                        BasicText(
+                            text = product.lowercaseName,
+                            maxLines = 1,
+                            style = typography.captionMedium.copy(color = colors.textSecondary)
+                        )
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(LuxTheme.metrics.s2)
+                    ) {
+                        topBarActions()
+                    }
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    BasicText(
+                        text = title,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        style = typography.display.copy(
+                            fontSize = LuxFormFactors.Phone.largeTitleSize.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.textPrimary
+                        )
+                    )
+                    if (!subtitle.isNullOrEmpty()) {
+                        BasicText(
+                            text = subtitle,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            style = typography.caption.copy(color = colors.textMuted)
+                        )
+                    }
+                }
+            }
+            LuxDivider()
         }
-        LuxDivider()
 
         Box(
             modifier = Modifier
@@ -154,14 +210,16 @@ private fun LuxPhoneShell(
             content()
         }
 
-        if (!hideBottomBar && navItems.isNotEmpty()) {
+        // SSOT Phone Bottom Tab Bar: 52.dp height + nav bar inset, 22.dp icons, 10.5.sp labels, 3.dp gap
+        // Auto-hides on push/sheet/soft-keyboard!
+        if (!hideBottomBar && !imeVisible && navItems.isNotEmpty()) {
             LuxDivider()
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(if (colors.isDark) colors.bgSidebar else colors.bgCard)
                     .navigationBarsPadding()
-                    .height(LuxTokens.Heights.TAB_BAR_DP.dp)
+                    .height(LuxFormFactors.Phone.tabBarHeight.dp)
                     .padding(horizontal = LuxTheme.metrics.s2),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceAround
@@ -183,15 +241,19 @@ private fun LuxPhoneShell(
                     ) {
                         LuxIcon(
                             glyph = item.icon,
-                            size = LuxTokens.Icons.NAV_DP.dp,
+                            size = LuxFormFactors.Phone.tabIconOptical.dp,
                             tint = fg
                         )
-                        Spacer(modifier = Modifier.height(LuxTokens.Spacing.XXS_DP.dp))
+                        Spacer(modifier = Modifier.height(LuxFormFactors.Phone.tabItemGap.dp))
                         BasicText(
                             text = item.label,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            style = typography.micro.copy(color = fg)
+                            style = typography.micro.copy(
+                                fontSize = LuxFormFactors.Phone.tabLabelSize.sp,
+                                lineHeight = (LuxFormFactors.Phone.tabLabelSize * 1.25f).sp,
+                                color = fg
+                            )
                         )
                     }
                 }

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 package com.lux.ui.showcase
 
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -18,12 +19,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.lux.ui.components.LuxAdaptiveModal
 import com.lux.ui.components.LuxBrandProduct
 import com.lux.ui.components.LuxButton
 import com.lux.ui.components.LuxButtonSize
 import com.lux.ui.components.LuxButtonVariant
 import com.lux.ui.components.LuxIconGlyph
-import com.lux.ui.components.LuxModal
 import com.lux.ui.components.LuxTextInput
 import com.lux.ui.components.LuxToast
 import com.lux.ui.settings.AboutSettingsScreen
@@ -41,24 +42,74 @@ import com.lux.ui.settings.OpLogSettingsScreen
 import com.lux.ui.settings.PermissionsSettingsScreen
 import com.lux.ui.settings.defaultLuxOpLogs
 import com.lux.ui.settings.defaultLuxPermissions
+import com.lux.ui.shell.LuxDeviceFormFactor
 import com.lux.ui.shell.LuxNavItem
 import com.lux.ui.shell.LuxSettingsShell
 import com.lux.ui.shell.LuxShell
 import com.lux.ui.theme.LuxAppearanceMode
 import com.lux.ui.theme.LuxTheme
+import com.lux.ui.theme.luxString
+import dev.luxui.tokens.LuxStringTier
+
+data class ShowcaseLaunchConfig(
+    val appearanceMode: LuxAppearanceMode = LuxAppearanceMode.DARK,
+    val localeCode: String = "zh-Hans",
+    val initialNav: String = "components",
+    val initialSettingsSection: LuxSettingsSection = LuxSettingsSection.GENERAL
+) {
+    companion object {
+        fun fromIntent(intent: Intent?): ShowcaseLaunchConfig {
+            val state = intent?.getStringExtra("proof_state")?.lowercase()
+            return when (state) {
+                "dark-zh" -> ShowcaseLaunchConfig(LuxAppearanceMode.DARK, "zh-Hans", "components")
+                "light-zh" -> ShowcaseLaunchConfig(LuxAppearanceMode.LIGHT, "zh-Hans", "components")
+                "dark-en" -> ShowcaseLaunchConfig(LuxAppearanceMode.DARK, "en", "components")
+                "light-en" -> ShowcaseLaunchConfig(LuxAppearanceMode.LIGHT, "en", "components")
+                "dark-ar-rtl" -> ShowcaseLaunchConfig(LuxAppearanceMode.DARK, "ar", "components")
+                "settings-dark" -> ShowcaseLaunchConfig(
+                    LuxAppearanceMode.DARK,
+                    intent.getStringExtra("locale") ?: "zh-Hans",
+                    "settings",
+                    LuxSettingsSection.GENERAL
+                )
+                else -> ShowcaseLaunchConfig(
+                    appearanceMode = when (intent?.getStringExtra("theme")?.lowercase()) {
+                        "light" -> LuxAppearanceMode.LIGHT
+                        "system" -> LuxAppearanceMode.SYSTEM
+                        else -> LuxAppearanceMode.DARK
+                    },
+                    localeCode = intent?.getStringExtra("locale") ?: "zh-Hans",
+                    initialNav = intent?.getStringExtra("nav") ?: "components"
+                )
+            }
+        }
+    }
+}
 
 /**
- * Interactive native Android Jetpack Compose Showcase for lux-ui-android.
- * Zero MaterialTheme purple wash; edge-to-edge monochrome system bars.
+ * Interactive native Android Jetpack Compose Showcase for lux-ui v2.0.
+ * Zero MaterialTheme purple wash; supports 6 Gate-6 states via Intent extras.
  */
 class LuxShowcaseActivity : ComponentActivity() {
 
+    private var launchConfig by mutableStateOf(ShowcaseLaunchConfig())
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        applyMonochromeBars(isDark = true)
+        launchConfig = ShowcaseLaunchConfig.fromIntent(intent)
+        applyMonochromeBars(isDark = launchConfig.appearanceMode != LuxAppearanceMode.LIGHT)
         setContent {
-            LuxShowcaseApp(onResolvedDarkChanged = ::applyMonochromeBars)
+            LuxShowcaseApp(
+                launchConfig = launchConfig,
+                onResolvedDarkChanged = ::applyMonochromeBars
+            )
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        launchConfig = ShowcaseLaunchConfig.fromIntent(intent)
     }
 
     private fun applyMonochromeBars(isDark: Boolean) {
@@ -73,9 +124,17 @@ class LuxShowcaseActivity : ComponentActivity() {
 
 @Composable
 fun LuxShowcaseApp(
+    launchConfig: ShowcaseLaunchConfig = ShowcaseLaunchConfig(),
     onResolvedDarkChanged: (Boolean) -> Unit = {}
 ) {
-    var generalState by remember { mutableStateOf(LuxGeneralSettingsState()) }
+    var generalState by remember(launchConfig) {
+        mutableStateOf(
+            LuxGeneralSettingsState(
+                appearanceMode = launchConfig.appearanceMode,
+                languageCode = launchConfig.localeCode
+            )
+        )
+    }
     var aiState by remember { mutableStateOf(LuxAiModelsState()) }
     var mcpState by remember { mutableStateOf(LuxMcpCliState()) }
     var permissions by remember { mutableStateOf(defaultLuxPermissions()) }
@@ -83,43 +142,85 @@ fun LuxShowcaseApp(
     var advancedState by remember { mutableStateOf(LuxAdvancedSettingsState()) }
     var aboutState by remember { mutableStateOf(LuxAboutState()) }
 
-    var activeNav by remember { mutableStateOf("components") }
-    var activeSettingsSection by remember { mutableStateOf(LuxSettingsSection.GENERAL) }
+    var activeNav by remember(launchConfig) { mutableStateOf(launchConfig.initialNav) }
+    var activeSettingsSection by remember(launchConfig) {
+        mutableStateOf(launchConfig.initialSettingsSection)
+    }
+    var phoneSettingsInDetail by remember(launchConfig) { mutableStateOf(false) }
     var feedbackOpen by remember { mutableStateOf(false) }
     var feedbackDraft by remember { mutableStateOf("") }
     var toastMessage by remember { mutableStateOf<String?>(null) }
 
-    val navItems = remember {
-        listOf(
-            LuxNavItem("components", "组件", LuxIconGlyph.HOME),
-            LuxNavItem("slots", "业务槽", LuxIconGlyph.SLOTS),
-            LuxNavItem("settings", "设置", LuxIconGlyph.SETTINGS)
-        )
-    }
-
-    LuxTheme(appearanceMode = generalState.appearanceMode) {
+    LuxTheme(
+        appearanceMode = generalState.appearanceMode,
+        localeCode = generalState.languageCode
+    ) {
         val isDark = LuxTheme.colors.isDark
+        val isPhone = LuxTheme.device.isPhone
+        val locale = LuxTheme.locale
         LaunchedEffect(isDark) { onResolvedDarkChanged(isDark) }
+
+        val tabTier = if (isPhone) LuxStringTier.COMPACT else LuxStringTier.DEFAULT
+        val navItems = listOf(
+            LuxNavItem("components", luxString("settingsGeneral", tabTier), LuxIconGlyph.HOME),
+            LuxNavItem("slots", luxString("settingsAiModels", tabTier), LuxIconGlyph.SLOTS),
+            LuxNavItem("settings", luxString("settings", tabTier), LuxIconGlyph.SETTINGS)
+        )
+
+        val currentTitle = when (activeNav) {
+            "components" -> luxString("settingsGeneral")
+            "slots" -> luxString("settingsAiModels")
+            else -> luxString("settings")
+        }
+        val currentSubtitle = when (activeNav) {
+            "components" -> luxString("settingsGeneralSubtitle")
+            "slots" -> luxString("settingsAiModelsSubtitle")
+            else -> null
+        }
+
+        val hidePhoneNav = feedbackOpen || (activeNav == "settings" && phoneSettingsInDetail)
+        val showPhoneHeader = activeNav != "settings"
 
         Box(modifier = Modifier.fillMaxSize()) {
             LuxShell(
                 product = LuxBrandProduct.JVS,
                 navItems = navItems,
                 selectedNavId = activeNav,
-                onSelectNav = { activeNav = it },
+                onSelectNav = {
+                    activeNav = it
+                    if (it != "settings") phoneSettingsInDetail = false
+                },
                 appearanceMode = generalState.appearanceMode,
                 onAppearanceChange = { mode ->
                     generalState = generalState.copy(appearanceMode = mode)
                 },
                 onOpenFeedback = { feedbackOpen = true },
                 onOpenSettings = { activeNav = "settings" },
-                hidePhoneBottomBar = feedbackOpen,
+                title = currentTitle,
+                subtitle = currentSubtitle,
+                showPhoneHeader = showPhoneHeader,
+                hidePhoneBottomBar = hidePhoneNav,
+                tabletDefaultCollapsed = true,
                 topBarActions = {
                     LuxButton(
+                        text = LuxTheme.locale.localeNativeName(generalState.languageCode),
+                        size = LuxButtonSize.SM,
+                        variant = LuxButtonVariant.SECONDARY,
+                        leadingIcon = LuxIconGlyph.TRANSLATE,
+                        onClick = {
+                            val next = when (generalState.languageCode) {
+                                "zh-Hans" -> "en"
+                                "en" -> "ar"
+                                else -> "zh-Hans"
+                            }
+                            generalState = generalState.copy(languageCode = next)
+                        }
+                    )
+                    LuxButton(
                         text = when (generalState.appearanceMode) {
-                            LuxAppearanceMode.SYSTEM -> "系统"
-                            LuxAppearanceMode.LIGHT -> "浅色"
-                            LuxAppearanceMode.DARK -> "深色"
+                            LuxAppearanceMode.SYSTEM -> luxString("themeSystem")
+                            LuxAppearanceMode.LIGHT -> luxString("themeLight")
+                            LuxAppearanceMode.DARK -> luxString("themeDark")
                         },
                         size = LuxButtonSize.SM,
                         variant = LuxButtonVariant.SECONDARY,
@@ -130,9 +231,10 @@ fun LuxShowcaseApp(
                         }
                     )
                 }
-            ) {
+            ) { formFactor ->
                 when (activeNav) {
                     "components" -> LuxComponentsShowcase(
+                        isTablet = formFactor == LuxDeviceFormFactor.TABLET_FOLDABLE,
                         onShowToast = { toastMessage = it }
                     )
                     "slots" -> LuxSlotsShowcase(
@@ -141,7 +243,13 @@ fun LuxShowcaseApp(
                     else -> LuxSettingsShell(
                         activeSection = activeSettingsSection,
                         onSelectSection = { activeSettingsSection = it },
-                        onBackToApp = { activeNav = "components" }
+                        onBackToApp = {
+                            phoneSettingsInDetail = false
+                            activeNav = "components"
+                        },
+                        onOpenFeedback = { feedbackOpen = true },
+                        initialPhoneInDetail = phoneSettingsInDetail,
+                        onPhoneDetailStateChange = { phoneSettingsInDetail = it }
                     ) { section ->
                         when (section) {
                             LuxSettingsSection.GENERAL -> GeneralSettingsScreen(
@@ -159,7 +267,7 @@ fun LuxShowcaseApp(
                             )
                             LuxSettingsSection.PERMISSIONS -> PermissionsSettingsScreen(
                                 permissions = permissions,
-                                onRefresh = { toastMessage = "已刷新系统权限状态" },
+                                onRefresh = { toastMessage = locale.str("done") },
                                 onRequestPermission = { target ->
                                     permissions = permissions.map {
                                         if (it.id == target.id) it.copy(granted = true) else it
@@ -172,15 +280,15 @@ fun LuxShowcaseApp(
                                     opLogs = opLogs.map {
                                         if (it.id == target.id) it.copy(undone = true) else it
                                     }
-                                    toastMessage = "已撤销：${target.summary}"
+                                    toastMessage = locale.str("undo")
                                 },
-                                onRestoreToEntry = { target ->
-                                    toastMessage = "已恢复至 ${target.timestamp} 状态"
+                                onRestoreToEntry = {
+                                    toastMessage = locale.str("done")
                                 },
-                                onExportLogs = { toastMessage = "已导出脱敏操作日志" },
+                                onExportLogs = { toastMessage = locale.str("opLogExport") },
                                 onClearLogs = {
                                     opLogs = emptyList()
-                                    toastMessage = "已清空操作日志"
+                                    toastMessage = locale.str("opLogClear")
                                 }
                             )
                             LuxSettingsSection.ADVANCED -> AdvancedSettingsScreen(
@@ -189,43 +297,44 @@ fun LuxShowcaseApp(
                                 onResetDefaults = {
                                     generalState = LuxGeneralSettingsState()
                                     advancedState = LuxAdvancedSettingsState()
-                                    toastMessage = "已恢复全部默认设置"
+                                    toastMessage = locale.str("reset")
                                 }
                             )
                             LuxSettingsSection.ABOUT -> AboutSettingsScreen(
                                 state = aboutState,
                                 onCheckUpdates = {
-                                    aboutState = aboutState.copy(updateStatus = "刚刚检查 · 已是最新")
+                                    aboutState = aboutState.copy(upToDate = true)
+                                    toastMessage = locale.str("aboutUpToDate")
                                 },
-                                onOpenProjectHome = { toastMessage = "正在打开开源项目主页" }
+                                onOpenProjectHome = { toastMessage = locale.str("aboutSourceCode") }
                             )
                         }
                     }
                 }
             }
 
-            // 1-step feedback modal
-            LuxModal(
+            // Adaptive feedback modal (Phone: BottomSheet with IME docking; Tablet: 540.dp Form Sheet)
+            LuxAdaptiveModal(
                 visible = feedbackOpen,
-                title = "问题与建议",
-                subtitle = "用一句话描述你的问题或想法，自动附带脱敏诊断信息。",
+                title = luxString("feedback"),
+                subtitle = luxString("aboutPrivacy"),
                 onDismiss = { feedbackOpen = false },
                 footer = {
                     LuxButton(
-                        text = "取消",
+                        text = luxString("cancel"),
                         size = LuxButtonSize.MD,
                         variant = LuxButtonVariant.SECONDARY,
                         onClick = { feedbackOpen = false }
                     )
                     LuxButton(
-                        text = "发送反馈",
+                        text = luxString("confirm"),
                         size = LuxButtonSize.MD,
                         variant = LuxButtonVariant.PRIMARY,
                         enabled = feedbackDraft.isNotBlank(),
                         onClick = {
                             feedbackDraft = ""
                             feedbackOpen = false
-                            toastMessage = "已收到你的反馈"
+                            toastMessage = locale.str("done")
                         }
                     )
                 }
@@ -233,7 +342,7 @@ fun LuxShowcaseApp(
                 LuxTextInput(
                     value = feedbackDraft,
                     onValueChange = { feedbackDraft = it },
-                    placeholder = "写下遇到的问题或改进建议…",
+                    placeholder = luxString("feedback"),
                     singleLine = false
                 )
             }
@@ -241,7 +350,7 @@ fun LuxShowcaseApp(
             LuxToast(
                 message = toastMessage.orEmpty(),
                 visible = toastMessage != null,
-                actionLabel = "撤销",
+                actionLabel = luxString("undo"),
                 onAction = {},
                 onDismiss = { toastMessage = null },
                 modifier = Modifier

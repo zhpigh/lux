@@ -22,12 +22,12 @@ enum class JvsOrbState {
 
 data class JvsLiveUpdateState(
     val mode: JvsLiveUpdateMode = JvsLiveUpdateMode.CONTROLLING,
-    val targetApp: String = "微信",
-    val humanAction: String = "正在填写收件人信息…",
+    val targetApp: String = "emo",
+    val humanAction: String = "Drafting reply...",
     val currentStep: Int = 2,
     val totalSteps: Int = 4,
     val elapsedLabel: String = "00:14",
-    val approvalSummary: String = "发给林悦：「周四 14:00 评审可直接演示」",
+    val approvalSummary: String = "Send message to Lin Yue (14:00 review)",
     val expanded: Boolean = true
 ) {
     val progressFraction: Float
@@ -36,7 +36,8 @@ data class JvsLiveUpdateState(
 
 data class FlxVpnTelemetry(
     val connected: Boolean = false,
-    val nodeName: String = "东京 · 极速 01",
+    val nodeName: String = "Tokyo · Express 01",
+    val flagIconKey: String = "flag.JP",
     val latencyMs: Int = 28,
     val rxBytesPerSec: Long = 0L,
     val txBytesPerSec: Long = 0L,
@@ -53,9 +54,7 @@ data class OriCandidateItem(
 /** Pure-Kotlin formatting and state math for native business slots (JVM unit-tested). */
 object LuxSlotsLogic {
 
-    /**
-     * Formats byte rate with mandatory space between digits and unit (SSOT: "0 B/s", "12.4 MB/s").
-     */
+    /** Formats byte rate with mandatory space between digits and unit ("0 B/s", "12.4 MB/s"). */
     fun formatByteRate(bytesPerSec: Long): String {
         val safe = bytesPerSec.coerceAtLeast(0L)
         return when {
@@ -71,11 +70,11 @@ object LuxSlotsLogic {
 
     /** 0ms human handoff transition for jvs Live Updates. */
     fun immediateTakeover(state: JvsLiveUpdateState): JvsLiveUpdateState =
-        state.copy(mode = JvsLiveUpdateMode.HANDED_BACK, humanAction = "已交还给你操控")
+        state.copy(mode = JvsLiveUpdateMode.HANDED_BACK, humanAction = "Handed back")
 
     fun togglePause(state: JvsLiveUpdateState): JvsLiveUpdateState = when (state.mode) {
-        JvsLiveUpdateMode.CONTROLLING -> state.copy(mode = JvsLiveUpdateMode.PAUSED, humanAction = "已暂停执行")
-        JvsLiveUpdateMode.PAUSED -> state.copy(mode = JvsLiveUpdateMode.CONTROLLING, humanAction = "正在继续执行…")
+        JvsLiveUpdateMode.CONTROLLING -> state.copy(mode = JvsLiveUpdateMode.PAUSED, humanAction = "Paused")
+        JvsLiveUpdateMode.PAUSED -> state.copy(mode = JvsLiveUpdateMode.CONTROLLING, humanAction = "Running...")
         else -> state
     }
 

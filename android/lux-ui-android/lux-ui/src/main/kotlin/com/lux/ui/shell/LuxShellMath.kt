@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 package com.lux.ui.shell
 
-import com.lux.ui.tokens.LuxTokens
+import com.lux.ui.theme.LuxAndroidSpec
+import dev.luxui.tokens.LuxFormFactors
+import dev.luxui.tokens.LuxMetrics as GenMetrics
 
 enum class LuxDeviceFormFactor {
     PHONE,
@@ -14,19 +16,22 @@ data class LuxSidebarDragResult(
 )
 
 /**
- * Pure-Kotlin layout & sidebar drag geometry math (zero magic numbers; 100% SSOT).
+ * Pure-Kotlin layout & sidebar drag geometry math (zero magic numbers; 100% generated SSOT).
  */
 object LuxShellMath {
 
     fun formFactorForWidth(widthDp: Float): LuxDeviceFormFactor =
-        if (widthDp >= LuxTokens.Sidebar.TABLET_BREAKPOINT_DP) {
+        if (widthDp >= LuxFormFactors.Browser.tabletMin.toFloat()) {
             LuxDeviceFormFactor.TABLET_FOLDABLE
         } else {
             LuxDeviceFormFactor.PHONE
         }
 
     fun supportsThreePane(widthDp: Float): Boolean =
-        widthDp >= LuxTokens.Sidebar.THREE_PANE_BREAKPOINT_DP
+        widthDp >= LuxAndroidSpec.THREE_PANE_BREAKPOINT_DP
+
+    fun supportsMasterDetail(widthDp: Float): Boolean =
+        widthDp >= LuxFormFactors.Tablet.masterDetailBreakpoint
 
     /**
      * Applies horizontal drag delta to main sidebar with RTL inversion,
@@ -39,18 +44,18 @@ object LuxShellMath {
         isRtl: Boolean
     ): LuxSidebarDragResult {
         val signedDelta = if (isRtl) -dragDeltaDp else dragDeltaDp
-        val baseWidth = if (currentlyCollapsed) LuxTokens.Sidebar.COLLAPSED_DP else currentWidthDp
+        val baseWidth = if (currentlyCollapsed) GenMetrics.sidebarCollapsedWidth else currentWidthDp
         val candidate = baseWidth + signedDelta
-        return if (candidate < LuxTokens.Sidebar.COLLAPSE_SNAP_DP) {
+        return if (candidate < GenMetrics.sidebarCollapseThreshold) {
             LuxSidebarDragResult(
-                widthDp = LuxTokens.Sidebar.COLLAPSED_DP,
+                widthDp = GenMetrics.sidebarCollapsedWidth,
                 collapsed = true
             )
         } else {
             LuxSidebarDragResult(
                 widthDp = candidate.coerceIn(
-                    LuxTokens.Sidebar.EXPANDED_MIN_DP,
-                    LuxTokens.Sidebar.EXPANDED_MAX_DP
+                    GenMetrics.sidebarMinWidth,
+                    GenMetrics.sidebarMaxWidth
                 ),
                 collapsed = false
             )
@@ -58,7 +63,7 @@ object LuxShellMath {
     }
 
     fun resetMainSidebar(): LuxSidebarDragResult = LuxSidebarDragResult(
-        widthDp = LuxTokens.Sidebar.EXPANDED_DEFAULT_DP,
+        widthDp = GenMetrics.sidebarDefaultWidth,
         collapsed = false
     )
 
@@ -72,19 +77,29 @@ object LuxShellMath {
     ): Float {
         val signedDelta = if (isRtl) -dragDeltaDp else dragDeltaDp
         return (currentWidthDp + signedDelta).coerceIn(
-            LuxTokens.Sidebar.SETTINGS_MIN_DP,
-            LuxTokens.Sidebar.SETTINGS_MAX_DP
+            GenMetrics.settingsSidebarMinWidth,
+            GenMetrics.settingsSidebarMaxWidth
         )
     }
 
-    fun resetSettingsSidebar(): Float = LuxTokens.Sidebar.SETTINGS_DEFAULT_DP
+    fun resetSettingsSidebar(): Float = GenMetrics.settingsSidebarDefaultWidth
 
-    /**
-     * Verifies centered collapsed theme button horizontal offset is strictly 0.0dp.
-     */
+    /** Applies horizontal drag delta to Tablet Master-Detail divider with RTL inversion. */
+    fun applyMasterDetailDrag(
+        currentMasterWidthDp: Float,
+        dragDeltaDp: Float,
+        isRtl: Boolean,
+        minDp: Float = 260f,
+        maxDp: Float = 480f
+    ): Float {
+        val signedDelta = if (isRtl) -dragDeltaDp else dragDeltaDp
+        return (currentMasterWidthDp + signedDelta).coerceIn(minDp, maxDp)
+    }
+
+    /** Verifies centered collapsed theme button horizontal offset is strictly 0.0dp. */
     fun collapsedThemeButtonOffsetX(
-        sidebarWidthDp: Float = LuxTokens.Sidebar.COLLAPSED_DP,
-        buttonWidthDp: Float = LuxTokens.Heights.NAV_ITEM_DP
+        sidebarWidthDp: Float = GenMetrics.sidebarCollapsedWidth,
+        buttonWidthDp: Float = GenMetrics.navItemHeight
     ): Float {
         val leftMargin = (sidebarWidthDp - buttonWidthDp) / 2f
         val buttonCenter = leftMargin + buttonWidthDp / 2f

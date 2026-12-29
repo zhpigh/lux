@@ -17,14 +17,19 @@ import org.junit.Test
 class LuxSettingsAndSlotsStateTest {
 
     @Test
-    fun sevenUniversalSettingsSectionsExistInCanonicalOrder() {
+    fun sevenUniversalSettingsSectionsExistInCanonicalOrderAcrossLocales() {
         assertEquals(7, LuxSettingsSection.entries.size)
         assertEquals(
             listOf("通用", "AI 与模型", "MCP 与 CLI", "系统权限", "操作日志", "高级", "关于"),
-            LuxSettingsSection.entries.map { it.label }
+            LuxSettingsSection.entries.map { it.localizedLabel("zh-Hans") }
         )
-        assertEquals("系统", LuxSettingsLogic.languageLabel("system"))
-        assertEquals("简体中文", LuxSettingsLogic.languageLabel("zh-CN"))
+        assertEquals(
+            listOf("General", "AI & Models", "MCP & CLI", "System Permissions", "Operation Log", "Advanced", "About"),
+            LuxSettingsSection.entries.map { it.localizedLabel("en") }
+        )
+        assertEquals("Follow system", LuxSettingsLogic.languageLabel("system", "en"))
+        assertEquals("简体中文", LuxSettingsLogic.languageLabel("zh-CN", "en"))
+        assertEquals("العربية", LuxSettingsLogic.languageLabel("ar", "en"))
     }
 
     @Test
@@ -38,11 +43,10 @@ class LuxSettingsAndSlotsStateTest {
         assertEquals(1, aiOnly.size)
         assertEquals("op-2", aiOnly.first().id)
 
-        val queryMatch = LuxSettingsLogic.filterOpLogs(logs, null, "深色")
+        val queryMatch = LuxSettingsLogic.filterOpLogs(logs, null, "dark")
         assertEquals(1, queryMatch.size)
         assertEquals("op-1", queryMatch.first().id)
 
-        // Restoring to op-3 should revert op-1 and op-2 (both reversible & not undone)
         assertEquals(2, LuxSettingsLogic.timeMachineRevertCount(logs, "op-3"))
         assertEquals(0, LuxSettingsLogic.timeMachineRevertCount(logs, "op-1"))
     }

@@ -8,6 +8,7 @@
         <activity
             android:name="com.lux.ui.showcase.LuxShowcaseActivity"
             android:exported="true"
+            android:launchMode="singleTop"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode|layoutDirection"
             android:windowSoftInputMode="adjustNothing">
             <intent-filter>

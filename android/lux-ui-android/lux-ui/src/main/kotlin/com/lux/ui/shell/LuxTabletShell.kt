@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -29,7 +30,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -46,10 +46,19 @@ import com.lux.ui.components.LuxIcon
 import com.lux.ui.components.LuxIconButton
 import com.lux.ui.components.LuxIconGlyph
 import com.lux.ui.components.LuxIconSegmentedControl
+import com.lux.ui.theme.LuxAndroidSpec
 import com.lux.ui.theme.LuxAppearanceMode
 import com.lux.ui.theme.LuxTheme
-import com.lux.ui.tokens.LuxTokens
+import com.lux.ui.theme.luxString
+import dev.luxui.tokens.LuxFormFactors
+import dev.luxui.tokens.LuxMetrics as GenMetrics
 
+/**
+ * Android Tablet / Unfolded Foldable Shell (>= 600.dp):
+ * - Defaults to 72.dp left icon Rail (.ipad-rail) with locked bottom order:
+ *   Feedback -> Settings -> Centered Theme Cycle Button (17.5.dp).
+ * - Optional expand to 156.dp (118..240.dp draggable with <96.dp snap & RTL inversion).
+ */
 @Composable
 internal fun LuxTabletShell(
     product: LuxBrandProduct,
@@ -60,6 +69,7 @@ internal fun LuxTabletShell(
     onAppearanceChange: (LuxAppearanceMode) -> Unit,
     onOpenFeedback: () -> Unit,
     onOpenSettings: () -> Unit,
+    defaultCollapsed: Boolean = true,
     content: @Composable () -> Unit
 ) {
     val colors = LuxTheme.colors
@@ -67,14 +77,20 @@ internal fun LuxTabletShell(
     val density = LocalDensity.current
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
 
-    var sidebarWidthDp by remember { mutableFloatStateOf(LuxTokens.Sidebar.EXPANDED_DEFAULT_DP) }
-    var collapsed by remember { mutableStateOf(false) }
+    var sidebarWidthDp by remember { mutableFloatStateOf(GenMetrics.sidebarDefaultWidth) }
+    var collapsed by remember(defaultCollapsed) { mutableStateOf(defaultCollapsed) }
     var draggingResizer by remember { mutableStateOf(false) }
 
-    val effectiveWidth = if (collapsed) LuxTokens.Sidebar.COLLAPSED_DP.dp else sidebarWidthDp.dp
+    val effectiveWidth = if (collapsed) LuxFormFactors.Tablet.railWidth.dp else sidebarWidthDp.dp
 
-    Row(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
-        // Collapsible left sidebar (156.dp expanded / 72.dp collapsed)
+    Row(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(colors.bgSidebar)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+    ) {
+        // Left Rail (72.dp default) / Expandable Sidebar (156.dp)
         Column(
             modifier = Modifier
                 .width(effectiveWidth)
@@ -85,11 +101,10 @@ internal fun LuxTabletShell(
                     vertical = LuxTheme.metrics.s3
                 )
         ) {
-            // Fixed top anchor for brand + collapse toggle
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(LuxTokens.Heights.NAV_ITEM_DP.dp),
+                    .height(GenMetrics.navItemHeight.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = if (collapsed) Arrangement.Center else Arrangement.SpaceBetween
             ) {
@@ -99,7 +114,7 @@ internal fun LuxTabletShell(
                 ) {
                     LuxBrandMotion(
                         product = product,
-                        size = LuxTokens.Icons.ORB_MARK_DP.dp
+                        size = GenMetrics.orbMarkSize.dp
                     )
                     if (!collapsed) {
                         BasicText(
@@ -112,7 +127,7 @@ internal fun LuxTabletShell(
                 if (!collapsed) {
                     LuxIconButton(
                         glyph = LuxIconGlyph.SIDEBAR_TOGGLE,
-                        contentDescription = "收起侧栏",
+                        contentDescription = luxString("collapseSidebar"),
                         outlined = false,
                         onClick = { collapsed = true }
                     )
@@ -126,11 +141,11 @@ internal fun LuxTabletShell(
                 ) {
                     LuxIconButton(
                         glyph = LuxIconGlyph.SIDEBAR_TOGGLE,
-                        contentDescription = "展开侧栏",
+                        contentDescription = luxString("expandSidebar"),
                         outlined = false,
                         onClick = {
                             collapsed = false
-                            sidebarWidthDp = sidebarWidthDp.coerceAtLeast(LuxTokens.Sidebar.EXPANDED_MIN_DP)
+                            sidebarWidthDp = sidebarWidthDp.coerceAtLeast(GenMetrics.sidebarMinWidth)
                         }
                     )
                 }
@@ -153,21 +168,22 @@ internal fun LuxTabletShell(
                 }
             }
 
-            // SSOT .sb-foot exact order: Feedback -> Settings -> Theme Control
+            // Locked .ipad-rail / .sb-foot order: Feedback -> Settings -> Theme Control
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(LuxTheme.metrics.s1),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 LuxSidebarNavRow(
-                    label = "反馈",
+                    label = luxString("feedback"),
                     icon = LuxIconGlyph.FEEDBACK,
                     selected = false,
                     collapsed = collapsed,
+                    iconSizeDp = GenMetrics.feedbackIconSize,
                     onClick = onOpenFeedback
                 )
                 LuxSidebarNavRow(
-                    label = "设置",
+                    label = luxString("settings"),
                     icon = LuxIconGlyph.SETTINGS,
                     selected = selectedNavId == "settings",
                     collapsed = collapsed,
@@ -181,7 +197,11 @@ internal fun LuxTabletShell(
                             LuxIconGlyph.THEME_LIGHT,
                             LuxIconGlyph.THEME_DARK
                         ),
-                        contentDescriptions = listOf("系统", "浅色", "深色"),
+                        contentDescriptions = listOf(
+                            luxString("themeSystem"),
+                            luxString("themeLight"),
+                            luxString("themeDark")
+                        ),
                         selectedIndex = appearanceMode.ordinal,
                         onSelect = { idx -> onAppearanceChange(LuxAppearanceMode.entries[idx]) }
                     )
@@ -197,17 +217,17 @@ internal fun LuxTabletShell(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(LuxTokens.Heights.NAV_ITEM_DP.dp)
-                                .clip(RoundedCornerShape(LuxTokens.Radii.CONTROL_DP.dp))
+                                .size(GenMetrics.navItemHeight.dp)
+                                .clip(RoundedCornerShape(GenMetrics.navItemRadius.dp))
                                 .semantics { role = Role.Button }
                                 .clickable { onAppearanceChange(appearanceMode.next()) },
                             contentAlignment = Alignment.Center
                         ) {
                             LuxIcon(
                                 glyph = themeGlyph,
-                                size = LuxTokens.Icons.COLLAPSED_THEME_DP.dp,
+                                size = GenMetrics.collapsedThemeIconSize.dp,
                                 tint = colors.textSecondary,
-                                contentDescription = "切换外观"
+                                contentDescription = luxString("switchTheme")
                             )
                         }
                     }
@@ -255,18 +275,18 @@ internal fun LuxSidebarNavRow(
     selected: Boolean,
     collapsed: Boolean,
     onClick: () -> Unit,
-    iconSizeDp: Float = LuxTokens.Icons.NAV_DP
+    iconSizeDp: Float = GenMetrics.sidebarIconSize
 ) {
     val colors = LuxTheme.colors
     val typography = LuxTheme.typography
-    val shape = RoundedCornerShape(LuxTokens.Radii.CONTROL_DP.dp)
-    val bg = if (selected) colors.navActive else Color(LuxTokens.Shared.TRANSPARENT)
+    val shape = RoundedCornerShape(GenMetrics.navItemRadius.dp)
+    val bg = if (selected) colors.navActive else colors.transparent
     val fg = if (selected) colors.textPrimary else colors.textSecondary
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(LuxTokens.Heights.NAV_ITEM_DP.dp)
+            .height(GenMetrics.navItemHeight.dp)
             .clip(shape)
             .background(bg, shape)
             .semantics {
@@ -274,7 +294,7 @@ internal fun LuxSidebarNavRow(
                 this.selected = selected
             }
             .clickable(onClick = onClick)
-            .padding(horizontal = if (collapsed) LuxTokens.Spacing.ZERO_DP.dp else LuxTokens.Spacing.S2_5_DP.dp),
+            .padding(horizontal = if (collapsed) 0.dp else GenMetrics.navItemPaddingX.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = if (collapsed) Arrangement.Center else Arrangement.spacedBy(LuxTheme.metrics.s2)
     ) {
@@ -282,7 +302,6 @@ internal fun LuxSidebarNavRow(
             glyph = icon,
             size = iconSizeDp.dp,
             tint = fg,
-            fillMaskColor = if (selected) colors.bgCard2 else colors.bgSidebar,
             contentDescription = if (collapsed) label else null
         )
         if (!collapsed) {
@@ -307,7 +326,7 @@ internal fun LuxSidebarResizer(
     val colors = LuxTheme.colors
     Box(
         modifier = Modifier
-            .width(LuxTokens.Sidebar.RESIZER_HIT_DP.dp)
+            .width(GenMetrics.resizerHitWidth.dp)
             .fillMaxHeight()
             .pointerInput(Unit) {
                 detectTapGestures(onDoubleTap = { onDoubleTap() })
@@ -324,7 +343,7 @@ internal fun LuxSidebarResizer(
     ) {
         Box(
             modifier = Modifier
-                .width(if (active) LuxTokens.Sidebar.RESIZER_VISUAL_DP.dp else LuxTheme.metrics.hairline)
+                .width(if (active) LuxAndroidSpec.RESIZER_VISUAL_DP.dp else LuxTheme.metrics.hairline)
                 .fillMaxHeight()
                 .background(if (active) colors.resizerActive else colors.border)
         )

@@ -45,22 +45,28 @@ import com.lux.ui.components.LuxNumericText
 import com.lux.ui.components.LuxProgressBar
 import com.lux.ui.components.LuxStatusDot
 import com.lux.ui.components.LuxStatusTone
+import com.lux.ui.theme.LuxAndroidSpec
 import com.lux.ui.theme.LuxTheme
-import com.lux.ui.tokens.LuxTokens
+import com.lux.ui.theme.luxString
+import dev.luxui.tokens.LuxMetrics as GenMetrics
+import dev.luxui.tokens.LuxMotion as GenMotion
+import dev.luxui.tokens.LuxStrings
 
-/**
- * Native Android Live Updates notification builder (Android 16 Progress-centric / NotificationCompat).
- */
 object JvsAndroidLiveUpdateBridge {
     fun buildNotification(
         context: Context,
         channelId: String,
-        state: JvsLiveUpdateState
+        state: JvsLiveUpdateState,
+        locale: String = "en"
     ): Notification {
         val builder = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(android.R.drawable.ic_media_play)
             .setContentTitle(
-                if (state.mode == JvsLiveUpdateMode.NEEDS_APPROVAL) "等你点头 · 确认执行" else "jvs 正在控机"
+                if (state.mode == JvsLiveUpdateMode.NEEDS_APPROVAL) {
+                    LuxStrings.get(locale, "permAskApproval")
+                } else {
+                    "jvs · ${state.targetApp}"
+                }
             )
             .setContentText(
                 if (state.mode == JvsLiveUpdateMode.NEEDS_APPROVAL) state.approvalSummary
@@ -81,7 +87,6 @@ object JvsAndroidLiveUpdateBridge {
 
 /**
  * Exclusive Business Slot 2/8 (jvs): Android Live Updates OLED control capsule & corner mini-bar.
- * Strictly pure OLED black #000000, zero fake border, 38.dp dual action capsules, 0ms human handoff.
  */
 @Composable
 fun JvsLiveUpdateCapsuleSlot(
@@ -98,8 +103,7 @@ fun JvsLiveUpdateCapsuleSlot(
     val isApproval = state.mode == JvsLiveUpdateMode.NEEDS_APPROVAL
 
     if (!state.expanded) {
-        // Compact edge floating bar / capsule (18.dp concentric corners)
-        val compactShape = RoundedCornerShape(LuxTokens.Radii.ISLAND_COMPACT_DP.dp)
+        val compactShape = RoundedCornerShape(GenMetrics.islandCompactRadius.dp)
         Row(
             modifier = modifier
                 .clip(compactShape)
@@ -111,7 +115,7 @@ fun JvsLiveUpdateCapsuleSlot(
         ) {
             LuxBrandMotion(
                 product = LuxBrandProduct.JVS,
-                size = LuxTokens.Icons.SETTINGS_DP.dp,
+                size = GenMetrics.settingsIconSize.dp,
                 tint = colors.islandTextPrimary,
                 clickable = false
             )
@@ -120,7 +124,7 @@ fun JvsLiveUpdateCapsuleSlot(
                 pulsing = true
             )
             BasicText(
-                text = if (isApproval) "待确认" else state.targetApp,
+                text = if (isApproval) luxString("permAskApproval") else state.targetApp,
                 style = typography.captionMedium.copy(color = colors.islandTextPrimary)
             )
             LuxNumericText(
@@ -131,8 +135,7 @@ fun JvsLiveUpdateCapsuleSlot(
         return
     }
 
-    // Expanded Live Updates control card (pure OLED #000000, 20.dp/concentric inner capsules)
-    val expandedShape = RoundedCornerShape(LuxTokens.Radii.SHEET_DP.dp)
+    val expandedShape = RoundedCornerShape(GenMetrics.radiusSheet.dp)
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -152,14 +155,14 @@ fun JvsLiveUpdateCapsuleSlot(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(LuxTokens.Heights.BUTTON_SM_DP.dp)
+                        .size(GenMetrics.buttonSmHeight.dp)
                         .clip(CircleShape)
                         .background(colors.bgCard2),
                     contentAlignment = Alignment.Center
                 ) {
                     LuxBrandMotion(
                         product = LuxBrandProduct.JVS,
-                        size = LuxTokens.Icons.NAV_DP.dp,
+                        size = GenMetrics.sidebarIconSize.dp,
                         tint = colors.islandTextPrimary,
                         clickable = false
                     )
@@ -174,15 +177,15 @@ fun JvsLiveUpdateCapsuleSlot(
                     pulsing = state.mode == JvsLiveUpdateMode.CONTROLLING || isApproval
                 )
                 BasicText(
-                    text = if (isApproval) "等你点头 · 确认发送" else "jvs 正在控机",
+                    text = if (isApproval) luxString("permAskApproval") else "jvs · ${state.targetApp}",
                     style = typography.bodyMedium.copy(color = colors.islandTextPrimary)
                 )
             }
             if (isApproval) {
-                LuxBadge(text = "高敏操作", tone = LuxBadgeTone.WARNING_SOFT)
+                LuxBadge(text = luxString("opLogHighRisk"), tone = LuxBadgeTone.WARNING_SOFT)
             } else {
                 LuxNumericText(
-                    text = "第 ${state.currentStep}/${state.totalSteps} 步 · ${state.elapsedLabel}",
+                    text = "${state.currentStep}/${state.totalSteps} · ${state.elapsedLabel}",
                     style = typography.numericCaption.copy(color = colors.islandTextSecondary)
                 )
             }
@@ -201,56 +204,53 @@ fun JvsLiveUpdateCapsuleSlot(
                 )
                 LuxProgressBar(
                     progress = state.progressFraction,
-                    height = LuxTokens.Heights.PROGRESS_THIN_DP.dp,
+                    height = GenMetrics.progressBarHeight.dp,
                     fillColor = colors.statusSuccess,
                     trackColor = colors.bgCard2
                 )
             }
         }
 
-        // Bottom 38.dp dual pill actions
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(LuxTheme.metrics.s2)
         ) {
             if (isApproval) {
                 LuxButton(
-                    text = "拒绝",
+                    text = luxString("wristReject"),
                     size = LuxButtonSize.MD,
                     variant = LuxButtonVariant.SECONDARY,
                     onClick = onReject,
-                    modifier = Modifier.weight(1f).height(LuxTokens.Heights.ISLAND_CAPSULE_DP.dp)
+                    modifier = Modifier.weight(1f).height(GenMetrics.islandActionButtonHeight.dp)
                 )
                 LuxButton(
-                    text = "确认执行",
+                    text = luxString("wristApprove"),
                     size = LuxButtonSize.MD,
                     variant = LuxButtonVariant.PRIMARY,
                     onClick = onApprove,
-                    modifier = Modifier.weight(1f).height(LuxTokens.Heights.ISLAND_CAPSULE_DP.dp)
+                    modifier = Modifier.weight(1f).height(GenMetrics.islandActionButtonHeight.dp)
                 )
             } else {
                 LuxButton(
-                    text = if (state.mode == JvsLiveUpdateMode.PAUSED) "继续" else "暂停",
+                    text = if (state.mode == JvsLiveUpdateMode.PAUSED) luxString("confirm") else luxString("wristPause"),
                     size = LuxButtonSize.MD,
                     variant = LuxButtonVariant.SECONDARY,
                     onClick = onPauseResume,
-                    modifier = Modifier.weight(1f).height(LuxTokens.Heights.ISLAND_CAPSULE_DP.dp)
+                    modifier = Modifier.weight(1f).height(GenMetrics.islandActionButtonHeight.dp)
                 )
                 LuxButton(
-                    text = "立即接管",
+                    text = luxString("wristTakeover"),
                     size = LuxButtonSize.MD,
                     variant = LuxButtonVariant.DANGER_SOFT,
                     onClick = onTakeover,
-                    modifier = Modifier.weight(1f).height(LuxTokens.Heights.ISLAND_CAPSULE_DP.dp)
+                    modifier = Modifier.weight(1f).height(GenMetrics.islandActionButtonHeight.dp)
                 )
             }
         }
     }
 }
 
-/**
- * 6-state edge floating orb (48.dp diameter, 24.dp BaiZe mark, 0% CPU when IDLE).
- */
+/** 6-state edge floating orb (48.dp diameter, 24.dp BaiZe mark, 0% CPU when IDLE). */
 @Composable
 fun JvsFloatingOrb(
     state: JvsOrbState,
@@ -266,7 +266,7 @@ fun JvsFloatingOrb(
             initialValue = 0f,
             targetValue = 360f,
             animationSpec = infiniteRepeatable(
-                animation = tween(LuxTokens.Motion.ORB_WORKING_MS, easing = LinearEasing),
+                animation = tween(GenMotion.orbWorkingSpinMs, easing = LinearEasing),
                 repeatMode = RepeatMode.Restart
             ),
             label = "jvsOrbDeg"
@@ -278,7 +278,7 @@ fun JvsFloatingOrb(
 
     Box(
         modifier = modifier
-            .size(LuxTokens.Heights.ORB_DIAMETER_DP.dp)
+            .size(GenMetrics.orbDiameter.dp)
             .clip(CircleShape)
             .background(colors.orbBg, CircleShape)
             .border(LuxTheme.metrics.hairline, colors.orbBorder, CircleShape)
@@ -292,7 +292,7 @@ fun JvsFloatingOrb(
                 else -> colors.textSecondary
             }
             Canvas(modifier = Modifier.matchParentSize()) {
-                val sw = LuxTokens.Border.ORB_RING_DP.dp.toPx()
+                val sw = LuxAndroidSpec.FOCUS_RING_DP.dp.toPx()
                 drawArc(
                     color = ringColor,
                     startAngle = sweepAngle,
@@ -305,7 +305,7 @@ fun JvsFloatingOrb(
 
         LuxBrandMotion(
             product = LuxBrandProduct.JVS,
-            size = LuxTokens.Icons.ORB_MARK_DP.dp,
+            size = GenMetrics.orbMarkSize.dp,
             triggerKey = if (state == JvsOrbState.WAKE) 1 else 0,
             clickable = false
         )
@@ -313,10 +313,10 @@ fun JvsFloatingOrb(
         if (state == JvsOrbState.NEEDS_APPROVAL) {
             LuxStatusDot(
                 tone = LuxStatusTone.WARNING,
-                size = LuxTokens.Spacing.STATUS_DOT_ORB_DP.dp,
+                size = GenMetrics.orbBadgeSize.dp,
                 pulsing = true,
                 ringColor = colors.bgCanvas,
-                modifier = Modifier.align(Alignment.TopEnd).padding(LuxTokens.Spacing.XXS_DP.dp)
+                modifier = Modifier.align(Alignment.TopEnd).padding(2.dp)
             )
         }
     }

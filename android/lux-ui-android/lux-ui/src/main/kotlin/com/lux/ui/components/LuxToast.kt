@@ -24,12 +24,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.lux.ui.theme.LuxAndroidSpec
 import com.lux.ui.theme.LuxTheme
-import com.lux.ui.tokens.LuxTokens
+import com.lux.ui.theme.luxString
+import dev.luxui.tokens.LuxMetrics as GenMetrics
 import kotlinx.coroutines.delay
 
 /**
- * Opaque single-line Toast & 5-second Undo Toast with 2.dp monochrome countdown bar.
+ * 100% opaque single-line Toast & 5-second Undo Toast with 2.dp monochrome countdown bar.
  */
 @Composable
 fun LuxToast(
@@ -40,12 +42,12 @@ fun LuxToast(
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
     tone: LuxStatusTone = LuxStatusTone.NEUTRAL,
-    autoDismissMs: Long = LuxTokens.Motion.UNDO_TOAST_MS
+    autoDismissMs: Long = LuxAndroidSpec.UNDO_TOAST_MS
 ) {
     if (!visible) return
     val colors = LuxTheme.colors
     val typography = LuxTheme.typography
-    val shape = RoundedCornerShape(LuxTokens.Radii.TOAST_DP.dp)
+    val shape = RoundedCornerShape((GenMetrics.radiusSm + 2f).dp)
     var progress by remember(visible, message) { mutableFloatStateOf(1f) }
 
     LaunchedEffect(visible, message, autoDismissMs) {
@@ -63,7 +65,7 @@ fun LuxToast(
         modifier = modifier
             .fillMaxWidth()
             .shadow(
-                elevation = LuxTokens.Spacing.OVERLAY_ELEVATION_DP.dp,
+                elevation = LuxAndroidSpec.OVERLAY_ELEVATION_DP.dp,
                 shape = shape,
                 ambientColor = colors.shadowSubtle,
                 spotColor = colors.shadowSubtle
@@ -75,7 +77,7 @@ fun LuxToast(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = LuxTokens.Heights.TOAST_DP.dp)
+                .heightIn(min = LuxAndroidSpec.TOAST_DP.dp)
                 .padding(horizontal = LuxTheme.metrics.s3, vertical = LuxTheme.metrics.s2),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(LuxTheme.metrics.s2)
@@ -103,9 +105,9 @@ fun LuxToast(
             }
             LuxIconButton(
                 glyph = LuxIconGlyph.CLOSE,
-                contentDescription = "关闭",
-                size = LuxTokens.Heights.BUTTON_XS_DP.dp,
-                iconSize = LuxTokens.Icons.MICRO_DP.dp,
+                contentDescription = luxString("close"),
+                size = GenMetrics.buttonXsHeight.dp,
+                iconSize = 12.dp,
                 outlined = false,
                 onClick = onDismiss
             )
@@ -113,7 +115,7 @@ fun LuxToast(
         if (autoDismissMs > 0L) {
             LuxProgressBar(
                 progress = progress,
-                height = LuxTokens.Heights.PROGRESS_THIN_DP.dp,
+                height = GenMetrics.progressBarHeight.dp,
                 fillColor = colors.textMuted,
                 trackColor = colors.bgTrack
             )
@@ -122,12 +124,12 @@ fun LuxToast(
 }
 
 /**
- * 15-second Dead-Man's Switch auto-rollback banner for high-impact changes (SSOT §4.2).
+ * 15-second Dead-Man's Switch auto-rollback banner for high-impact changes.
  */
 @Composable
 fun LuxDeadManRollbackBanner(
     visible: Boolean,
-    initialSeconds: Int = LuxTokens.Motion.DEADMAN_ROLLBACK_SEC,
+    initialSeconds: Int = LuxAndroidSpec.DEADMAN_ROLLBACK_SEC,
     onKeep: () -> Unit,
     onRevert: () -> Unit,
     modifier: Modifier = Modifier
@@ -135,7 +137,7 @@ fun LuxDeadManRollbackBanner(
     if (!visible) return
     val colors = LuxTheme.colors
     val typography = LuxTheme.typography
-    val shape = RoundedCornerShape(LuxTokens.Radii.MD_DP.dp)
+    val shape = RoundedCornerShape(GenMetrics.radiusMd.dp)
     var remainingSec by remember(visible, initialSeconds) { mutableIntStateOf(initialSeconds) }
 
     LaunchedEffect(visible, initialSeconds) {
@@ -161,27 +163,27 @@ fun LuxDeadManRollbackBanner(
     ) {
         LuxStatusDot(
             tone = LuxStatusTone.WARNING,
-            size = LuxTokens.Spacing.STATUS_DOT_ORB_DP.dp,
+            size = GenMetrics.orbBadgeSize.dp,
             pulsing = true
         )
         Column(modifier = Modifier.weight(1f)) {
             BasicText(
-                text = "新设置已生效，若一切正常请确认",
+                text = luxString("confirm"),
                 style = typography.bodyMedium.copy(color = colors.textPrimary)
             )
             LuxNumericText(
-                text = "$remainingSec 秒后未确认将自动恢复原设置",
+                text = "${luxString("undo")} (${remainingSec}s)",
                 style = typography.numericCaption.copy(color = colors.textSecondary)
             )
         }
         LuxButton(
-            text = "立即恢复",
+            text = luxString("undo"),
             size = LuxButtonSize.SM,
             variant = LuxButtonVariant.SECONDARY,
             onClick = onRevert
         )
         LuxButton(
-            text = "保留新设置",
+            text = luxString("confirm"),
             size = LuxButtonSize.SM,
             variant = LuxButtonVariant.PRIMARY,
             onClick = onKeep

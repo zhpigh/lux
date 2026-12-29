@@ -4,19 +4,26 @@ package com.lux.ui.settings
 import com.lux.ui.components.LuxBrandProduct
 import com.lux.ui.components.LuxIconGlyph
 import com.lux.ui.theme.LuxAppearanceMode
+import dev.luxui.tokens.LuxLocaleCatalog
+import dev.luxui.tokens.LuxLocaleInfo
+import dev.luxui.tokens.LuxStrings
 
-/** The 7 universal settings sections aligned with SSOT. */
-enum class LuxSettingsSection(val label: String, val icon: LuxIconGlyph) {
-    GENERAL("通用", LuxIconGlyph.GENERAL),
-    AI_MODELS("AI 与模型", LuxIconGlyph.AI_SPARKLE),
-    MCP_CLI("MCP 与 CLI", LuxIconGlyph.MCP_CLI),
-    PERMISSIONS("系统权限", LuxIconGlyph.PERMISSIONS),
-    OP_LOG("操作日志", LuxIconGlyph.OP_LOG),
-    ADVANCED("高级", LuxIconGlyph.ADVANCED),
-    ABOUT("关于", LuxIconGlyph.ABOUT)
+/** The 7 universal settings sections aligned with SSOT & LuxStrings keys. */
+enum class LuxSettingsSection(
+    val titleKey: String,
+    val subtitleKey: String,
+    val icon: LuxIconGlyph
+) {
+    GENERAL("settingsGeneral", "settingsGeneralSubtitle", LuxIconGlyph.GENERAL),
+    AI_MODELS("settingsAiModels", "settingsAiModelsSubtitle", LuxIconGlyph.AI_SPARKLE),
+    MCP_CLI("settingsMcpCli", "settingsMcpCliSubtitle", LuxIconGlyph.MCP_CLI),
+    PERMISSIONS("settingsPermissions", "settingsPermissionsSubtitle", LuxIconGlyph.PERMISSIONS),
+    OP_LOG("settingsOpLog", "settingsOpLogSubtitle", LuxIconGlyph.OP_LOG),
+    ADVANCED("settingsAdvanced", "settingsAdvancedSubtitle", LuxIconGlyph.ADVANCED),
+    ABOUT("settingsAbout", "settingsAboutSubtitle", LuxIconGlyph.ABOUT);
+
+    fun localizedLabel(locale: String): String = LuxStrings.get(locale, titleKey)
 }
-
-data class LuxLanguageOption(val code: String, val nativeName: String)
 
 data class LuxGeneralSettingsState(
     val launchAtBoot: Boolean = true,
@@ -29,9 +36,10 @@ data class LuxModelAccount(
     val id: String,
     val name: String,
     val provider: String,
+    val providerIconKey: String,
     val isLocalTool: Boolean,
     val usedFraction: Float,
-    val quotaLabel: String,
+    val quotaKey: String,
     val enabled: Boolean = true,
     val models: List<String> = emptyList()
 )
@@ -39,39 +47,40 @@ data class LuxModelAccount(
 data class LuxAiModelsState(
     val aiAssistantEnabled: Boolean = true,
     val selectedModelId: String = "local-codex",
-    val activeTab: Int = 0, // 0 = 本机工具, 1 = 云端模型
+    val activeTab: Int = 0, // 0 = Local Tools, 1 = Cloud Models
+    val thinkingEffortLevel: Int = 2, // 0..3 -> Low/Medium/High/Maximum
     val autoFallbackOnQuota: Boolean = true,
     val accounts: List<LuxModelAccount> = defaultLuxModelAccounts()
 )
 
-enum class LuxGlobalPermissionLevel(val label: String, val summary: String) {
-    DENY("完全禁止", "拒绝外部工具读写"),
-    READ_ONLY("只读权限", "仅允许查看状态与列表"),
-    ASK("请求批准", "修改前先向你确认（默认）"),
-    FULL("完全访问", "自动执行全部操作")
+enum class LuxGlobalPermissionLevel(val titleKey: String, val descKey: String) {
+    DENY("permDenyAll", "permDenyAllDesc"),
+    READ_ONLY("permReadOnly", "permReadOnlyDesc"),
+    ASK("permAskApproval", "permAskApprovalDesc"),
+    FULL("permFullAccess", "permFullAccessDesc")
 }
 
 data class LuxToolAccessRow(
     val id: String,
     val name: String,
-    val scope: String,
-    val policy: String // "跟随全局" or explicit level
+    val scopeKey: String,
+    val policyKey: String
 )
 
 data class LuxMcpCliState(
-    val activeTab: Int = 0, // 0 = MCP, 1 = CLI, 2 = 权限
+    val activeTab: Int = 0, // 0 = MCP, 1 = CLI, 2 = Permissions
     val stdioEnabled: Boolean = true,
     val httpEnabled: Boolean = false,
     val cliGroups: Map<String, Boolean> = mapOf(
-        "查询状态与配置" to true,
-        "日常切换与执行" to true,
-        "高危系统操作" to false
+        "permReadOnly" to true,
+        "permAskApproval" to true,
+        "opLogHighRisk" to false
     ),
     val globalPermission: LuxGlobalPermissionLevel = LuxGlobalPermissionLevel.ASK,
     val accessRows: List<LuxToolAccessRow> = listOf(
-        LuxToolAccessRow("a1", "状态读取", "只读", "跟随全局"),
-        LuxToolAccessRow("a2", "日常配置", "读写", "跟随全局"),
-        LuxToolAccessRow("a3", "隐私与导出", "敏感", "请求批准")
+        LuxToolAccessRow("a1", "lux status", "permReadOnly", "permFollowGlobal"),
+        LuxToolAccessRow("a2", "lux config", "permAskApproval", "permFollowGlobal"),
+        LuxToolAccessRow("a3", "lux export", "opLogHighRisk", "permAskApproval")
     )
 )
 
@@ -82,17 +91,17 @@ data class LuxPermissionItem(
     val granted: Boolean
 )
 
-enum class LuxOpActor(val label: String) {
-    HUMAN("人"),
-    AI("AI"),
-    SYSTEM("系统"),
-    ERROR("异常")
+enum class LuxOpActor(val labelKey: String) {
+    HUMAN("opLogHuman"),
+    AI("opLogAi"),
+    SYSTEM("themeSystem"),
+    ERROR("opLogFailed")
 }
 
 data class LuxOpLogEntry(
     val id: String,
     val timestamp: String,
-    val source: String,
+    val sourceKey: String,
     val actor: LuxOpActor,
     val summary: String,
     val beforeValue: String,
@@ -109,32 +118,22 @@ data class LuxAdvancedSettingsState(
 
 data class LuxAboutState(
     val product: LuxBrandProduct = LuxBrandProduct.JVS,
-    val version: String = "1.0.0",
+    val version: String = "2.0.0",
     val license: String = "MIT / Apache-2.0",
-    val privacyStatement: String = "本地优先 · 不存储任何用户内容",
-    val updateStatus: String = "已是最新版本"
+    val upToDate: Boolean = true
 )
 
-/** Pure-Kotlin settings reducers and query helpers (unit-tested on JVM). */
+/** Pure-Kotlin settings reducers and query helpers backed by generated [LuxLocaleCatalog]. */
 object LuxSettingsLogic {
 
-    val supportedLanguages: List<LuxLanguageOption> = listOf(
-        LuxLanguageOption("system", "系统"),
-        LuxLanguageOption("zh-CN", "简体中文"),
-        LuxLanguageOption("zh-TW", "繁體中文"),
-        LuxLanguageOption("en", "English"),
-        LuxLanguageOption("ja", "日本語"),
-        LuxLanguageOption("ko", "한국어"),
-        LuxLanguageOption("fr", "Français"),
-        LuxLanguageOption("de", "Deutsch"),
-        LuxLanguageOption("es", "Español"),
-        LuxLanguageOption("pt", "Português"),
-        LuxLanguageOption("ru", "Русский"),
-        LuxLanguageOption("ar", "العربية")
-    )
+    val supportedLanguages: List<LuxLocaleInfo> = LuxLocaleCatalog.all
 
-    fun languageLabel(code: String): String =
-        supportedLanguages.firstOrNull { it.code == code }?.nativeName ?: "系统"
+    fun languageLabel(code: String, currentLocale: String = "en"): String {
+        val norm = LuxLocaleCatalog.normalize(code)
+        if (norm == "system") return LuxStrings.get(currentLocale, "languageSystem")
+        return supportedLanguages.firstOrNull { it.code == norm }?.nativeName
+            ?: LuxStrings.get(currentLocale, "languageSystem")
+    }
 
     /** Pins ungranted permissions at the top per SSOT. */
     fun sortedPermissions(items: List<LuxPermissionItem>): List<LuxPermissionItem> =
@@ -150,7 +149,7 @@ object LuxSettingsLogic {
             val matchesActor = actorFilter == null || entry.actor == actorFilter
             val matchesQuery = trimmed.isEmpty() ||
                 entry.summary.lowercase().contains(trimmed) ||
-                entry.source.lowercase().contains(trimmed) ||
+                entry.sourceKey.lowercase().contains(trimmed) ||
                 entry.beforeValue.lowercase().contains(trimmed) ||
                 entry.afterValue.lowercase().contains(trimmed)
             matchesActor && matchesQuery
@@ -168,58 +167,70 @@ object LuxSettingsLogic {
 fun defaultLuxModelAccounts(): List<LuxModelAccount> = listOf(
     LuxModelAccount(
         id = "local-codex",
-        name = "本机代码助手",
-        provider = "本机工具",
+        name = "Claude Code / Local",
+        provider = "Anthropic",
+        providerIconKey = "thirdParty.claude",
         isLocalTool = true,
         usedFraction = 0.24f,
-        quotaLabel = "24% 本周额度",
-        models = listOf("默认均衡", "深度思考")
+        quotaKey = "quotaWeekly",
+        models = listOf("Sonnet 4", "Opus 4")
     ),
     LuxModelAccount(
         id = "cloud-primary",
-        name = "云端主力账号",
-        provider = "OpenAI 兼容",
+        name = "OpenAI Primary",
+        provider = "OpenAI",
+        providerIconKey = "thirdParty.openai",
         isLocalTool = false,
         usedFraction = 0.84f,
-        quotaLabel = "84% 本月额度",
-        models = listOf("主力对话", "快速摘要")
+        quotaKey = "quotaMonthlyBudget",
+        models = listOf("GPT-5", "o3-mini")
+    ),
+    LuxModelAccount(
+        id = "cloud-gemini",
+        name = "Gemini Pro",
+        provider = "Google",
+        providerIconKey = "thirdParty.gemini",
+        isLocalTool = false,
+        usedFraction = 0.36f,
+        quotaKey = "quotaFiveHour",
+        models = listOf("Gemini 2.5 Pro", "Flash")
     )
 )
 
 fun defaultLuxPermissions(): List<LuxPermissionItem> = listOf(
-    LuxPermissionItem("notifications", "通知与实况更新", "用于显示后台进度胶囊与一键接管提醒", granted = true),
-    LuxPermissionItem("vpn", "网络代理通道", "用于建立安全分流连接与实时速率显示", granted = false),
-    LuxPermissionItem("camera", "相机扫码", "用于扫描配对二维码与设备绑定", granted = false),
-    LuxPermissionItem("overlay", "悬浮窗显示", "用于在屏幕边角轻浮展示助手胶囊", granted = false)
+    LuxPermissionItem("notifications", "Live Notifications", "Progress capsule and takeover alerts", granted = true),
+    LuxPermissionItem("vpn", "VPN Tunnel", "Encrypted routing and throughput monitor", granted = false),
+    LuxPermissionItem("camera", "Camera QR", "Pair devices via QR scan", granted = false),
+    LuxPermissionItem("overlay", "Floating Overlay", "Edge assistant orb across workspaces", granted = false)
 )
 
 fun defaultLuxOpLogs(): List<LuxOpLogEntry> = listOf(
     LuxOpLogEntry(
         id = "op-1",
         timestamp = "14:32:08",
-        source = "设置",
+        sourceKey = "settings",
         actor = LuxOpActor.HUMAN,
-        summary = "将外观切换为「深色」",
-        beforeValue = "系统",
-        afterValue = "深色"
+        summary = "appearance -> dark",
+        beforeValue = "system",
+        afterValue = "dark"
     ),
     LuxOpLogEntry(
         id = "op-2",
         timestamp = "14:20:15",
-        source = "AI 助手",
+        sourceKey = "aiAssistant",
         actor = LuxOpActor.AI,
-        summary = "开启「额度不足自动切换」",
-        beforeValue = "关闭",
-        afterValue = "开启"
+        summary = "aiAutoFailover -> on",
+        beforeValue = "off",
+        afterValue = "on"
     ),
     LuxOpLogEntry(
         id = "op-3",
         timestamp = "13:55:02",
-        source = "网络",
+        sourceKey = "settingsMcpCli",
         actor = LuxOpActor.ERROR,
-        summary = "连接超时，已保持原有配置",
-        beforeValue = "智能分流",
-        afterValue = "智能分流",
+        summary = "http 127.0.0.1:17890 timeout",
+        beforeValue = "smart",
+        afterValue = "smart",
         reversible = false
     )
 )

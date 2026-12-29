@@ -32,12 +32,16 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.lux.ui.theme.LuxAndroidSpec
 import com.lux.ui.theme.LuxTheme
-import com.lux.ui.tokens.LuxTokens
+import com.lux.ui.theme.luxString
+import dev.luxui.tokens.LuxFormFactors
+import dev.luxui.tokens.LuxMetrics as GenMetrics
 import kotlinx.coroutines.delay
 
 /**
  * 100% opaque elevated Modal (#222224 Dark / #FFFFFF Light, 16.dp radius, 0.5.dp border).
+ * Supports Tablet 540.dp centered Form Sheet mode via [formSheet] = true.
  */
 @Composable
 fun LuxModal(
@@ -47,6 +51,7 @@ fun LuxModal(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     badgeText: String? = null,
+    formSheet: Boolean = false,
     footer: @Composable () -> Unit,
     content: @Composable ColumnScope.() -> Unit
 ) {
@@ -62,7 +67,8 @@ fun LuxModal(
         animationSpec = motion.normalTween(),
         label = "luxModalScale"
     )
-    val shape = RoundedCornerShape(LuxTokens.Radii.LG_DP.dp)
+    val shape = RoundedCornerShape(GenMetrics.radiusLg.dp)
+    val maxWidthDp = if (formSheet) LuxFormFactors.Tablet.formSheetWidth else GenMetrics.modalWidth
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -80,11 +86,11 @@ fun LuxModal(
         ) {
             Column(
                 modifier = modifier
-                    .widthIn(max = LuxTokens.Spacing.MODAL_MAX_WIDTH_DP.dp)
+                    .widthIn(max = maxWidthDp.dp)
                     .fillMaxWidth()
                     .scale(scale)
                     .shadow(
-                        elevation = LuxTokens.Spacing.OVERLAY_ELEVATION_DP.dp,
+                        elevation = LuxAndroidSpec.OVERLAY_ELEVATION_DP.dp,
                         shape = shape,
                         ambientColor = colors.shadowSubtle,
                         spotColor = colors.shadowSubtle
@@ -127,10 +133,7 @@ fun LuxModal(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(
-                        LuxTheme.metrics.s2,
-                        Alignment.End
-                    ),
+                    horizontalArrangement = Arrangement.spacedBy(LuxTheme.metrics.s2, Alignment.End),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     footer()
@@ -141,8 +144,61 @@ fun LuxModal(
 }
 
 /**
+ * Adaptive modal conforming to 4D LuxDeviceEnv:
+ * - Phone (<600dp): centered Alert ONLY when [isHighRiskAlert] == true; forms auto-present as [LuxBottomSheet].
+ * - Tablet (>=600dp): centered 540.dp Form Sheet [LuxModal].
+ */
+@Composable
+fun LuxAdaptiveModal(
+    visible: Boolean,
+    title: String,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    badgeText: String? = null,
+    isHighRiskAlert: Boolean = false,
+    footer: @Composable () -> Unit,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    if (!visible) return
+    val isPhone = LuxTheme.device.isPhone
+    if (isPhone && !isHighRiskAlert) {
+        LuxBottomSheet(
+            visible = true,
+            title = title,
+            subtitle = subtitle,
+            onDismiss = onDismiss,
+            modifier = modifier
+        ) {
+            content()
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = LuxTheme.metrics.s2),
+                horizontalArrangement = Arrangement.spacedBy(LuxTheme.metrics.s2, Alignment.End),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                footer()
+            }
+        }
+    } else {
+        LuxModal(
+            visible = true,
+            title = title,
+            subtitle = subtitle,
+            badgeText = badgeText,
+            formSheet = !isPhone,
+            onDismiss = onDismiss,
+            modifier = modifier,
+            footer = footer,
+            content = content
+        )
+    }
+}
+
+/**
  * Merged confirmation modal supporting standard R2 and guarded R3 destructive actions
- * (3-second anti-misclick cooldown, never offers "don't ask again" for R3).
+ * (3-second anti-misclick cooldown, localized labels).
  */
 @Composable
 fun LuxConfirmModal(
@@ -150,9 +206,9 @@ fun LuxConfirmModal(
     title: String,
     description: String,
     confirmLabel: String,
-    cancelLabel: String = "取消",
+    cancelLabel: String = luxString("cancel"),
     destructive: Boolean = false,
-    cooldownSeconds: Int = if (destructive) LuxTokens.Motion.R3_COOLDOWN_SEC else 0,
+    cooldownSeconds: Int = if (destructive) LuxAndroidSpec.R3_COOLDOWN_SEC else 0,
     onDismiss: () -> Unit,
     onConfirm: () -> Unit
 ) {
@@ -171,7 +227,7 @@ fun LuxConfirmModal(
         visible = visible,
         title = title,
         subtitle = description,
-        badgeText = if (destructive) "不可撤销" else null,
+        badgeText = if (destructive) luxString("opLogHighRisk") else null,
         onDismiss = onDismiss,
         footer = {
             LuxButton(

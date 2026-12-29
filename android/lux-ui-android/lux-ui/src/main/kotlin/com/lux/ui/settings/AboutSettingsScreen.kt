@@ -23,12 +23,12 @@ import com.lux.ui.components.LuxListCard
 import com.lux.ui.components.LuxNumericText
 import com.lux.ui.shell.LuxSettingsPageScaffold
 import com.lux.ui.theme.LuxTheme
-import com.lux.ui.tokens.LuxTokens
+import com.lux.ui.theme.luxBidiLtr
+import com.lux.ui.theme.luxString
+import dev.luxui.tokens.LuxMetrics as GenMetrics
 
 /**
- * Universal Settings 7/7: About (关于).
- * Interactive 380ms BrandMotion mark, strict lowercase brand name, version,
- * MIT/Apache-2.0 license, plain privacy statement, monochrome GitHub icon, and update check.
+ * Universal Settings 7/7: About.
  */
 @Composable
 fun AboutSettingsScreen(
@@ -41,8 +41,8 @@ fun AboutSettingsScreen(
     val typography = LuxTheme.typography
 
     LuxSettingsPageScaffold(
-        title = "关于",
-        subtitle = "版本信息、开源许可与隐私承诺。",
+        title = luxString("settingsAbout"),
+        subtitle = luxString("settingsAboutSubtitle"),
         modifier = modifier
     ) {
         LuxCard(modifier = Modifier.fillMaxWidth()) {
@@ -53,7 +53,7 @@ fun AboutSettingsScreen(
             ) {
                 LuxBrandMotion(
                     product = state.product,
-                    size = LuxTokens.Icons.BRAND_LARGE_DP.dp
+                    size = GenMetrics.orbDiameter.dp
                 )
                 Column(
                     modifier = Modifier.weight(1f),
@@ -67,16 +67,16 @@ fun AboutSettingsScreen(
                             text = state.product.lowercaseName,
                             style = typography.pageTitle.copy(color = colors.textPrimary)
                         )
-                        LuxBadge(text = "v${state.version}")
+                        LuxBadge(text = luxBidiLtr("v${state.version}"))
                     }
                     BasicText(
-                        text = state.privacyStatement,
+                        text = luxString("aboutPrivacy"),
                         style = typography.caption.copy(color = colors.textSecondary)
                     )
                 }
                 LuxIconButton(
                     glyph = LuxIconGlyph.GITHUB,
-                    contentDescription = "项目主页",
+                    contentDescription = luxString("aboutSourceCode"),
                     onClick = onOpenProjectHome
                 )
             }
@@ -84,7 +84,7 @@ fun AboutSettingsScreen(
 
         LuxListCard {
             LuxCardRow(
-                title = "版本号",
+                title = luxString("aboutSourceCode"),
                 trailing = {
                     LuxNumericText(
                         text = "v${state.version}",
@@ -93,21 +93,21 @@ fun AboutSettingsScreen(
                 }
             )
             LuxCardRow(
-                title = "开源许可",
+                title = luxString("aboutLicense"),
                 trailing = {
                     BasicText(
-                        text = state.license,
+                        text = luxBidiLtr(state.license),
                         style = typography.caption.copy(color = colors.textSecondary)
                     )
                 }
             )
             LuxCardRow(
-                title = "更新状态",
-                subtitle = state.updateStatus,
+                title = luxString("aboutCheckUpdates"),
+                subtitle = if (state.upToDate) luxString("aboutUpToDate") else luxString("refresh"),
                 showDivider = false,
                 trailing = {
                     LuxButton(
-                        text = "检查更新",
+                        text = luxString("aboutCheckUpdates"),
                         size = LuxButtonSize.SM,
                         variant = LuxButtonVariant.SECONDARY,
                         onClick = onCheckUpdates

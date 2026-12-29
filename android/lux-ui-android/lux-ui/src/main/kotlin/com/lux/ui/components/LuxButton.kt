@@ -25,7 +25,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.lux.ui.theme.LuxTheme
-import com.lux.ui.tokens.LuxTokens
+import dev.luxui.tokens.LuxMetrics as GenMetrics
 
 enum class LuxButtonSize { XS, SM, MD }
 
@@ -39,7 +39,7 @@ enum class LuxButtonVariant {
 
 /**
  * Monochrome-first Lux button strictly adhering to 24 / 28 / 32.dp height tiers.
- * Single primary CTA per screen (Strategy B); zero Material shadows or purple tint.
+ * Single primary CTA per screen; zero Material shadows or purple tint.
  */
 @Composable
 fun LuxButton(
@@ -57,18 +57,19 @@ fun LuxButton(
     val hairline = LuxTheme.metrics.hairline
 
     val heightDp: Dp = when (size) {
-        LuxButtonSize.XS -> LuxTokens.Heights.BUTTON_XS_DP.dp
-        LuxButtonSize.SM -> LuxTokens.Heights.BUTTON_SM_DP.dp
-        LuxButtonSize.MD -> LuxTokens.Heights.BUTTON_MD_DP.dp
+        LuxButtonSize.XS -> GenMetrics.buttonXsHeight.dp
+        LuxButtonSize.SM -> GenMetrics.buttonSmHeight.dp
+        LuxButtonSize.MD -> GenMetrics.buttonMdHeight.dp
     }
     val radiusDp: Dp = when (size) {
-        LuxButtonSize.XS -> LuxTokens.Radii.XS_DP.dp
-        LuxButtonSize.SM, LuxButtonSize.MD -> LuxTokens.Radii.CONTROL_DP.dp
+        LuxButtonSize.XS -> GenMetrics.buttonXsRadius.dp
+        LuxButtonSize.SM -> GenMetrics.buttonSmRadius.dp
+        LuxButtonSize.MD -> GenMetrics.buttonMdRadius.dp
     }
     val horizontalPad: Dp = when (size) {
-        LuxButtonSize.XS -> LuxTokens.Spacing.S2_DP.dp
-        LuxButtonSize.SM -> LuxTokens.Spacing.S2_5_DP.dp
-        LuxButtonSize.MD -> LuxTokens.Spacing.S3_DP.dp
+        LuxButtonSize.XS -> GenMetrics.buttonXsPaddingX.dp
+        LuxButtonSize.SM -> GenMetrics.buttonSmPaddingX.dp
+        LuxButtonSize.MD -> GenMetrics.buttonMdPaddingX.dp
     }
     val textStyle = when (size) {
         LuxButtonSize.XS -> typography.buttonXs
@@ -79,7 +80,7 @@ fun LuxButton(
     val bgColor: Color = when (variant) {
         LuxButtonVariant.PRIMARY -> colors.pillActive
         LuxButtonVariant.SECONDARY -> if (colors.isDark) colors.bgCard2 else colors.bgCard
-        LuxButtonVariant.GHOST -> Color(LuxTokens.Shared.TRANSPARENT)
+        LuxButtonVariant.GHOST -> colors.transparent
         LuxButtonVariant.DANGER -> colors.statusDanger
         LuxButtonVariant.DANGER_SOFT -> colors.statusDangerSoft
     }
@@ -117,12 +118,12 @@ fun LuxButton(
         Row(
             modifier = Modifier.alpha(if (loading) 0f else 1f),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(LuxTokens.Spacing.S1_5_DP.dp)
+            horizontalArrangement = Arrangement.spacedBy((GenMetrics.space1 + 2f).dp)
         ) {
             if (leadingIcon != null) {
                 LuxIcon(
                     glyph = leadingIcon,
-                    size = LuxTokens.Icons.COMPACT_DP.dp,
+                    size = (GenMetrics.toolbarIconSize - 2f).dp,
                     tint = fgColor
                 )
             }
@@ -152,14 +153,14 @@ fun LuxIconButton(
     contentDescription: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    size: Dp = LuxTokens.Heights.TOOLBAR_DP.dp,
-    iconSize: Dp = LuxTokens.Icons.COMPACT_DP.dp,
+    size: Dp = GenMetrics.buttonSmHeight.dp,
+    iconSize: Dp = (GenMetrics.toolbarIconSize - 2f).dp,
     outlined: Boolean = true,
     enabled: Boolean = true
 ) {
     val colors = LuxTheme.colors
-    val shape = RoundedCornerShape(LuxTokens.Radii.CONTROL_DP.dp)
-    val bg = if (outlined) (if (colors.isDark) colors.bgCard2 else colors.bgCard) else Color(LuxTokens.Shared.TRANSPARENT)
+    val shape = RoundedCornerShape(GenMetrics.buttonSmRadius.dp)
+    val bg = if (outlined) (if (colors.isDark) colors.bgCard2 else colors.bgCard) else colors.transparent
     val borderMod = if (outlined) {
         Modifier.border(LuxTheme.metrics.hairline, colors.border, shape)
     } else {

@@ -21,12 +21,12 @@ import com.lux.ui.components.LuxListCard
 import com.lux.ui.components.LuxSwitch
 import com.lux.ui.components.LuxTextInput
 import com.lux.ui.shell.LuxSettingsPageScaffold
-import com.lux.ui.tokens.LuxTokens
+import com.lux.ui.theme.luxBidiLtr
+import com.lux.ui.theme.luxString
+import dev.luxui.tokens.LuxMetrics as GenMetrics
 
 /**
- * Universal Settings 6/7: Advanced (高级).
- * Plain human subtitle ("日常使用保持默认即可"), low-frequency controls only,
- * and a guarded "恢复默认设置" action preserving core user data.
+ * Universal Settings 6/7: Advanced.
  */
 @Composable
 fun AdvancedSettingsScreen(
@@ -38,14 +38,14 @@ fun AdvancedSettingsScreen(
     var confirmReset by remember { mutableStateOf(false) }
 
     LuxSettingsPageScaffold(
-        title = "高级",
-        subtitle = "日常使用保持默认即可。",
+        title = luxString("settingsAdvanced"),
+        subtitle = luxString("settingsAdvancedSubtitle"),
         modifier = modifier
     ) {
         LuxListCard {
             LuxCardRow(
-                title = "硬件图形加速",
-                subtitle = "高刷新率与视频画面优先使用 GPU 合成",
+                title = luxString("advOpenConfig"),
+                subtitle = luxString("advOpenConfigDesc"),
                 trailing = {
                     LuxSwitch(
                         checked = state.hardwareAcceleration,
@@ -54,8 +54,8 @@ fun AdvancedSettingsScreen(
                 }
             )
             LuxCardRow(
-                title = "记录诊断信息",
-                subtitle = "排查问题时短暂开启，默认自动脱敏",
+                title = luxString("advExportSnapshot"),
+                subtitle = luxString("advImportSnapshot"),
                 trailing = {
                     LuxSwitch(
                         checked = state.diagnosticLogEnabled,
@@ -64,8 +64,8 @@ fun AdvancedSettingsScreen(
                 }
             )
             LuxCardRow(
-                title = "本机服务端口",
-                subtitle = "仅在本机回环地址生效",
+                title = luxBidiLtr("127.0.0.1"),
+                subtitle = luxString("advOpenConfigDesc"),
                 showDivider = false,
                 trailing = {
                     LuxTextInput(
@@ -74,7 +74,7 @@ fun AdvancedSettingsScreen(
                         placeholder = "17890",
                         compact = true,
                         showClearButton = false,
-                        modifier = Modifier.width(LuxTokens.Sidebar.COLLAPSED_DP.dp + LuxTokens.Spacing.S6_DP.dp)
+                        modifier = Modifier.width((GenMetrics.sidebarCollapsedWidth + GenMetrics.space6).dp)
                     )
                 }
             )
@@ -85,7 +85,7 @@ fun AdvancedSettingsScreen(
             horizontalArrangement = Arrangement.End
         ) {
             LuxButton(
-                text = "恢复默认设置",
+                text = luxString("advResetDefaults"),
                 size = LuxButtonSize.MD,
                 variant = LuxButtonVariant.SECONDARY,
                 onClick = { confirmReset = true }
@@ -95,9 +95,9 @@ fun AdvancedSettingsScreen(
 
     LuxConfirmModal(
         visible = confirmReset,
-        title = "恢复全部默认设置？",
-        description = "仅重置应用偏好项，你的本地数据与记录会被完整保留。",
-        confirmLabel = "确认恢复",
+        title = luxString("advResetDefaults"),
+        description = luxString("advResetDefaultsDesc"),
+        confirmLabel = luxString("reset"),
         destructive = false,
         onDismiss = { confirmReset = false },
         onConfirm = onResetDefaults

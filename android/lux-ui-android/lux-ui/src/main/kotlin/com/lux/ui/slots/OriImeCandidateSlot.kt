@@ -33,12 +33,11 @@ import com.lux.ui.components.LuxIconButton
 import com.lux.ui.components.LuxIconGlyph
 import com.lux.ui.components.LuxStatusDot
 import com.lux.ui.components.LuxStatusTone
+import com.lux.ui.theme.LuxAndroidSpec
 import com.lux.ui.theme.LuxTheme
-import com.lux.ui.tokens.LuxTokens
+import com.lux.ui.theme.luxString
+import dev.luxui.tokens.LuxMetrics as GenMetrics
 
-/**
- * Native Android InputMethodManager bridge for checking and enabling the "ori" IME.
- */
 object OriInputMethodBridge {
     fun isImeEnabled(context: Context, packageName: String = context.packageName): Boolean {
         val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
@@ -49,11 +48,7 @@ object OriInputMethodBridge {
     fun openImeSettingsIntent(): Intent = Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)
 }
 
-/**
- * Exclusive Business Slot 5/8 (ori): InputMethodService candidate strip & onboarding guide bar.
- * Pure monochrome strip (0.5.dp top hairline, zero Material purple), voice input trigger,
- * and clean single-step guide when ori is not yet active in system IME settings.
- */
+/** Exclusive Business Slot 5/8 (ori): InputMethodService candidate strip & onboarding guide bar. */
 @Composable
 fun OriImeCandidateSlot(
     imeEnabled: Boolean,
@@ -66,7 +61,7 @@ fun OriImeCandidateSlot(
 ) {
     val colors = LuxTheme.colors
     val typography = LuxTheme.typography
-    val shape = RoundedCornerShape(LuxTokens.Radii.MD_DP.dp)
+    val shape = RoundedCornerShape(GenMetrics.radiusMd.dp)
 
     Column(
         modifier = modifier
@@ -79,19 +74,19 @@ fun OriImeCandidateSlot(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(LuxTokens.Heights.IME_GUIDE_DP.dp)
+                    .height(LuxAndroidSpec.IME_GUIDE_DP.dp)
                     .padding(horizontal = LuxTheme.metrics.s3),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(LuxTheme.metrics.s2)
             ) {
                 LuxStatusDot(tone = LuxStatusTone.WARNING)
                 BasicText(
-                    text = "在系统输入法中启用 ori 即可全场景使用",
+                    text = "ori · ${luxString("settingsPermissionsSubtitle")}",
                     style = typography.caption.copy(color = colors.textSecondary),
                     modifier = Modifier.weight(1f)
                 )
                 LuxButton(
-                    text = "前往启用",
+                    text = luxString("permOpenSystemSettings"),
                     size = LuxButtonSize.XS,
                     variant = LuxButtonVariant.PRIMARY,
                     onClick = onOpenImeSettings
@@ -100,11 +95,10 @@ fun OriImeCandidateSlot(
             LuxDivider()
         }
 
-        // Candidate bar
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(LuxTokens.Heights.IME_BAR_DP.dp)
+                .height(LuxAndroidSpec.IME_BAR_DP.dp)
                 .padding(horizontal = LuxTheme.metrics.s2),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(LuxTheme.metrics.s2)
@@ -115,7 +109,7 @@ fun OriImeCandidateSlot(
                     style = typography.captionMedium.copy(color = colors.textMuted),
                     modifier = Modifier.padding(horizontal = LuxTheme.metrics.s1)
                 )
-                LuxDivider(vertical = true, modifier = Modifier.height(LuxTokens.Icons.NAV_DP.dp))
+                LuxDivider(vertical = true, modifier = Modifier.height(GenMetrics.sidebarIconSize.dp))
             }
 
             LazyRow(
@@ -126,19 +120,13 @@ fun OriImeCandidateSlot(
             ) {
                 itemsIndexed(candidates, key = { _, item -> item.id }) { index, item ->
                     val isTop = index == 0
-                    val pillShape = RoundedCornerShape(LuxTokens.Radii.XS_DP.dp)
+                    val pillShape = RoundedCornerShape(GenMetrics.radiusXs.dp)
                     Box(
                         modifier = Modifier
                             .clip(pillShape)
-                            .background(
-                                if (isTop) colors.navActive else colors.bgCard,
-                                pillShape
-                            )
+                            .background(if (isTop) colors.navActive else colors.bgCard, pillShape)
                             .clickable { onCommitCandidate(item) }
-                            .padding(
-                                horizontal = LuxTokens.Spacing.S2_5_DP.dp,
-                                vertical = LuxTokens.Spacing.S1_DP.dp
-                            ),
+                            .padding(horizontal = (GenMetrics.space2 + 2f).dp, vertical = GenMetrics.space1.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         BasicText(
@@ -153,7 +141,7 @@ fun OriImeCandidateSlot(
 
             LuxIconButton(
                 glyph = LuxIconGlyph.MIC,
-                contentDescription = "语音输入",
+                contentDescription = luxString("aiAssistant"),
                 outlined = false,
                 onClick = onVoiceInput
             )
