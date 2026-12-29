@@ -18,17 +18,44 @@ public struct LuxSidebarVisualEffectView: View {
 
     public var body: some View {
         #if os(macOS)
-        MacSidebarVibrancyBridge(
-            resolvedTheme: theme.palette.resolvedTheme,
-            material: theme.components.sidebar.sidebarMaterial,
-            fallbackColor: theme.components.sidebar.sidebarBackground,
-            enableWindowDrag: enableWindowDrag
-        )
+        ZStack {
+            MacSidebarVibrancyBridge(
+                resolvedTheme: theme.palette.resolvedTheme,
+                material: theme.components.sidebar.sidebarMaterial,
+                fallbackColor: theme.components.sidebar.sidebarBackground,
+                enableWindowDrag: enableWindowDrag
+            )
+            MacSidebarSurfaceTintBridge(resolvedTheme: theme.palette.resolvedTheme)
+        }
         #else
         theme.components.sidebar.sidebarBackground.swiftUIColor
         #endif
     }
 }
+
+#if os(macOS)
+/// Translucent semantic surface tint (`#111111` dark / `#F6F7F9` light at 82% opacity)
+/// layered over `NSVisualEffectView(.sidebar)` to eliminate muddy vibrancy gray.
+private struct MacSidebarSurfaceTintBridge: NSViewRepresentable {
+    let resolvedTheme: LuxResolvedTheme
+
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        view.wantsLayer = true
+        configure(view)
+        return view
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {
+        configure(nsView)
+    }
+
+    private func configure(_ view: NSView) {
+        view.appearance = NSAppearance(named: resolvedTheme.isDark ? .darkAqua : .aqua)
+        view.layer?.backgroundColor = LuxPalette.macSidebarTint(for: resolvedTheme).cgColor
+    }
+}
+#endif
 
 #if os(macOS)
 /// Genuine AppKit `NSVisualEffectView(.sidebar)` with integrated whole-sidebar window drag.

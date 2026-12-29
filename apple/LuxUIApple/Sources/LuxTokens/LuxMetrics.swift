@@ -70,6 +70,8 @@ public enum LuxMetrics {
     public static let switchCompactKnobSize: CGFloat = 12
 
     // MARK: - Surfaces, Cards, Overlays & Status Dots
+    public static let macTrafficLightTopInset: CGFloat = 38
+    public static let macSidebarTintOpacity: Double = 0.82
     public static let cardCornerRadius: CGFloat = 12
     public static let popMenuCornerRadius: CGFloat = 12
     public static let popMenuCaretWidth: CGFloat = 12

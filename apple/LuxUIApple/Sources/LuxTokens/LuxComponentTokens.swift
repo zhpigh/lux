@@ -74,6 +74,8 @@ public struct LuxComponentTokens: Equatable, Sendable {
         public let offKnob: LuxColorToken
         public let onTrack: LuxColorToken
         public let onKnob: LuxColorToken
+        public let semanticGreenOnTrack: LuxColorToken
+        public let semanticGreenOnKnob: LuxColorToken
         public let knobShadow: LuxShadowToken
     }
 

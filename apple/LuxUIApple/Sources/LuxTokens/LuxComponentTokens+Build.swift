@@ -101,6 +101,8 @@ public extension LuxComponentTokens {
                 offKnob: palette.switchOffKnob,
                 onTrack: palette.switchOnTrack,
                 onKnob: palette.switchOnKnob,
+                semanticGreenOnTrack: palette.statusSuccess,
+                semanticGreenOnKnob: LuxPalette.semanticGreenOnKnob,
                 knobShadow: LuxShadowToken(color: LuxColorToken(r: 0, g: 0, b: 0, a: isDark ? 0.24 : 0.14), radius: 1.5, y: 1)
             ),
             popMenu: PopMenu(

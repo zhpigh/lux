@@ -128,6 +128,58 @@ final class LuxCoreBehaviorTests: XCTestCase {
         XCTAssertEqual(rtlOn, -8, accuracy: 0.001)
     }
 
+    func testSemanticGreenSwitchAlwaysUsesPureWhiteKnob() {
+        for theme in [LuxTheme.dark, LuxTheme.light] {
+            let sw = theme.components.switchControl
+            let green = LuxSwitch.onColorTokens(isSemanticGreen: true, switchTokens: sw)
+            let mono = LuxSwitch.onColorTokens(isSemanticGreen: false, switchTokens: sw)
+
+            XCTAssertEqual(green.knob.hexString, "#FFFFFF")
+            XCTAssertEqual(green.knob.alpha, 1.0, accuracy: 0.0001)
+            XCTAssertEqual(green.knob, LuxPalette.semanticGreenOnKnob)
+            XCTAssertEqual(green.track, theme.palette.statusSuccess)
+            XCTAssertEqual(green.track.hexString, theme.palette.resolvedTheme.isDark ? "#30D158" : "#248A3D")
+            XCTAssertEqual(mono.track, sw.onTrack)
+            XCTAssertEqual(mono.knob, sw.onKnob)
+        }
+    }
+
+    func testMacSemanticSidebarTintAndTrafficLightInset() {
+        XCTAssertEqual(LuxPalette.macTrafficLightTopInset, 38)
+        XCTAssertEqual(LuxPalette.macSidebarTint(for: .dark).hexString, "#111111")
+        XCTAssertEqual(LuxPalette.macSidebarTint(for: .light).hexString, "#F6F7F9")
+        XCTAssertEqual(LuxPalette.macSidebarTint(for: .dark).alpha, LuxMetrics.macSidebarTintOpacity, accuracy: 0.0001)
+        XCTAssertEqual(LuxPalette.macSidebarTint(for: .light).alpha, LuxMetrics.macSidebarTintOpacity, accuracy: 0.0001)
+    }
+
+    #if os(macOS)
+    @MainActor
+    func testMacWindowChromeConfiguratorAppliesFullBleedFlags() {
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 800, height: 600),
+            styleMask: [.titled, .closable, .miniaturizable, .resizable],
+            backing: .buffered,
+            defer: false
+        )
+        window.title = "LuxUI Test"
+        window.isMovableByWindowBackground = true
+        XCTAssertFalse(window.styleMask.contains(.fullSizeContentView))
+
+        LuxMacWindowChromeConfigurator.apply(to: window)
+
+        XCTAssertTrue(LuxMacWindowChromeConfigurator.isApplied(to: window))
+        XCTAssertTrue(window.styleMask.contains(.fullSizeContentView))
+        XCTAssertEqual(window.titleVisibility, .hidden)
+        XCTAssertTrue(window.titlebarAppearsTransparent)
+        XCTAssertNil(window.toolbar)
+        XCTAssertFalse(window.isMovableByWindowBackground)
+
+        let bridge = LuxMacWindowChromeNSView()
+        window.contentView?.addSubview(bridge)
+        XCTAssertTrue(LuxMacWindowChromeConfigurator.isApplied(to: window))
+    }
+    #endif
+
     func testJvsBaiZe380msMotionKeyframesAndRestingIdentity() {
         let spec = LuxBeastVectorSpec.jvs
         XCTAssertEqual(spec.duration, 0.38, accuracy: 0.0001)
