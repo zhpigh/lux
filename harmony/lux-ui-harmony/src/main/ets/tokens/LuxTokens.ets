@@ -304,6 +304,9 @@ export class LuxIconMetrics {
 
   static readonly viewBoxSize: number = 24;
   static readonly brandViewBoxSize: number = 512;
+  static readonly flagViewBoxWidth: number = 24;
+  static readonly flagViewBoxHeight: number = 16;
+  static readonly flagCornerRadius: number = 2;
 }
 
 export class LuxMotion {

@@ -1,0 +1,11 @@
+{
+  "name": "entry",
+  "version": "2.0.0",
+  "description": "HarmonyOS NEXT Showcase HAP entry module for @lux-ui/harmony.",
+  "main": "",
+  "author": "Sovereign Suite Contributors",
+  "license": "MIT OR Apache-2.0",
+  "dependencies": {
+    "@lux-ui/harmony": "file:../../lux-ui-harmony"
+  }
+}

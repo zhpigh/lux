@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "lux-ui HarmonyOS Showcase"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "lux-ui Showcase Host Ability"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "lux-ui"
+    }
+  ]
+}
