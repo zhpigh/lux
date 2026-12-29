@@ -125,9 +125,9 @@ class TestLuxTokensAndCodegen(unittest.TestCase):
                     root = ET.fromstring(svg_file.read_text(encoding="utf-8"))
                     self.assertEqual([p["d"] for p in b[variant]["paths"]], [c.attrib["d"].strip() for c in root])
 
-        self.assertGreaterEqual(len(self.bundle.icons), 160)
-        self.assertGreaterEqual(len(self.bundle.raw_icons["ui"]), 80)
-        self.assertEqual(len(self.bundle.raw_icons["thirdParty"]), 31)
+        self.assertGreaterEqual(len(self.bundle.icons), 240)
+        self.assertGreaterEqual(len(self.bundle.raw_icons["ui"]), 105)
+        self.assertGreaterEqual(len(self.bundle.raw_icons["thirdParty"]), 77)
         self.assertEqual(len(self.bundle.raw_icons["flags"]), 43)
         for dk in ("back", "forward", "chevronLeft", "chevronRight", "sidebarCollapse", "send", "reply", "undo", "redo", "externalLink"):
             self.assertTrue(self.bundle.raw_icons["ui"][dk]["mirrorInRtl"])

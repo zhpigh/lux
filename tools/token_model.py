@@ -198,8 +198,8 @@ def load_bundle(root: pathlib.Path) -> TokenBundle:
                 raise ValueError(f"Empty paths for {brand}.{variant}")
     if len(raw_icons.get("ui", {})) < 80:
         raise ValueError(f"Expected >= 80 UI icons, got {len(raw_icons.get('ui', {}))}")
-    if len(raw_icons.get("thirdParty", {})) != 31:
-        raise ValueError(f"Expected 31 thirdParty icons, got {len(raw_icons.get('thirdParty', {}))}")
+    if len(raw_icons.get("thirdParty", {})) < 53:
+        raise ValueError(f"Expected >= 53 thirdParty icons, got {len(raw_icons.get('thirdParty', {}))}")
     if len(raw_icons.get("flags", {})) != 43:
         raise ValueError(f"Expected 43 flag icons, got {len(raw_icons.get('flags', {}))}")
 

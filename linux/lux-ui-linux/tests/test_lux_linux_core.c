@@ -83,7 +83,7 @@ static void test_4d_tokens_and_palettes(void) {
 }
 
 static void test_all_195_svg_icons_parse(void) {
-    CHECK(LUX_ICON_CATALOG_COUNT == 195u);
+    CHECK(LUX_ICON_CATALOG_COUNT == 251u);
     size_t rtl_count = 0u;
     size_t flag_count = 0u;
     size_t brand_count = 0u;

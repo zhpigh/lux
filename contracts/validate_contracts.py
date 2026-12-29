@@ -241,7 +241,7 @@ def validate_v2_ssot(v: ValidationErrorCollector) -> None:
     total_icons = len(icons.get("brands", {})) * 2 + len(icons.get("ui", {})) + len(icons.get("thirdParty", {})) + len(icons.get("flags", {}))
     v.check(total_icons >= 160, f"icons-manifest.json must have >= 160 icons, got {total_icons}")
     v.check(len(icons.get("ui", {})) >= 80, "icons-manifest.json must have >= 80 UI icons")
-    v.check(len(icons.get("thirdParty", {})) == 31, "icons-manifest.json must have 31 thirdParty icons")
+    v.check(len(icons.get("thirdParty", {})) >= 53, "icons-manifest.json must have >= 53 thirdParty icons")
     v.check(len(icons.get("flags", {})) == 43, "icons-manifest.json must have 43 flag icons")
     for sec in ("ui", "thirdParty", "flags"):
         for k, entry in icons.get(sec, {}).items():

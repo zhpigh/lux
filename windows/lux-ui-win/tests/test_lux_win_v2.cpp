@@ -74,7 +74,7 @@ void test_icons_flags_and_locale_env() {
             ++flag_count;
         }
     }
-    EXPECT_TRUE(tokens::icons::kCatalog.size() == 195U);
+    EXPECT_TRUE(tokens::icons::kCatalog.size() == 251U);
     EXPECT_TRUE(flag_count == 43U);
     EXPECT_TRUE(rtl_mirror_count >= 10U);
     EXPECT_TRUE(tokens::icons::kUiBack.mirror_in_rtl);

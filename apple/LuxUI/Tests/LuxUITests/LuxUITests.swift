@@ -63,7 +63,7 @@ final class LuxUITests: XCTestCase {
     }
 
     func testSvgPathParserAllCommandsAnd195Icons() {
-        XCTAssertEqual(LuxIconCatalog.totalCount, 195)
+        XCTAssertEqual(LuxIconCatalog.totalCount, 251)
         // Verify elliptical arcs (A/a) produce valid non-empty bounding boxes
         let globeIcon = LuxIconCatalog.uiGlobe
         for p in globeIcon.paths {
