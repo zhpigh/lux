@@ -1,6 +1,7 @@
 #ifdef _WIN32
 
 #include "win32_shell.hpp"
+#include "lux_d2d_svg.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -122,6 +123,12 @@ void WarpD2DRenderer::resize(uint32_t width_px, uint32_t height_px, float dpi_sc
 
 void WarpD2DRenderer::draw_command(const RenderCmd& cmd) {
     switch (cmd.kind) {
+        case CmdKind::SvgIcon:
+            if (cmd.icon) {
+                brush_->SetColor(to_d2d_color(cmd.fill, cmd.opacity));
+                win::draw_svg_icon(target_, brush_, *cmd.icon, {cmd.rect.x, cmd.rect.y, cmd.rect.width, cmd.rect.height});
+            }
+            break;
         case CmdKind::Clear:
             target_->Clear(to_d2d_color(cmd.fill, cmd.opacity));
             break;

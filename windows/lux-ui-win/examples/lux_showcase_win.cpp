@@ -26,9 +26,16 @@ void build_showcase_frame(
     const lux::Rect& cv = layout.canvas_rect;
 
     // Sidebar brand header & nav items.
+    namespace icons = lux::tokens::icons;
+    lux::RenderCmd brand_mark{};
+    brand_mark.kind = lux::CmdKind::SvgIcon;
+    brand_mark.icon = &icons::kJvsMarkMono;
+    brand_mark.rect = {sb.x + 10.0f, 16.0f, 28.0f, 28.0f};
+    brand_mark.fill = pal.text_primary;
+    out.push_cmd(brand_mark);
     lux::RenderCmd brand_txt{};
     brand_txt.kind = lux::CmdKind::Text;
-    brand_txt.rect = {sb.x + 14.0f, 16.0f, sb.width - 28.0f, 28.0f};
+    brand_txt.rect = {brand_mark.rect.right(), 16.0f, sb.width - 38.0f, 28.0f};
     brand_txt.text = "jvs · Lux Win11";
     brand_txt.font_size = 14.0f;
     brand_txt.font_weight = lux::FontWeight::SemiBold;
@@ -37,11 +44,13 @@ void build_showcase_frame(
     out.push_hit({lux::HitTargetKind::BrandLogo, 1, brand_txt.rect, lux::CursorKind::Pointer});
 
     const char* nav_labels[] = {"Workspace", "Sessions", "Engines", "Policies"};
+    const std::array nav_icons{&icons::kUiHome, &icons::kUiGlobe, &icons::kUiMesh, &icons::kUiShield};
     for (uint32_t i = 0; i < 4; ++i) {
         lux::LuxNavItem item{};
         item.id = 10U + i;
         item.bounds = {sb.x + 10.0f, 56.0f + static_cast<float>(i) * 40.0f, sb.width - 20.0f, 36.0f};
         item.label = nav_labels[i];
+        item.icon = nav_icons[i];
         item.active = (i == 0);
         item.collapsed = layout.sidebar_collapsed;
         item.emit(out, pal);
@@ -50,8 +59,10 @@ void build_showcase_frame(
     // Sidebar footer: Feedback -> Settings -> Theme segmented (or centered collapsed icon).
     if (layout.footer.visible) {
         lux::LuxNavItem fb{20U, layout.footer.feedback_rect, "Feedback", false, false, layout.sidebar_collapsed};
+        fb.icon = &icons::kUiFeedback;
         fb.emit(out, pal);
         lux::LuxNavItem st{21U, layout.footer.settings_rect, "Settings", false, false, layout.sidebar_collapsed};
+        st.icon = &icons::kUiSettings;
         st.emit(out, pal);
         if (layout.footer.show_theme_segmented) {
             lux::LuxSegmentedControl theme_seg{};

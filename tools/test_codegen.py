@@ -155,6 +155,7 @@ class TestLuxTokensAndCodegen(unittest.TestCase):
         gen = REPO_ROOT / "tokens" / "generated"
         swift_txt = (gen / "apple" / "LuxTokens.swift").read_text(encoding="utf-8")
         cpp_txt = (gen / "windows" / "lux_tokens.hpp").read_text(encoding="utf-8")
+        cpp_txt += (gen / "windows" / "lux_icon_tokens.hpp").read_text(encoding="utf-8")
         kt_txt = (gen / "android" / "LuxTokens.kt").read_text(encoding="utf-8")
         ets_txt = (gen / "harmony" / "LuxTokens.ets").read_text(encoding="utf-8")
         c_txt = (gen / "linux" / "lux_tokens.h").read_text(encoding="utf-8")

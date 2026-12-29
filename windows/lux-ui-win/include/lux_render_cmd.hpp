@@ -64,6 +64,7 @@ enum class CmdKind : uint8_t {
     PopCaret = 7,
     PushClip = 8,
     PopClip = 9,
+    SvgIcon = 10,
 };
 
 struct RenderCmd {
@@ -84,6 +85,7 @@ struct RenderCmd {
     float opacity = 1.0f;
     float caret_tip_x = 0.0f;
     uint32_t semantic_id = 0;
+    const tokens::VectorIcon* icon = nullptr;
 };
 
 enum class HitTargetKind : uint8_t {

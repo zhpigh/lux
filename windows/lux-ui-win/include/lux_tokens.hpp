@@ -8,6 +8,7 @@
 #include <cmath>
 #include <cstdint>
 #include <string_view>
+#include "../../../tokens/generated/windows/lux_icon_tokens.hpp"
 
 namespace lux {
 

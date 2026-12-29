@@ -30,7 +30,7 @@ if str(SCRIPT_DIR) not in sys.path:
 from emit_apple import emit_swift
 from emit_linux import emit_linux_css, emit_linux_h
 from emit_mobile import emit_arkts, emit_kotlin
-from emit_windows import emit_cpp20
+from emit_windows import emit_cpp20, emit_icon_cpp20
 from token_model import load_bundle
 
 REPO_ROOT = SCRIPT_DIR.parent
@@ -42,6 +42,7 @@ def generate_all(root: pathlib.Path = REPO_ROOT) -> dict[pathlib.Path, str]:
     return {
         gen / "apple" / "LuxTokens.swift": emit_swift(bundle),
         gen / "windows" / "lux_tokens.hpp": emit_cpp20(bundle),
+        gen / "windows" / "lux_icon_tokens.hpp": emit_icon_cpp20(bundle),
         gen / "android" / "LuxTokens.kt": emit_kotlin(bundle),
         gen / "harmony" / "LuxTokens.ets": emit_arkts(bundle),
         gen / "linux" / "lux_tokens.h": emit_linux_h(bundle),
