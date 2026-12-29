@@ -87,11 +87,12 @@ void test_settings_7_pages_and_sidebar() {
     LuxSettingsSuite* s = lux_settings_create("jvs", true, 2.0f);
     LUX_CHECK(s != nullptr);
 
-    // General: system + 30 languages = 31 entries, RTL switch
-    LUX_CHECK(lux_settings_language_count() == 31u);
+    // General: system + 29 concrete locales = 30 entries SSOT, legacy alias normalization & RTL switch
+    LUX_CHECK(lux_settings_language_count() == 30u);
     LUX_CHECK(std::strcmp(lux_settings_language_code(0), "system") == 0);
     LUX_CHECK(lux_settings_set_language(s, "ar") && lux_settings_is_rtl(s));
     LUX_CHECK(lux_settings_set_language(s, "zh-CN") && !lux_settings_is_rtl(s));
+    LUX_CHECK(lux_settings_set_language(s, "zh-Hans") && !lux_settings_is_rtl(s));
     LUX_CHECK(!lux_settings_set_language(s, "xx-INVALID"));
     lux_settings_set_theme(s, LUX_THEME_LIGHT, true);
     lux_settings_set_theme(s, LUX_THEME_DARK, false);
@@ -172,7 +173,7 @@ void test_settings_7_pages_and_sidebar() {
     lux_settings_advanced_reset_defaults(s);
     LUX_CHECK(lux_settings_mcp_global_perm(s) == LUX_PERM_ASK_APPROVAL);
     lux_settings_set_page(s, LUX_PAGE_ABOUT);
-    LUX_CHECK(std::strcmp(lux_settings_about_version(s), "1.0.0") == 0);
+    LUX_CHECK(std::strcmp(lux_settings_about_version(s), "2.0.0") == 0);
 
     for (int pg = LUX_PAGE_GENERAL; pg <= LUX_PAGE_ABOUT; ++pg) {
         lux_settings_set_page(s, static_cast<LuxSettingsPageId>(pg));

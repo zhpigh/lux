@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-#include "lux_tokens.hpp"
 #include "lux_win_suite.h"
 #include "settings_internal.hpp"
 
@@ -12,7 +11,6 @@
 #include <windows.h>
 #endif
 
-using namespace lux::tokens;
 using namespace lux::settings;
 
 namespace {
@@ -29,7 +27,7 @@ bool contains_icase(std::string_view hay, std::string_view needle) {
 
 } // namespace
 
-// --- Lifecycle & General (30 languages + system, 3-state appearance, autostart) ---
+// --- Lifecycle & General (30 locales SSOT, 3-state appearance, autostart) ---
 LuxSettingsSuite* lux_settings_create(const char* app_id, bool is_dark, float dpi_scale) {
     auto* s = new LuxSettingsSuite{};
     s->app_id = app_id ? app_id : "lux";
@@ -42,7 +40,10 @@ LuxSettingsSuite* lux_settings_create(const char* app_id, bool is_dark, float dp
 void lux_settings_destroy(LuxSettingsSuite* suite) { delete suite; }
 
 void lux_settings_set_page(LuxSettingsSuite* suite, LuxSettingsPageId page) {
-    if (suite) suite->active_page = page;
+    if (!suite) return;
+    suite->active_page = page;
+    suite->lang_menu_open = false;
+    suite->page_scroll_top = 0.0f;
 }
 
 LuxSettingsPageId lux_settings_get_page(const LuxSettingsSuite* suite) {
@@ -57,20 +58,21 @@ void lux_settings_set_theme(LuxSettingsSuite* suite, LuxThemeModeC mode, bool sy
 
 bool lux_settings_set_language(LuxSettingsSuite* suite, const char* lang_code) {
     if (!suite || !lang_code) return false;
-    for (const auto& entry : kLanguages) {
-        if (std::strcmp(entry.code, lang_code) == 0) {
-            suite->lang_code = entry.code;
-            suite->is_rtl = entry.is_rtl;
+    const std::string_view norm = lux::i18n::normalize_locale(lang_code);
+    for (const auto& entry : lux::i18n::kLocales) {
+        if (entry.code == norm) {
+            suite->lang_code = std::string(entry.code);
+            suite->is_rtl = (entry.direction == lux::i18n::Direction::Rtl);
             return true;
         }
     }
     return false;
 }
 
-size_t lux_settings_language_count(void) { return kLanguages.size(); }
+size_t lux_settings_language_count(void) { return lux::i18n::kLocales.size(); }
 
 const char* lux_settings_language_code(size_t index) {
-    return index < kLanguages.size() ? kLanguages[index].code : nullptr;
+    return index < lux::i18n::kLocales.size() ? lux::i18n::kLocales[index].code.data() : nullptr;
 }
 
 bool lux_settings_is_rtl(const LuxSettingsSuite* suite) {
@@ -85,13 +87,13 @@ void lux_settings_set_general_flags(LuxSettingsSuite* suite, bool launch_at_logi
 
 // --- Draggable Settings Sidebar (156-260px, default 184px, IDC_SIZEWE) ---
 float lux_settings_sidebar_width(const LuxSettingsSuite* suite) {
-    return suite ? suite->sidebar_width : Metrics::kSettingsSidebarDefault;
+    return suite ? suite->sidebar_width : kSettingsSidebarDefaultW;
 }
 
 LuxCursorKind lux_settings_hit_test_resizer(const LuxSettingsSuite* suite, float x, float viewport_w) {
     if (!suite) return LUX_CURSOR_ARROW;
     const float seam = suite->is_rtl ? (viewport_w - suite->sidebar_width) : suite->sidebar_width;
-    if (x >= seam - Metrics::kResizerHalfOverlap && x <= seam + Metrics::kResizerHalfOverlap) {
+    if (x >= seam - kResizerHalfOverlapW && x <= seam + kResizerHalfOverlapW) {
 #ifdef _WIN32
         (void)LoadCursorW(nullptr, IDC_SIZEWE);
 #endif
@@ -104,11 +106,11 @@ void lux_settings_drag_sidebar(LuxSettingsSuite* suite, float delta_x) {
     if (!suite) return;
     const float signed_delta = suite->is_rtl ? -delta_x : delta_x;
     suite->sidebar_width = std::clamp(suite->sidebar_width + signed_delta,
-                                      Metrics::kSettingsSidebarMin, Metrics::kSettingsSidebarMax);
+                                      kSettingsSidebarMinW, kSettingsSidebarMaxW);
 }
 
 void lux_settings_reset_sidebar_width(LuxSettingsSuite* suite) {
-    if (suite) suite->sidebar_width = Metrics::kSettingsSidebarDefault;
+    if (suite) suite->sidebar_width = kSettingsSidebarDefaultW;
 }
 
 // --- AI & Models (multi-account drag + 3-tier quota + model selection) ---
@@ -149,7 +151,9 @@ size_t lux_settings_ai_active_account(const LuxSettingsSuite* suite) {
 uint8_t lux_settings_ai_account_quota_tier(const LuxSettingsSuite* suite, size_t idx) {
     if (!suite || idx >= suite->accounts.size()) return 0;
     const auto& a = suite->accounts[idx];
-    return static_cast<uint8_t>(LuxTokens::quota_tier(a.quota_pct, a.rate_limited));
+    if (a.rate_limited || a.quota_pct <= 10) return 2U;
+    if (a.quota_pct <= 30) return 1U;
+    return 0U;
 }
 
 void lux_settings_ai_select_model(LuxSettingsSuite* suite, const char* model_id,
@@ -177,7 +181,7 @@ void lux_settings_mcp_set_global_perm(LuxSettingsSuite* suite, LuxPermissionLeve
         suite->prev_global_perm = suite->global_perm;
         suite->global_perm = level;
         suite->perm_rollback_pending = true;
-        suite->perm_rollback_remaining = SpringSpec::kMcpRollbackSeconds;
+        suite->perm_rollback_remaining = kMcpRollbackSecs;
     }
 }
 
@@ -307,7 +311,7 @@ void lux_settings_advanced_reset_defaults(LuxSettingsSuite* suite) {
     suite->is_rtl = false;
     suite->launch_at_login = false;
     suite->silent_tray = true;
-    suite->sidebar_width = Metrics::kSettingsSidebarDefault;
+    suite->sidebar_width = kSettingsSidebarDefaultW;
     suite->mcp_stdio_enabled = true;
     suite->mcp_http_enabled = false;
     suite->global_perm = LUX_PERM_ASK_APPROVAL;
@@ -316,5 +320,5 @@ void lux_settings_advanced_reset_defaults(LuxSettingsSuite* suite) {
 }
 
 const char* lux_settings_about_version(const LuxSettingsSuite* suite) {
-    return suite ? suite->app_version.c_str() : "1.0.0";
+    return suite ? suite->app_version.c_str() : "2.0.0";
 }

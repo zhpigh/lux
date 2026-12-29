@@ -286,7 +286,8 @@ bool SpiritClickController::trigger(uint64_t now_ms, bool reduced_motion) noexce
         active_ = false;
         return false;
     }
-    if (has_triggered_ && (now_ms - last_trigger_ms_) < tokens::motion::kSpiritThrottleMs) {
+    if (has_triggered_ &&
+        (now_ms - last_trigger_ms_) < static_cast<uint64_t>(tokens::motion::kSpiritThrottleMs)) {
         return false;
     }
     active_ = true;
