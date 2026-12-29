@@ -269,20 +269,25 @@ export struct LuxPhoneTopBar {
             })
         }
       } else {
-        Row({ space: LuxMetrics.space2 }) {
-          LuxBrandMotion({
-            brandSize: LuxIconMetrics.orbBrandSize,
-            palette: this.palette,
-            reducedMotion: this.reducedMotion
-          })
-          Text(this.pageTitle.length > 0 ? this.pageTitle : this.brandName)
-            .fontSize(LuxTypography.pageTitleSize)
-            .fontWeight(FontWeight.Medium)
-            .fontFamily(LuxTypography.fontFamilySans)
-            .fontColor(this.palette.textPrimary)
-            .layoutWeight(1)
-            .maxLines(1)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
+        Row() {
+          Row({ space: LuxMetrics.space2 }) {
+            LuxBrandMotion({
+              brandSize: LuxIconMetrics.orbBrandSize,
+              palette: this.palette,
+              reducedMotion: this.reducedMotion
+            })
+            Text(this.pageTitle.length > 0 ? this.pageTitle : this.brandName)
+              .fontSize(LuxTypography.pageTitleSize)
+              .fontWeight(FontWeight.Medium)
+              .fontFamily(LuxTypography.fontFamilySans)
+              .fontColor(this.palette.textPrimary)
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+          }
+          .direction(isLuxLocaleRtl(this.activeLocale()) ? Direction.Rtl : Direction.Ltr)
+          .alignItems(VerticalAlign.Center)
+
+          Blank()
         }
         .width('100%')
         .direction(isLuxLocaleRtl(this.activeLocale()) ? Direction.Rtl : Direction.Ltr)
