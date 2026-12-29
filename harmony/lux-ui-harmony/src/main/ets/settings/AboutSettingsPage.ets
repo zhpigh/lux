@@ -16,7 +16,7 @@ import { LuxModal } from '../components/LuxModal';
 import { LuxSegmentedControl, LuxSegmentOption } from '../components/LuxSegmentedControl';
 import { LuxTextInput } from '../components/LuxTextInput';
 import { luxUiText } from '../tokens/LuxHarmonyI18n';
-import { LUX_LOCALE_CODE_KEY, luxBidiIsolateLtr, luxStr } from '../tokens/LuxLocale';
+import { isLuxLocaleRtl, LUX_LOCALE_CODE_KEY, luxBidiIsolateLtr, luxStr } from '../tokens/LuxLocale';
 import {
   LUX_DARK_PALETTE,
   LuxColorPalette,
@@ -101,6 +101,7 @@ export struct AboutSettingsPage {
               })
             }
             .width('100%')
+            .direction(isLuxLocaleRtl(this.activeLocale()) ? Direction.Rtl : Direction.Ltr)
             .alignItems(VerticalAlign.Center)
           }
 

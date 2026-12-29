@@ -19,7 +19,7 @@ import { LuxSegmentedControl, LuxSegmentOption } from '../components/LuxSegmente
 import { LuxSlider, LuxSliderStop } from '../components/LuxSlider';
 import { LuxSwitch } from '../components/LuxSwitch';
 import { luxUiText } from '../tokens/LuxHarmonyI18n';
-import { LUX_LOCALE_CODE_KEY, luxBidiIsolateLtr, luxStr } from '../tokens/LuxLocale';
+import { isLuxLocaleRtl, LUX_LOCALE_CODE_KEY, luxBidiIsolateLtr, luxStr } from '../tokens/LuxLocale';
 import {
   LUX_DARK_PALETTE,
   LuxColorPalette,
@@ -134,15 +134,20 @@ export struct AiModelsSettingsPage {
       Column({ space: LuxMetrics.space4 }) {
         Column({ space: LuxMetrics.space1 }) {
           Text(luxStr(this.activeLocale(), 'settingsAiModels'))
+            .width('100%')
+            .textAlign(TextAlign.Start)
             .fontSize(LuxTypography.pageTitleSize)
             .fontWeight(FontWeight.Medium)
             .fontFamily(LuxTypography.fontFamilySans)
             .fontColor(this.palette.textPrimary)
           Text(luxStr(this.activeLocale(), 'settingsAiModelsSubtitle'))
+            .width('100%')
+            .textAlign(TextAlign.Start)
             .fontSize(LuxTypography.captionSize)
             .fontFamily(LuxTypography.fontFamilySans)
             .fontColor(this.palette.textSecondary)
         }
+        .direction(isLuxLocaleRtl(this.activeLocale()) ? Direction.Rtl : Direction.Ltr)
         .alignItems(HorizontalAlign.Start)
         .width('100%')
 
@@ -213,6 +218,7 @@ export struct AiModelsSettingsPage {
               }
             }
             .width('100%')
+            .direction(isLuxLocaleRtl(this.activeLocale()) ? Direction.Rtl : Direction.Ltr)
             .alignItems(VerticalAlign.Center)
 
             if (this.aiEnabled) {
@@ -282,6 +288,7 @@ export struct AiModelsSettingsPage {
           }
         }
         .width('100%')
+        .direction(isLuxLocaleRtl(this.activeLocale()) ? Direction.Rtl : Direction.Ltr)
         .alignItems(VerticalAlign.Center)
 
         // Account cards with honest 3-tier quota bars & BiDi-safe metrics
@@ -330,7 +337,7 @@ export struct AiModelsSettingsPage {
               .width('100%')
             }
           },
-          (entry: LuxAiAccountEntry) => entry.id
+          (entry: LuxAiAccountEntry) => `${entry.id}_${this.activeLocale()}`
         )
 
         // Collapsible uninstalled/unconfigured section
@@ -357,6 +364,7 @@ export struct AiModelsSettingsPage {
           })
         }
         .width('100%')
+        .direction(isLuxLocaleRtl(this.activeLocale()) ? Direction.Rtl : Direction.Ltr)
         .padding({ top: LuxMetrics.space2 })
         .onClick(() => {
           this.showUninstalled = !this.showUninstalled;

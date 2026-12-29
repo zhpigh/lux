@@ -117,6 +117,7 @@ export struct LuxSwitch {
         .backgroundColor(this.resolveKnobColor())
         .translate({ x: this.knobOffsetX(), y: LuxMetrics.space0 })
     }
+    .direction(Direction.Ltr)
     .width(this.trackWidth())
     .height(this.trackHeight())
     .padding(LuxMetrics.switchPadding)

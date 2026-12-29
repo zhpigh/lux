@@ -258,6 +258,7 @@ export struct LuxShell {
         .opacity(LuxHarmonyOptics.solidAlpha)
       }
       .width('100%')
+      .direction(resolveLuxDirection(this.activeLocale()))
       .layoutWeight(1)
     }
     .width('100%')

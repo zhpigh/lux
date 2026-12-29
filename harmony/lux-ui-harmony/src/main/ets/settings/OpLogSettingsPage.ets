@@ -13,7 +13,7 @@ import { LuxFilterBar, LuxFilterOption } from '../components/LuxFilterBar';
 import { LuxStatusDot } from '../components/LuxStatusDot';
 import { LuxTextInput } from '../components/LuxTextInput';
 import { luxUiText } from '../tokens/LuxHarmonyI18n';
-import { LUX_LOCALE_CODE_KEY, luxBidiIsolateLtr, luxStr } from '../tokens/LuxLocale';
+import { isLuxLocaleRtl, LUX_LOCALE_CODE_KEY, luxBidiIsolateLtr, luxStr } from '../tokens/LuxLocale';
 import {
   LUX_DARK_PALETTE,
   LuxColorPalette,
@@ -144,6 +144,7 @@ export struct OpLogSettingsPage {
           })
         }
         .width('100%')
+        .direction(isLuxLocaleRtl(this.activeLocale()) ? Direction.Rtl : Direction.Ltr)
         .alignItems(VerticalAlign.Center)
 
         LuxFilterBar({
@@ -201,6 +202,7 @@ export struct OpLogSettingsPage {
                     .textOverflow({ overflow: TextOverflow.Ellipsis })
                 }
                 .width('100%')
+                .direction(isLuxLocaleRtl(this.activeLocale()) ? Direction.Rtl : Direction.Ltr)
                 .padding({
                   top: LuxMetrics.space2,
                   bottom: LuxMetrics.space2,
@@ -233,7 +235,7 @@ export struct OpLogSettingsPage {
               }
               .width('100%')
             },
-            (entry: LuxOpLogEntry) => entry.id
+            (entry: LuxOpLogEntry) => `${entry.id}_${this.activeLocale()}`
           )
         }
       }

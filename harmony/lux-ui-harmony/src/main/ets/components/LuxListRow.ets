@@ -8,7 +8,7 @@
  * License: MIT OR Apache-2.0
  */
 
-import { LUX_LOCALE_CODE_KEY, luxStr } from '../tokens/LuxLocale';
+import { LUX_IS_RTL_KEY, LUX_LOCALE_CODE_KEY, luxStr } from '../tokens/LuxLocale';
 import {
   LUX_DARK_PALETTE,
   LuxColorPalette,
@@ -30,6 +30,7 @@ export struct LuxListRow {
   @Prop minRowHeight: number = LuxMetrics.listRowMinHeight;
   @Prop palette: LuxColorPalette = LUX_DARK_PALETTE;
   @Prop hairlineWidth: number = LuxMetrics.hairlineWidth;
+  @StorageProp(LUX_IS_RTL_KEY) private appIsRtl: boolean = false;
   @BuilderParam trailing: () => void = this.emptyTrailing;
   onRowClick?: () => void;
 
@@ -52,6 +53,8 @@ export struct LuxListRow {
 
         Column({ space: LuxMetrics.segGap }) {
           Text(this.title)
+            .width('100%')
+            .textAlign(TextAlign.Start)
             .fontSize(LuxTypography.bodySize)
             .fontWeight(FontWeight.Regular)
             .fontFamily(LuxTypography.fontFamilySans)
@@ -61,6 +64,8 @@ export struct LuxListRow {
 
           if (this.subtitle.length > 0) {
             Text(this.subtitle)
+              .width('100%')
+              .textAlign(TextAlign.Start)
               .fontSize(LuxTypography.captionSize)
               .fontFamily(LuxTypography.fontFamilySans)
               .fontColor(this.palette.textSecondary)
@@ -90,6 +95,7 @@ export struct LuxListRow {
         }
       }
       .width('100%')
+      .direction(this.appIsRtl ? Direction.Rtl : Direction.Ltr)
       .constraintSize({ minHeight: this.minRowHeight })
       .padding({
         top: LuxMetrics.space2,
@@ -129,6 +135,7 @@ export struct LuxBackButton {
   @Prop label?: string = undefined;
   @Prop palette: LuxColorPalette = LUX_DARK_PALETTE;
   @StorageProp(LUX_LOCALE_CODE_KEY) private appLocale: string = 'zh-Hans';
+  @StorageProp(LUX_IS_RTL_KEY) private appIsRtl: boolean = false;
   onBack?: () => void;
 
   @State private hovered: boolean = false;
@@ -153,6 +160,7 @@ export struct LuxBackButton {
         .fontFamily(LuxTypography.fontFamilySans)
         .fontColor(this.palette.textPrimary)
     }
+    .direction(this.appIsRtl ? Direction.Rtl : Direction.Ltr)
     .height(LuxMetrics.controlSmHeight)
     .padding({ left: LuxMetrics.space2, right: LuxMetrics.space3 })
     .borderRadius(LuxMetrics.radiusControl)

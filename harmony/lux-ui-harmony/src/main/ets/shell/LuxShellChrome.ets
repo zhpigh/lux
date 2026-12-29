@@ -15,7 +15,7 @@ import { LuxBrandMotion } from '../components/LuxBrandMotion';
 import { LuxIcon } from '../components/LuxIcon';
 import { LuxBackButton } from '../components/LuxListRow';
 import { LuxSegmentedControl } from '../components/LuxSegmentedControl';
-import { LUX_LOCALE_CODE_KEY, luxStr } from '../tokens/LuxLocale';
+import { isLuxLocaleRtl, LUX_IS_RTL_KEY, LUX_LOCALE_CODE_KEY, luxStr } from '../tokens/LuxLocale';
 import { cycleLuxThemeMode, LuxThemeMode } from '../tokens/LuxTheme';
 import {
   LUX_DARK_PALETTE,
@@ -40,6 +40,7 @@ export struct LuxSidebarNavRow {
   @Prop compactRail: boolean = false;
   @Prop isSettingsIcon: boolean = false;
   @Prop palette: LuxColorPalette = LUX_DARK_PALETTE;
+  @StorageProp(LUX_IS_RTL_KEY) private appIsRtl: boolean = false;
   onTap?: () => void;
 
   @State private hovered: boolean = false;
@@ -55,6 +56,7 @@ export struct LuxSidebarNavRow {
       })
       if (!this.compactRail) {
         Text(this.item.label)
+          .textAlign(TextAlign.Start)
           .fontSize(LuxTypography.navItemSize)
           .fontWeight(this.active ? FontWeight.Medium : FontWeight.Regular)
           .fontFamily(LuxTypography.fontFamilySans)
@@ -64,6 +66,7 @@ export struct LuxSidebarNavRow {
           .layoutWeight(1)
       }
     }
+    .direction(this.appIsRtl ? Direction.Rtl : Direction.Ltr)
     .width(this.compactRail ? LuxMetrics.navItemHeight : '100%')
     .height(LuxMetrics.navItemHeight)
     .padding({
@@ -245,12 +248,15 @@ export struct LuxPhoneTopBar {
           Blank()
         }
         .width('100%')
+        .direction(isLuxLocaleRtl(this.activeLocale()) ? Direction.Rtl : Direction.Ltr)
         .height(LuxHarmonyOptics.topBandOpaqueGuardHeight)
         .padding({ left: LuxMetrics.space2, right: LuxMetrics.space4 })
         .alignItems(VerticalAlign.Center)
 
         if (this.pageTitle.length > 0) {
           Text(this.pageTitle)
+            .textAlign(TextAlign.Start)
+            .direction(isLuxLocaleRtl(this.activeLocale()) ? Direction.Rtl : Direction.Ltr)
             .fontSize(LuxTypography.displaySize)
             .fontWeight(FontWeight.Medium)
             .fontFamily(LuxTypography.fontFamilySans)
@@ -279,6 +285,7 @@ export struct LuxPhoneTopBar {
             .textOverflow({ overflow: TextOverflow.Ellipsis })
         }
         .width('100%')
+        .direction(isLuxLocaleRtl(this.activeLocale()) ? Direction.Rtl : Direction.Ltr)
         .height(LuxHarmonyOptics.topBandOpaqueGuardHeight)
         .padding({ left: LuxMetrics.space4, right: LuxMetrics.space4 })
         .alignItems(VerticalAlign.Center)
@@ -301,6 +308,7 @@ export struct LuxPhoneBottomBar {
   @Prop bottomSafeInsetVp: number = 0;
   @Prop palette: LuxColorPalette = LUX_DARK_PALETTE;
   @Prop hairlineWidth: number = LuxMetrics.hairlineWidth;
+  @StorageProp(LUX_IS_RTL_KEY) private appIsRtl: boolean = false;
   onSelectNav?: (id: string) => void;
 
   build() {
@@ -340,10 +348,11 @@ export struct LuxPhoneBottomBar {
               }
             })
           },
-          (item: LuxNavItem) => item.id
+          (item: LuxNavItem) => `${item.id}_${item.label}`
         )
       }
       .width('100%')
+      .direction(this.appIsRtl ? Direction.Rtl : Direction.Ltr)
       .height(LuxTokens.FormFactors.phoneTabBarHeight)
     }
     .width('100%')

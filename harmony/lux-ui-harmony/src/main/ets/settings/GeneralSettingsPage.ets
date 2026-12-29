@@ -20,6 +20,7 @@ import { LuxSegmentedControl, LuxSegmentOption } from '../components/LuxSegmente
 import { LuxSwitch } from '../components/LuxSwitch';
 import { luxUiText } from '../tokens/LuxHarmonyI18n';
 import {
+  isLuxLocaleRtl,
   LUX_LOCALE_CODE_KEY,
   LuxLocaleCatalog,
   LuxLocaleInfo,
@@ -94,15 +95,20 @@ export struct GeneralSettingsPage {
       Column({ space: LuxMetrics.space5 }) {
         Column({ space: LuxMetrics.space1 }) {
           Text(luxStr(this.activeLocale(), 'settingsGeneral'))
+            .width('100%')
+            .textAlign(TextAlign.Start)
             .fontSize(LuxTypography.pageTitleSize)
             .fontWeight(FontWeight.Medium)
             .fontFamily(LuxTypography.fontFamilySans)
             .fontColor(this.palette.textPrimary)
           Text(luxStr(this.activeLocale(), 'settingsGeneralSubtitle'))
+            .width('100%')
+            .textAlign(TextAlign.Start)
             .fontSize(LuxTypography.captionSize)
             .fontFamily(LuxTypography.fontFamilySans)
             .fontColor(this.palette.textSecondary)
         }
+        .direction(isLuxLocaleRtl(this.activeLocale()) ? Direction.Rtl : Direction.Ltr)
         .alignItems(HorizontalAlign.Start)
         .width('100%')
 

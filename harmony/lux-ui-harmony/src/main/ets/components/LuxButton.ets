@@ -8,6 +8,7 @@
  * License: MIT OR Apache-2.0
  */
 
+import { LUX_IS_RTL_KEY } from '../tokens/LuxLocale';
 import {
   LUX_DARK_PALETTE,
   LuxColorPalette,
@@ -33,6 +34,7 @@ export struct LuxButton {
   @Prop fullWidth: boolean = false;
   @Prop disabled: boolean = false;
   @Prop loading: boolean = false;
+  @StorageProp(LUX_IS_RTL_KEY) private appIsRtl: boolean = false;
   onAction?: () => void;
 
   @State private isHovered: boolean = false;
@@ -154,6 +156,7 @@ export struct LuxButton {
         }
       }
       .opacity(this.loading ? 0 : LuxHarmonyOptics.solidAlpha)
+      .direction(this.appIsRtl ? Direction.Rtl : Direction.Ltr)
       .justifyContent(FlexAlign.Center)
       .alignItems(VerticalAlign.Center)
 

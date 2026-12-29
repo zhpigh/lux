@@ -3,11 +3,12 @@
  *
  * Parses headings (# / ## / ###), unordered bullets (- / *), blockquotes (>),
  * horizontal rules (---), fenced monospace code blocks (```), and body paragraphs
- * with zero WebView dependencies.
+ * reactively in build() with content-inclusive ForEach keys and explicit RTL alignment.
  *
  * License: MIT OR Apache-2.0
  */
 
+import { LUX_IS_RTL_KEY } from '../tokens/LuxLocale';
 import {
   LUX_DARK_PALETTE,
   LuxColorPalette,
@@ -36,7 +37,8 @@ function parseMarkdownBlocks(source: string): MdBlock[] {
 
     if (trimmed.startsWith('```')) {
       if (inCode) {
-        blocks.push({ id: `md_${seq++}`, kind: 'code', text: codeLines.join('\n') });
+        const codeTxt: string = codeLines.join('\n');
+        blocks.push({ id: `${seq++}_code_${codeTxt}`, kind: 'code', text: codeTxt });
         codeLines = [];
         inCode = false;
       } else {
@@ -54,24 +56,30 @@ function parseMarkdownBlocks(source: string): MdBlock[] {
       continue;
     }
     if (trimmed === '---' || trimmed === '***') {
-      blocks.push({ id: `md_${seq++}`, kind: 'divider', text: '' });
+      blocks.push({ id: `${seq++}_div`, kind: 'divider', text: '' });
     } else if (trimmed.startsWith('### ')) {
-      blocks.push({ id: `md_${seq++}`, kind: 'h3', text: trimmed.substring(4) });
+      const txt: string = trimmed.substring(4);
+      blocks.push({ id: `${seq++}_h3_${txt}`, kind: 'h3', text: txt });
     } else if (trimmed.startsWith('## ')) {
-      blocks.push({ id: `md_${seq++}`, kind: 'h2', text: trimmed.substring(3) });
+      const txt: string = trimmed.substring(3);
+      blocks.push({ id: `${seq++}_h2_${txt}`, kind: 'h2', text: txt });
     } else if (trimmed.startsWith('# ')) {
-      blocks.push({ id: `md_${seq++}`, kind: 'h1', text: trimmed.substring(2) });
+      const txt: string = trimmed.substring(2);
+      blocks.push({ id: `${seq++}_h1_${txt}`, kind: 'h1', text: txt });
     } else if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
-      blocks.push({ id: `md_${seq++}`, kind: 'bullet', text: trimmed.substring(2) });
+      const txt: string = trimmed.substring(2);
+      blocks.push({ id: `${seq++}_li_${txt}`, kind: 'bullet', text: txt });
     } else if (trimmed.startsWith('> ')) {
-      blocks.push({ id: `md_${seq++}`, kind: 'quote', text: trimmed.substring(2) });
+      const txt: string = trimmed.substring(2);
+      blocks.push({ id: `${seq++}_qt_${txt}`, kind: 'quote', text: txt });
     } else {
-      blocks.push({ id: `md_${seq++}`, kind: 'paragraph', text: trimmed });
+      blocks.push({ id: `${seq++}_p_${trimmed}`, kind: 'paragraph', text: trimmed });
     }
   }
 
   if (inCode && codeLines.length > 0) {
-    blocks.push({ id: `md_${seq++}`, kind: 'code', text: codeLines.join('\n') });
+    const codeTxt: string = codeLines.join('\n');
+    blocks.push({ id: `${seq++}_code_${codeTxt}`, kind: 'code', text: codeTxt });
   }
   return blocks;
 }
@@ -81,6 +89,7 @@ export struct LuxMarkdownView {
   @Prop markdown: string = '';
   @Prop palette: LuxColorPalette = LUX_DARK_PALETTE;
   @Prop hairlineWidth: number = LuxMetrics.hairlineWidth;
+  @StorageProp(LUX_IS_RTL_KEY) private appIsRtl: boolean = false;
 
   build() {
     Column({ space: LuxMetrics.space2 }) {
@@ -89,18 +98,24 @@ export struct LuxMarkdownView {
         (block: MdBlock) => {
           if (block.kind === 'h1') {
             Text(block.text)
+              .width('100%')
+              .textAlign(TextAlign.Start)
               .fontSize(LuxTypography.pageTitleSize)
               .fontWeight(FontWeight.Medium)
               .fontFamily(LuxTypography.fontFamilySans)
               .fontColor(this.palette.textPrimary)
           } else if (block.kind === 'h2') {
             Text(block.text)
+              .width('100%')
+              .textAlign(TextAlign.Start)
               .fontSize(LuxTypography.sectionTitleSize)
               .fontWeight(FontWeight.Medium)
               .fontFamily(LuxTypography.fontFamilySans)
               .fontColor(this.palette.textPrimary)
           } else if (block.kind === 'h3') {
             Text(block.text)
+              .width('100%')
+              .textAlign(TextAlign.Start)
               .fontSize(LuxTypography.bodySize)
               .fontWeight(FontWeight.Medium)
               .fontFamily(LuxTypography.fontFamilySans)
@@ -114,12 +129,14 @@ export struct LuxMarkdownView {
                 .backgroundColor(this.palette.textMuted)
                 .margin({ top: LuxMetrics.space2 })
               Text(block.text)
+                .textAlign(TextAlign.Start)
                 .fontSize(LuxTypography.navItemSize)
                 .fontFamily(LuxTypography.fontFamilySans)
                 .fontColor(this.palette.textSecondary)
                 .layoutWeight(1)
             }
             .width('100%')
+            .direction(this.appIsRtl ? Direction.Rtl : Direction.Ltr)
             .alignItems(VerticalAlign.Top)
           } else if (block.kind === 'quote') {
             Row({ space: LuxMetrics.space3 }) {
@@ -129,16 +146,19 @@ export struct LuxMarkdownView {
                 .backgroundColor(this.palette.borderStrong)
                 .borderRadius(LuxMetrics.radiusCapsule)
               Text(block.text)
+                .textAlign(TextAlign.Start)
                 .fontSize(LuxTypography.navItemSize)
                 .fontFamily(LuxTypography.fontFamilySans)
                 .fontColor(this.palette.textSecondary)
                 .layoutWeight(1)
             }
             .width('100%')
+            .direction(this.appIsRtl ? Direction.Rtl : Direction.Ltr)
             .padding({ top: LuxMetrics.space1, bottom: LuxMetrics.space1 })
           } else if (block.kind === 'code') {
             Text(block.text)
               .width('100%')
+              .textAlign(TextAlign.Start)
               .fontSize(LuxTypography.captionSize)
               .fontFamily(LuxTypography.fontFamilyMono)
               .fontColor(this.palette.textPrimary)
@@ -158,15 +178,18 @@ export struct LuxMarkdownView {
               .margin({ top: LuxMetrics.space1, bottom: LuxMetrics.space1 })
           } else {
             Text(block.text)
+              .width('100%')
+              .textAlign(TextAlign.Start)
               .fontSize(LuxTypography.navItemSize)
               .fontFamily(LuxTypography.fontFamilySans)
               .fontColor(this.palette.textSecondary)
           }
         },
-        (block: MdBlock) => block.id
+        (block: MdBlock, idx: number) => `${idx}_${block.id}`
       )
     }
     .width('100%')
+    .direction(this.appIsRtl ? Direction.Rtl : Direction.Ltr)
     .alignItems(HorizontalAlign.Start)
   }
 }

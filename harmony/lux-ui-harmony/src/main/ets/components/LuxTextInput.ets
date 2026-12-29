@@ -10,6 +10,7 @@
  * License: MIT OR Apache-2.0
  */
 
+import { LUX_IS_RTL_KEY } from '../tokens/LuxLocale';
 import {
   LUX_DARK_PALETTE,
   LuxColorPalette,
@@ -31,6 +32,7 @@ export struct LuxTextInput {
   @Prop mobileTouchHeight: boolean = false;
   @Prop isPassword: boolean = false;
   @Prop disabled: boolean = false;
+  @StorageProp(LUX_IS_RTL_KEY) private appIsRtl: boolean = false;
   onValueChange?: (nextValue: string) => void;
   onSubmitValue?: (value: string) => void;
 
@@ -87,6 +89,7 @@ export struct LuxTextInput {
           })
       }
       .width('100%')
+      .direction(this.appIsRtl ? Direction.Rtl : Direction.Ltr)
       .height(this.mobileTouchHeight ? LuxMetrics.touchMinHeight : LuxMetrics.btnMdHeight)
       .padding({ left: LuxMetrics.space3, right: LuxMetrics.space3 })
       .backgroundColor(this.palette.bgInput)

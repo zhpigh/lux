@@ -10,7 +10,7 @@
  * License: MIT OR Apache-2.0
  */
 
-import { LUX_LOCALE_CODE_KEY, luxStr } from '../tokens/LuxLocale';
+import { LUX_IS_RTL_KEY, LUX_LOCALE_CODE_KEY, luxStr } from '../tokens/LuxLocale';
 import {
   LUX_DARK_PALETTE,
   LuxColorPalette,
@@ -36,6 +36,7 @@ export struct LuxModal {
   @Prop confirmVariant: LuxButtonVariant = 'primary';
   @Prop dismissOnBackdrop: boolean = true;
   @StorageProp(LUX_LOCALE_CODE_KEY) private appLocale: string = 'zh-Hans';
+  @StorageProp(LUX_IS_RTL_KEY) private appIsRtl: boolean = false;
   @BuilderParam body: () => void = this.defaultBody;
   onCancel?: () => void;
   onConfirm?: () => void;
@@ -116,6 +117,7 @@ export struct LuxModal {
             })
           }
           .width('100%')
+          .direction(this.appIsRtl ? Direction.Rtl : Direction.Ltr)
           .padding({
             top: LuxMetrics.space5,
             left: LuxMetrics.space6,
@@ -179,6 +181,7 @@ export struct LuxModal {
             }
           }
           .width('100%')
+          .direction(this.appIsRtl ? Direction.Rtl : Direction.Ltr)
           .padding({
             top: LuxMetrics.space4,
             left: LuxMetrics.space6,

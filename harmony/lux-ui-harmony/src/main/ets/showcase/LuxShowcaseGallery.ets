@@ -1,10 +1,10 @@
 /**
- * LuxShowcaseGallery.ets — Modular Components Gallery for LuxShowcasePage.
+ * LuxShowcaseGallery.ets — Responsive 3-Form Components Gallery for LuxShowcasePage.
  *
- * Showcases v2.0 3-form-factor controls, 6-state capture preset bar,
- * dual-semantic LuxSwitch (monochrome + semanticGreen), 195-icon catalog
- * (spirits + 3rd-party brands + multi-color flags), LuxTable, LuxBadge/LuxKeycap,
- * LuxAvatar, LuxQrCode, LuxMarkdownView, and true floating LuxAdaptiveMenu.
+ * - Tablet & PC 2in1: Full-width balanced 2-column grid (zero blank right void).
+ * - Phone: Clean single-column layout with concise 'Lux UI' title and scrollable filter bar.
+ * - Full RTL direction propagation on every Row/Flex, 8 Spirit+AI icons (22vp) + 8 flags (28vp),
+ *   dual-semantic switches, structured LuxTable, LuxMarkdownView, and LuxQrCode.
  *
  * License: MIT OR Apache-2.0
  */
@@ -27,14 +27,8 @@ import { LuxTable, LuxTableColumn, LuxTableRow } from '../components/LuxTable';
 import { LuxTextInput } from '../components/LuxTextInput';
 import { LuxFormFactor } from '../shell/LuxShellTypes';
 import { luxUiText } from '../tokens/LuxHarmonyI18n';
-import { luxBidiIsolateLtr, luxStr } from '../tokens/LuxLocale';
-import {
-  LUX_DARK_PALETTE,
-  LuxColorPalette,
-  LuxIconMetrics,
-  LuxMetrics,
-  LuxTypography
-} from '../tokens/LuxTokens';
+import { isLuxLocaleRtl, luxBidiIsolateLtr, luxStr } from '../tokens/LuxLocale';
+import { LUX_DARK_PALETTE, LuxColorPalette, LuxMetrics, LuxTypography } from '../tokens/LuxTokens';
 
 export type LuxCaptureState =
   | 'dark-zh'
@@ -53,11 +47,18 @@ const CAPTURE_STATE_FILTERS: LuxFilterOption[] = [
   { id: 'settings-dark', label: 'settings-dark' }
 ];
 
-const SHOWCASE_FLAG_KEYS: string[] = ['flag.CN', 'flag.US', 'flag.JP', 'flag.DE', 'flag.GB', 'flag.AE'];
 const SHOWCASE_BRAND_KEYS: string[] = [
   'ori.markMono', 'emo.markMono', 'flx.markMono', 'jvs.markMono',
   'thirdParty.openai', 'thirdParty.claude', 'thirdParty.gemini', 'thirdParty.feishu'
 ];
+
+const SHOWCASE_FLAG_KEYS: string[] = [
+  'flag.CN', 'flag.US', 'flag.JP', 'flag.SG',
+  'flag.KR', 'flag.DE', 'flag.GB', 'flag.AE'
+];
+
+const BRAND_ICON_SIZE_VP: number = 22;
+const FLAG_ICON_SIZE_VP: number = 28;
 
 @Component
 export struct LuxShowcaseComponentsGallery {
@@ -83,6 +84,10 @@ export struct LuxShowcaseComponentsGallery {
 
   private isPhone(): boolean {
     return this.formFactor === 'phone';
+  }
+
+  private layoutDir(): Direction {
+    return isLuxLocaleRtl(this.locale) ? Direction.Rtl : Direction.Ltr;
   }
 
   private formFactorOptions(): LuxSegmentOption[] {
@@ -121,11 +126,219 @@ export struct LuxShowcaseComponentsGallery {
     return `## ${luxUiText(this.locale, 'markdownSampleTitle')}\n- ${luxUiText(this.locale, 'markdownSampleBullet1')}\n- ${luxUiText(this.locale, 'markdownSampleBullet2')}`;
   }
 
+  @Builder
+  private renderControlsCard() {
+    LuxCard({ palette: this.palette, hairlineWidth: this.hairlineWidth }) {
+      Column({ space: LuxMetrics.space3 }) {
+        Row({ space: LuxMetrics.space2 }) {
+          LuxBrandMotion({
+            brandSize: LuxMetrics.navItemHeight,
+            palette: this.palette,
+            reducedMotion: this.reducedMotion,
+            onBrandClick: () => { if (this.onNotify) { this.onNotify(luxUiText(this.locale, 'tapBrandHint')); } }
+          })
+          LuxAvatar({ initials: 'LY', statusTone: 'success', palette: this.palette, hairlineWidth: this.hairlineWidth })
+          LuxBadge({ label: luxBidiIsolateLtr('v2.0'), tone: 'info', palette: this.palette })
+          LuxKeycap({ label: 'Ctrl+K', palette: this.palette, hairlineWidth: this.hairlineWidth })
+          Blank()
+          LuxStatusDot({ tone: 'success', palette: this.palette })
+          LuxStatusDot({ tone: 'warning', palette: this.palette })
+          LuxStatusDot({ tone: 'danger', palette: this.palette })
+        }
+        .width('100%')
+        .direction(this.layoutDir())
+        .alignItems(VerticalAlign.Center)
+
+        Row({ space: LuxMetrics.space3 }) {
+          Column({ space: LuxMetrics.segGap }) {
+            Text(luxUiText(this.locale, 'masterSwitchLabel'))
+              .width('100%')
+              .textAlign(TextAlign.Start)
+              .fontSize(LuxTypography.navItemSize)
+              .fontWeight(FontWeight.Medium)
+              .fontFamily(LuxTypography.fontFamilySans)
+              .fontColor(this.palette.textPrimary)
+            Text(luxUiText(this.locale, 'masterSwitchDesc'))
+              .width('100%')
+              .textAlign(TextAlign.Start)
+              .fontSize(LuxTypography.microSize)
+              .fontFamily(LuxTypography.fontFamilySans)
+              .fontColor(this.palette.textMuted)
+          }
+          .direction(this.layoutDir())
+          .alignItems(HorizontalAlign.Start)
+          .layoutWeight(1)
+
+          LuxSwitch({
+            checked: this.monoSwitchOn,
+            tone: 'monochrome',
+            palette: this.palette,
+            reducedMotion: this.reducedMotion,
+            onToggle: (next: boolean) => { this.monoSwitchOn = next; }
+          })
+          LuxSwitch({
+            checked: this.masterPowerOn,
+            tone: 'semanticGreen',
+            palette: this.palette,
+            reducedMotion: this.reducedMotion,
+            onToggle: (next: boolean) => { this.masterPowerOn = next; }
+          })
+        }
+        .width('100%')
+        .direction(this.layoutDir())
+        .alignItems(VerticalAlign.Center)
+
+        LuxTextInput({
+          value: this.sampleInput,
+          placeholder: luxUiText(this.locale, 'searchPlaceholder'),
+          leadingIcon: 'search',
+          mobileTouchHeight: this.isPhone(),
+          palette: this.palette,
+          hairlineWidth: this.hairlineWidth,
+          onValueChange: (val: string) => { this.sampleInput = val; }
+        })
+
+        LuxProgressBar({
+          percent: 72,
+          palette: this.palette,
+          quotaMode: true,
+          label: luxStr(this.locale, 'quotaRemaining'),
+          valueText: luxBidiIsolateLtr('72%')
+        })
+
+        Flex({ wrap: FlexWrap.Wrap, alignItems: ItemAlign.Center }) {
+          Row() {
+            LuxButton({
+              label: luxUiText(this.locale, 'primaryCta'),
+              variant: 'primary',
+              buttonSize: 'sm',
+              palette: this.palette,
+              onAction: () => { if (this.onOpenModal) { this.onOpenModal(); } }
+            })
+          }.margin({ right: LuxMetrics.space2, bottom: LuxMetrics.space2 })
+
+          Row() {
+            LuxAdaptiveMenu({
+              open: this.menuOpen,
+              sheetTitle: luxUiText(this.locale, 'openPopMenu'),
+              isPhone: this.isPhone(),
+              items: this.demoMenuItems(),
+              palette: this.palette,
+              hairlineWidth: this.hairlineWidth,
+              onOpenChange: (nextOpen: boolean) => { this.menuOpen = nextOpen; },
+              onSelect: (id: string) => { if (this.onNotify) { this.onNotify(id); } }
+            }) {
+              LuxButton({
+                label: luxUiText(this.locale, 'openPopMenu'),
+                icon: 'chevronDown',
+                variant: 'secondary',
+                buttonSize: 'sm',
+                palette: this.palette,
+                hairlineWidth: this.hairlineWidth,
+                onAction: () => { this.menuOpen = !this.menuOpen; }
+              })
+            }
+          }.margin({ right: LuxMetrics.space2, bottom: LuxMetrics.space2 })
+
+          Row() {
+            LuxButton({
+              label: luxUiText(this.locale, 'openSheet'),
+              variant: 'secondary',
+              buttonSize: 'sm',
+              palette: this.palette,
+              hairlineWidth: this.hairlineWidth,
+              onAction: () => { if (this.onOpenSheet) { this.onOpenSheet(); } }
+            })
+          }.margin({ right: LuxMetrics.space2, bottom: LuxMetrics.space2 })
+
+          if (this.formFactor === 'pc2in1') {
+            Row() {
+              LuxButton({
+                label: luxUiText(this.locale, 'openCmdk'),
+                icon: 'search',
+                variant: 'ghost',
+                buttonSize: 'sm',
+                palette: this.palette,
+                onAction: () => { if (this.onOpenCmdk) { this.onOpenCmdk(); } }
+              })
+            }.margin({ bottom: LuxMetrics.space2 })
+          }
+        }
+        .width('100%')
+        .direction(this.layoutDir())
+      }
+      .width('100%')
+    }
+  }
+
+  @Builder
+  private renderIconsCatalogCard() {
+    LuxCard({ palette: this.palette, hairlineWidth: this.hairlineWidth }) {
+      Column({ space: LuxMetrics.space3 }) {
+        Flex({ wrap: FlexWrap.Wrap, alignItems: ItemAlign.Center }) {
+          ForEach(SHOWCASE_BRAND_KEYS, (key: string) => {
+            Row() {
+              LuxIcon({ name: key, iconSize: BRAND_ICON_SIZE_VP, iconColor: this.palette.textPrimary })
+            }.margin({ right: LuxMetrics.space3, bottom: LuxMetrics.space2 })
+          }, (key: string) => `${key}_${this.captureState}`)
+        }
+        .width('100%')
+        .direction(this.layoutDir())
+
+        Flex({ wrap: FlexWrap.Wrap, alignItems: ItemAlign.Center }) {
+          ForEach(SHOWCASE_FLAG_KEYS, (key: string) => {
+            Row() {
+              LuxIcon({ name: key, iconSize: FLAG_ICON_SIZE_VP, iconColor: this.palette.textPrimary })
+            }.margin({ right: LuxMetrics.space3, bottom: LuxMetrics.space2 })
+          }, (key: string) => `${key}_${this.captureState}`)
+        }
+        .width('100%')
+        .direction(this.layoutDir())
+      }
+      .width('100%')
+    }
+  }
+
+  @Builder
+  private renderDataAndNotesColumn() {
+    Column({ space: LuxMetrics.space4 }) {
+      LuxTable({
+        columns: this.tableColumns(),
+        rows: this.tableRows(),
+        selectedRowId: this.selectedNodeId,
+        palette: this.palette,
+        hairlineWidth: this.hairlineWidth,
+        onSelectRow: (id: string) => { this.selectedNodeId = id; }
+      })
+
+      LuxCard({ palette: this.palette, hairlineWidth: this.hairlineWidth }) {
+        Row({ space: LuxMetrics.space4 }) {
+          Column() {
+            LuxMarkdownView({ markdown: this.sampleMarkdown(), palette: this.palette, hairlineWidth: this.hairlineWidth })
+          }.layoutWeight(1)
+
+          LuxQrCode({
+            payload: 'lux-ui://harmony-v2/pair',
+            qrSize: 96,
+            caption: luxUiText(this.locale, 'qrPairHint'),
+            palette: this.palette,
+            hairlineWidth: this.hairlineWidth
+          })
+        }
+        .width('100%')
+        .direction(this.layoutDir())
+        .alignItems(VerticalAlign.Center)
+      }
+    }
+    .width('100%')
+  }
+
   build() {
     Scroll() {
       Column({ space: LuxMetrics.space4 }) {
         Row({ space: LuxMetrics.space3 }) {
-          Text(luxUiText(this.locale, 'showcaseTitle'))
+          Text(luxUiText(this.locale, this.isPhone() ? 'showcaseTitleCompact' : 'showcaseTitle'))
+            .textAlign(TextAlign.Start)
             .fontSize(this.isPhone() ? LuxTypography.sectionTitleSize : LuxTypography.pageTitleSize)
             .fontWeight(FontWeight.Medium)
             .fontFamily(LuxTypography.fontFamilySans)
@@ -139,211 +352,44 @@ export struct LuxShowcaseComponentsGallery {
             selectedId: this.formFactor === 'foldable' ? 'tablet' : this.formFactor,
             palette: this.palette,
             reducedMotion: this.reducedMotion,
-            onSelect: (id: string) => {
-              if (this.onChangeFormFactor) {
-                this.onChangeFormFactor(id as LuxFormFactor);
-              }
-            }
+            onSelect: (id: string) => { if (this.onChangeFormFactor) { this.onChangeFormFactor(id as LuxFormFactor); } }
           })
         }
         .width('100%')
+        .direction(this.layoutDir())
+        .alignItems(VerticalAlign.Center)
 
         LuxFilterBar({
           options: CAPTURE_STATE_FILTERS,
           selectedId: this.captureState,
           palette: this.palette,
           hairlineWidth: this.hairlineWidth,
-          onSelect: (id: string) => {
-            if (this.onApplyCaptureState) {
-              this.onApplyCaptureState(id as LuxCaptureState);
-            }
-          }
+          onSelect: (id: string) => { if (this.onApplyCaptureState) { this.onApplyCaptureState(id as LuxCaptureState); } }
         })
 
-        LuxCard({ palette: this.palette, hairlineWidth: this.hairlineWidth }) {
-          Column({ space: LuxMetrics.space3 }) {
-            Row({ space: LuxMetrics.space2 }) {
-              LuxBrandMotion({
-                brandSize: LuxMetrics.navItemHeight,
-                palette: this.palette,
-                reducedMotion: this.reducedMotion,
-                onBrandClick: () => {
-                  if (this.onNotify) {
-                    this.onNotify(luxUiText(this.locale, 'tapBrandHint'));
-                  }
-                }
-              })
-              LuxAvatar({ initials: 'LY', statusTone: 'success', palette: this.palette, hairlineWidth: this.hairlineWidth })
-              LuxBadge({ label: luxBidiIsolateLtr('v2.0'), tone: 'info', palette: this.palette })
-              LuxKeycap({ label: 'Ctrl+K', palette: this.palette, hairlineWidth: this.hairlineWidth })
-              Blank()
-              LuxStatusDot({ tone: 'success', palette: this.palette })
-              LuxStatusDot({ tone: 'warning', palette: this.palette })
-              LuxStatusDot({ tone: 'danger', palette: this.palette })
-            }
-            .width('100%')
-            .alignItems(VerticalAlign.Center)
-
-            Row({ space: LuxMetrics.space3 }) {
-              Column({ space: LuxMetrics.segGap }) {
-                Text(luxUiText(this.locale, 'masterSwitchLabel'))
-                  .fontSize(LuxTypography.navItemSize)
-                  .fontWeight(FontWeight.Medium)
-                  .fontFamily(LuxTypography.fontFamilySans)
-                  .fontColor(this.palette.textPrimary)
-                Text(luxUiText(this.locale, 'masterSwitchDesc'))
-                  .fontSize(LuxTypography.microSize)
-                  .fontFamily(LuxTypography.fontFamilySans)
-                  .fontColor(this.palette.textMuted)
-              }
-              .alignItems(HorizontalAlign.Start)
-              .layoutWeight(1)
-
-              LuxSwitch({
-                checked: this.monoSwitchOn,
-                tone: 'monochrome',
-                palette: this.palette,
-                reducedMotion: this.reducedMotion,
-                onToggle: (next: boolean) => { this.monoSwitchOn = next; }
-              })
-              LuxSwitch({
-                checked: this.masterPowerOn,
-                tone: 'semanticGreen',
-                palette: this.palette,
-                reducedMotion: this.reducedMotion,
-                onToggle: (next: boolean) => { this.masterPowerOn = next; }
-              })
-            }
-            .width('100%')
-            .alignItems(VerticalAlign.Center)
-
-            LuxTextInput({
-              value: this.sampleInput,
-              placeholder: luxUiText(this.locale, 'searchPlaceholder'),
-              leadingIcon: 'search',
-              mobileTouchHeight: this.isPhone(),
-              palette: this.palette,
-              hairlineWidth: this.hairlineWidth,
-              onValueChange: (val: string) => { this.sampleInput = val; }
-            })
-
-            LuxProgressBar({
-              percent: 72,
-              palette: this.palette,
-              quotaMode: true,
-              label: luxStr(this.locale, 'quotaRemaining'),
-              valueText: luxBidiIsolateLtr('72%'),
-              resetHint: luxBidiIsolateLtr('3.5x DPR')
-            })
-
-            Row({ space: LuxMetrics.space2 }) {
-              LuxButton({
-                label: luxUiText(this.locale, 'primaryCta'),
-                variant: 'primary',
-                buttonSize: 'sm',
-                palette: this.palette,
-                onAction: () => { if (this.onOpenModal) { this.onOpenModal(); } }
-              })
-
-              LuxAdaptiveMenu({
-                open: this.menuOpen,
-                sheetTitle: luxUiText(this.locale, 'openPopMenu'),
-                isPhone: this.isPhone(),
-                items: this.demoMenuItems(),
-                palette: this.palette,
-                hairlineWidth: this.hairlineWidth,
-                onOpenChange: (nextOpen: boolean) => { this.menuOpen = nextOpen; },
-                onSelect: (id: string) => { if (this.onNotify) { this.onNotify(id); } }
-              }) {
-                LuxButton({
-                  label: luxUiText(this.locale, 'openPopMenu'),
-                  icon: 'chevronDown',
-                  variant: 'secondary',
-                  buttonSize: 'sm',
-                  palette: this.palette,
-                  hairlineWidth: this.hairlineWidth,
-                  onAction: () => { this.menuOpen = !this.menuOpen; }
-                })
-              }
-
-              LuxButton({
-                label: luxUiText(this.locale, 'openSheet'),
-                variant: 'secondary',
-                buttonSize: 'sm',
-                palette: this.palette,
-                hairlineWidth: this.hairlineWidth,
-                onAction: () => { if (this.onOpenSheet) { this.onOpenSheet(); } }
-              })
-
-              if (this.formFactor === 'pc2in1') {
-                LuxButton({
-                  label: luxUiText(this.locale, 'openCmdk'),
-                  icon: 'search',
-                  variant: 'ghost',
-                  buttonSize: 'sm',
-                  palette: this.palette,
-                  onAction: () => { if (this.onOpenCmdk) { this.onOpenCmdk(); } }
-                })
-              }
-            }
-            .width('100%')
-          }
-          .width('100%')
-        }
-
-        LuxCard({ palette: this.palette, hairlineWidth: this.hairlineWidth }) {
-          Column({ space: LuxMetrics.space3 }) {
-            Row({ space: LuxMetrics.space3 }) {
-              ForEach(SHOWCASE_BRAND_KEYS, (key: string) => {
-                LuxIcon({ name: key, iconSize: LuxIconMetrics.navIconSize, iconColor: this.palette.textPrimary })
-              }, (key: string) => key)
-            }
-            .width('100%')
-
-            Row({ space: LuxMetrics.space3 }) {
-              ForEach(SHOWCASE_FLAG_KEYS, (key: string) => {
-                LuxIcon({ name: key, iconSize: LuxIconMetrics.orbBrandSize, iconColor: this.palette.textPrimary })
-              }, (key: string) => key)
-            }
-            .width('100%')
-          }
-          .width('100%')
-        }
-
-        LuxTable({
-          columns: this.tableColumns(),
-          rows: this.tableRows(),
-          selectedRowId: this.selectedNodeId,
-          palette: this.palette,
-          hairlineWidth: this.hairlineWidth,
-          onSelectRow: (id: string) => { this.selectedNodeId = id; }
-        })
-
-        LuxCard({ palette: this.palette, hairlineWidth: this.hairlineWidth }) {
+        if (this.isPhone()) {
+          Column({ space: LuxMetrics.space4 }) {
+            this.renderControlsCard()
+            this.renderIconsCatalogCard()
+            this.renderDataAndNotesColumn()
+          }.width('100%')
+        } else {
           Row({ space: LuxMetrics.space4 }) {
-            Column() {
-              LuxMarkdownView({
-                markdown: this.sampleMarkdown(),
-                palette: this.palette,
-                hairlineWidth: this.hairlineWidth
-              })
-            }
-            .layoutWeight(1)
+            Column({ space: LuxMetrics.space4 }) {
+              this.renderControlsCard()
+              this.renderIconsCatalogCard()
+            }.layoutWeight(1).alignItems(HorizontalAlign.Start)
 
-            LuxQrCode({
-              payload: 'lux-ui://harmony-v2/pair',
-              qrSize: 96,
-              caption: luxUiText(this.locale, 'qrPairHint'),
-              palette: this.palette,
-              hairlineWidth: this.hairlineWidth
-            })
+            Column({ space: LuxMetrics.space4 }) {
+              this.renderDataAndNotesColumn()
+            }.layoutWeight(1).alignItems(HorizontalAlign.Start)
           }
           .width('100%')
-          .alignItems(VerticalAlign.Center)
+          .direction(this.layoutDir())
+          .alignItems(VerticalAlign.Top)
         }
       }
       .width('100%')
-      .constraintSize({ maxWidth: LuxMetrics.contentMaxWidth })
       .padding(this.isPhone() ? LuxMetrics.space4 : LuxMetrics.space6)
     }
     .align(Alignment.TopStart)

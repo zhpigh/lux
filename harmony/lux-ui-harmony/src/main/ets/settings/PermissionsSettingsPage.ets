@@ -12,7 +12,7 @@ import { LuxCard } from '../components/LuxCard';
 import { LuxListRow } from '../components/LuxListRow';
 import { LuxStatusDot } from '../components/LuxStatusDot';
 import { luxUiText } from '../tokens/LuxHarmonyI18n';
-import { LUX_LOCALE_CODE_KEY, luxStr } from '../tokens/LuxLocale';
+import { isLuxLocaleRtl, LUX_LOCALE_CODE_KEY, luxStr } from '../tokens/LuxLocale';
 import {
   LUX_DARK_PALETTE,
   LuxColorPalette,
@@ -104,6 +104,7 @@ export struct PermissionsSettingsPage {
             })
           }
           .width('100%')
+          .direction(isLuxLocaleRtl(this.activeLocale()) ? Direction.Rtl : Direction.Ltr)
           .alignItems(VerticalAlign.Center)
         }
         .alignItems(HorizontalAlign.Start)
@@ -156,7 +157,7 @@ export struct PermissionsSettingsPage {
                 .alignItems(VerticalAlign.Center)
               }
             },
-            (entry: LuxSystemPermissionEntry) => entry.id
+            (entry: LuxSystemPermissionEntry) => `${entry.id}_${this.activeLocale()}_${entry.granted ? '1' : '0'}`
           )
         }
       }

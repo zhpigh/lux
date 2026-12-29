@@ -13,7 +13,7 @@ import { LuxIcon } from '../components/LuxIcon';
 import { LuxListRow } from '../components/LuxListRow';
 import { LuxModal } from '../components/LuxModal';
 import { luxUiText } from '../tokens/LuxHarmonyI18n';
-import { LUX_LOCALE_CODE_KEY, luxBidiIsolateLtr, luxStr } from '../tokens/LuxLocale';
+import { isLuxLocaleRtl, LUX_LOCALE_CODE_KEY, luxBidiIsolateLtr, luxStr } from '../tokens/LuxLocale';
 import {
   LUX_DARK_PALETTE,
   LuxColorPalette,
@@ -45,15 +45,20 @@ export struct AdvancedSettingsPage {
         Column({ space: LuxMetrics.space4 }) {
           Column({ space: LuxMetrics.space1 }) {
             Text(luxStr(this.activeLocale(), 'settingsAdvanced'))
+              .width('100%')
+              .textAlign(TextAlign.Start)
               .fontSize(LuxTypography.pageTitleSize)
               .fontWeight(FontWeight.Medium)
               .fontFamily(LuxTypography.fontFamilySans)
               .fontColor(this.palette.textPrimary)
             Text(luxStr(this.activeLocale(), 'settingsAdvancedSubtitle'))
+              .width('100%')
+              .textAlign(TextAlign.Start)
               .fontSize(LuxTypography.captionSize)
               .fontFamily(LuxTypography.fontFamilySans)
               .fontColor(this.palette.textSecondary)
           }
+          .direction(isLuxLocaleRtl(this.activeLocale()) ? Direction.Rtl : Direction.Ltr)
           .alignItems(HorizontalAlign.Start)
           .width('100%')
 

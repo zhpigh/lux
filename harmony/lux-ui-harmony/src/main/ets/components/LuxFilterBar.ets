@@ -7,6 +7,7 @@
  * License: MIT OR Apache-2.0
  */
 
+import { LUX_IS_RTL_KEY } from '../tokens/LuxLocale';
 import {
   LUX_DARK_PALETTE,
   LuxColorPalette,
@@ -26,6 +27,7 @@ export struct LuxFilterBar {
   @Prop selectedId: string = '';
   @Prop palette: LuxColorPalette = LUX_DARK_PALETTE;
   @Prop hairlineWidth: number = LuxMetrics.hairlineWidth;
+  @StorageProp(LUX_IS_RTL_KEY) private appIsRtl: boolean = false;
   onSelect?: (id: string) => void;
 
   build() {
@@ -57,6 +59,7 @@ export struct LuxFilterBar {
                   )
               }
             }
+            .direction(this.appIsRtl ? Direction.Rtl : Direction.Ltr)
             .height(LuxMetrics.controlSmHeight)
             .padding({ left: LuxMetrics.space3, right: LuxMetrics.space3 })
             .backgroundColor(
@@ -77,12 +80,14 @@ export struct LuxFilterBar {
               }
             })
           },
-          (opt: LuxFilterOption) => opt.id
+          (opt: LuxFilterOption) => `${opt.id}_${opt.label}_${opt.count !== undefined ? opt.count : ''}`
         )
       }
+      .direction(this.appIsRtl ? Direction.Rtl : Direction.Ltr)
       .alignItems(VerticalAlign.Center)
     }
     .align(Alignment.TopStart)
+    .direction(this.appIsRtl ? Direction.Rtl : Direction.Ltr)
     .scrollable(ScrollDirection.Horizontal)
     .scrollBar(BarState.Off)
     .width('100%')
