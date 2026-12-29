@@ -8,10 +8,10 @@ import LuxTokens
 import SwiftUI
 
 public enum LuxShowcaseFixtures {
-    public static func navItems(locale: LuxLocaleEnv, tier: LuxStringTier = .default) -> [LuxNavItem] {
+    public static func navItems(locale: LuxLocaleEnv, tier: LuxStringTier = .compact) -> [LuxNavItem] {
         [
             LuxNavItem(id: "home", title: locale.string("settingsGeneral", tier: tier), iconKey: "home"),
-            LuxNavItem(id: "ai", title: locale.string("settingsAiModels", tier: tier), iconKey: "aiSpark", badgeCount: 3),
+            LuxNavItem(id: "ai", title: locale.string("settingsAiModels", tier: tier), iconKey: "aiSpark"),
             LuxNavItem(id: "mesh", title: locale.string("settingsMcpCli", tier: tier), iconKey: "mesh"),
             LuxNavItem(id: "logs", title: locale.string("settingsOpLog", tier: tier), iconKey: "history"),
         ]
@@ -55,7 +55,7 @@ public enum LuxShowcaseFixtures {
                             isEnabled: true,
                             quotas: [
                                 LuxQuotaDimension(id: "5h", labelKey: "quotaFiveHour", remainingPercent: 84, resetText: "2h 15m"),
-                                LuxQuotaDimension(id: "wk", labelKey: "quotaWeekly", remainingPercent: 62, resetText: "4d"),
+                                LuxQuotaDimension(id: "wk", labelKey: "quotaWeekly", remainingPercent: 88, resetText: "4d"),
                             ]
                         )
                     ]
@@ -235,11 +235,11 @@ public struct LuxDesktopShowcaseView: View {
                                 tone: .info
                             )
                             .frame(height: 44)
-                            HStack(spacing: CGFloat(LuxMetrics.space2)) {
+                            HStack(spacing: CGFloat(LuxMetrics.space1 + 2)) {
                                 ForEach(["flag.CN", "flag.US", "flag.JP", "flag.GB", "flag.DE", "flag.AE"], id: \.self) { flag in
-                                    LuxIcon(flag, role: .flag)
+                                    LuxIcon(flag, role: .custom(14))
                                 }
-                                Spacer()
+                                Spacer(minLength: CGFloat(LuxMetrics.space1))
                                 LuxFloatingOrbView(model: orbModel, spirit: .jvs)
                             }
                         }
@@ -248,14 +248,14 @@ public struct LuxDesktopShowcaseView: View {
 
                 LuxTable(
                     columns: [
-                        LuxTableColumn(id: "brand", title: "Brand"),
-                        LuxTableColumn(id: "endpoint", title: "Endpoint"),
+                        LuxTableColumn(id: "brand", title: locale.string("aiLocalTools")),
+                        LuxTableColumn(id: "endpoint", title: locale.string("tvConnected")),
                         LuxTableColumn(id: "rate", title: locale.string("quotaRemaining"), alignment: .trailing),
                     ],
                     rows: [
-                        LuxTableRow(id: "1", cells: ["ori · White Deer", locale.bidiIsolateLtr("10.0.0.1:443"), locale.bidiIsolateLtr("98%")]),
-                        LuxTableRow(id: "2", cells: ["flx · Kun", locale.bidiIsolateLtr("127.0.0.1:7890"), locale.bidiIsolateLtr("84%")]),
-                        LuxTableRow(id: "3", cells: ["jvs · Baize", locale.bidiIsolateLtr("127.0.0.1:39281"), locale.bidiIsolateLtr("62%")]),
+                        LuxTableRow(id: "1", cells: ["ori", locale.bidiIsolateLtr("10.0.0.1:443"), locale.bidiIsolateLtr("98%")]),
+                        LuxTableRow(id: "2", cells: ["flx", locale.bidiIsolateLtr("127.0.0.1:7890"), locale.bidiIsolateLtr("84%")]),
+                        LuxTableRow(id: "3", cells: ["jvs", locale.bidiIsolateLtr("127.0.0.1:39281"), locale.bidiIsolateLtr("62%")]),
                     ],
                     selectedRowID: "2"
                 )

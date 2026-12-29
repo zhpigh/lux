@@ -180,6 +180,11 @@ final class LuxUITests: XCTestCase {
         XCTAssertEqual(islandCtrl.state.phase, .paused)
         XCTAssertEqual(islandCtrl.lastAction, .takeoverImmediate)
 
+        let aiFixture = LuxShowcaseFixtures.aiState()
+        let primaryAccount = aiFixture.providers.first?.accounts.first
+        XCTAssertEqual(primaryAccount?.bottleneckQuota?.remainingPercent, 84)
+        XCTAssertEqual(primaryAccount?.quotas.first?.remainingPercent, 84)
+
         let qr = LuxQrMatrix(payload: "lux://pair/test")
         XCTAssertEqual(qr.dimension, 21)
         XCTAssertTrue(qr.modules[0][0])
