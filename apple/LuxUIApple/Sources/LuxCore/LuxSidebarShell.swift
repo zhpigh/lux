@@ -210,6 +210,7 @@ public struct LuxSidebarShell<MainContent: View>: View {
         HStack(spacing: 0) {
             ZStack {
                 LuxSidebarVisualEffectView(enableWindowDrag: true)
+                    .ignoresSafeArea(.container, edges: .top)
 
                 VStack(alignment: isCollapsed ? .center : .leading, spacing: theme.spacing.sm) {
                     brandHeader(sb: sb)
@@ -233,7 +234,7 @@ public struct LuxSidebarShell<MainContent: View>: View {
                     )
                 }
                 .padding(.horizontal, sb.contentHorizontalPadding)
-                .padding(.top, sb.headerTopPadding)
+                .padding(.top, LuxPalette.macTrafficLightTopInset + sb.headerTopPadding)
                 .padding(.bottom, theme.spacing.md)
             }
             .frame(width: effectiveWidth)
@@ -279,6 +280,7 @@ public struct LuxSidebarShell<MainContent: View>: View {
                 .offset(x: -sb.resizerHitWidth * 0.5)
             }
         }
+        .luxFullBleedWindowChrome()
     }
 
     private func brandHeader(sb: LuxComponentTokens.Sidebar) -> some View {

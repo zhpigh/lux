@@ -37,6 +37,7 @@ public struct LuxSettingsSplitView<DetailContent: View>: View {
         HStack(spacing: 0) {
             ZStack {
                 LuxSidebarVisualEffectView(enableWindowDrag: true)
+                    .ignoresSafeArea(.container, edges: .top)
 
                 VStack(alignment: .leading, spacing: theme.spacing.sm) {
                     Button(action: onBack) {
@@ -62,7 +63,7 @@ public struct LuxSettingsSplitView<DetailContent: View>: View {
                     Spacer(minLength: 0)
                 }
                 .padding(.horizontal, sb.contentHorizontalPadding)
-                .padding(.top, sb.headerTopPadding)
+                .padding(.top, LuxPalette.macTrafficLightTopInset + sb.headerTopPadding)
                 .padding(.bottom, theme.spacing.md)
             }
             .frame(width: settingsWidth)
@@ -100,6 +101,7 @@ public struct LuxSettingsSplitView<DetailContent: View>: View {
                 .offset(x: -sb.resizerHitWidth * 0.5)
             }
         }
+        .luxFullBleedWindowChrome()
     }
 
     private func settingsNavRow(item: LuxSidebarNavItem, sb: LuxComponentTokens.Sidebar) -> some View {

@@ -156,6 +156,25 @@ public struct LuxPalette: Equatable, Sendable {
     public let switchOnTrack: LuxColorToken
     public let switchOnKnob: LuxColorToken
 
+    // MARK: - macOS Chrome & Semantic Switch Tokens
+    /// Semantic green ON switch track (`statusSuccess`: `#30D158` dark / `#248A3D` light).
+    public static let semanticGreenOnTrack: LuxColorToken = LuxPalette.dark.statusSuccess
+    /// Pure white ON knob always paired with the semantic green track in both appearances.
+    public static let semanticGreenOnKnob = LuxColorToken(hex: 0xFFFFFF)
+    /// Top inset clearing native macOS traffic lights in full-bleed content views.
+    public static let macTrafficLightTopInset: CGFloat = LuxMetrics.macTrafficLightTopInset
+    /// Semantic surface tint layered over `NSVisualEffectView(.sidebar)`.
+    public static func macSidebarTint(for theme: LuxResolvedTheme) -> LuxColorToken {
+        let base = LuxPalette.resolve(theme: theme).bgSidebar
+        return LuxColorToken(r: base.red, g: base.green, b: base.blue, a: LuxMetrics.macSidebarTintOpacity)
+    }
+
+    #if os(macOS)
+    public var macSidebarTintNSColor: NSColor {
+        Self.macSidebarTint(for: resolvedTheme).nsColor
+    }
+    #endif
+
     // Strategy B Monochrome Primary CTA
     public let pillActive: LuxColorToken
     public let pillActiveText: LuxColorToken
