@@ -1,8 +1,8 @@
 /**
- * AdvancedSettingsPage.ets — Universal Settings Template #6: Advanced (高级).
+ * AdvancedSettingsPage.ets — Universal Settings Template #6: Advanced (v2.0 SSOT).
  *
- * Progressive Disclosure: diagnostic, cache, and HarmonyOS 3.5x DPR optical guard
- * details remain collapsed by default; destructive reset requires a solid LuxModal.
+ * Progressive Disclosure: diagnostic & display optics details remain collapsed
+ * by default; destructive reset requires a 100% solid LuxModal confirmation.
  *
  * License: MIT OR Apache-2.0
  */
@@ -12,6 +12,8 @@ import { LuxCard } from '../components/LuxCard';
 import { LuxIcon } from '../components/LuxIcon';
 import { LuxListRow } from '../components/LuxListRow';
 import { LuxModal } from '../components/LuxModal';
+import { luxUiText } from '../tokens/LuxHarmonyI18n';
+import { LUX_LOCALE_CODE_KEY, luxBidiIsolateLtr, luxStr } from '../tokens/LuxLocale';
 import {
   LUX_DARK_PALETTE,
   LuxColorPalette,
@@ -23,24 +25,31 @@ import {
 
 @Component
 export struct AdvancedSettingsPage {
+  @Prop locale: string = 'zh-Hans';
+  @Prop isPhone: boolean = false;
   @Prop palette: LuxColorPalette = LUX_DARK_PALETTE;
   @Prop hairlineWidth: number = LuxMetrics.hairlineWidth;
+  @StorageProp(LUX_LOCALE_CODE_KEY) private appLocale: string = 'zh-Hans';
   onResetDefaults?: () => void;
 
   @State private diagnosticsExpanded: boolean = false;
   @State private confirmResetOpen: boolean = false;
+
+  private activeLocale(): string {
+    return this.locale.length > 0 ? this.locale : this.appLocale;
+  }
 
   build() {
     Stack() {
       Scroll() {
         Column({ space: LuxMetrics.space4 }) {
           Column({ space: LuxMetrics.space1 }) {
-            Text('高级')
+            Text(luxStr(this.activeLocale(), 'settingsAdvanced'))
               .fontSize(LuxTypography.pageTitleSize)
               .fontWeight(FontWeight.Medium)
               .fontFamily(LuxTypography.fontFamilySans)
               .fontColor(this.palette.textPrimary)
-            Text('底层运行参数与诊断工具，平时默认折叠保持安静。')
+            Text(luxStr(this.activeLocale(), 'settingsAdvancedSubtitle'))
               .fontSize(LuxTypography.captionSize)
               .fontFamily(LuxTypography.fontFamilySans)
               .fontColor(this.palette.textSecondary)
@@ -54,8 +63,8 @@ export struct AdvancedSettingsPage {
             cardPadding: LuxMetrics.space2
           }) {
             LuxListRow({
-              title: '诊断与光学渲染详情',
-              subtitle: 'HarmonyOS 3.5× DPR 实底防护与发丝线参数',
+              title: luxUiText(this.activeLocale(), 'diagnosticsTitle'),
+              subtitle: luxUiText(this.activeLocale(), 'diagnosticsDesc'),
               showDivider: this.diagnosticsExpanded,
               palette: this.palette,
               hairlineWidth: this.hairlineWidth,
@@ -72,12 +81,14 @@ export struct AdvancedSettingsPage {
 
             if (this.diagnosticsExpanded) {
               Column({ space: LuxMetrics.space2 }) {
-                Text(`参考像素比：${LuxHarmonyOptics.referenceDpr}× · 发丝线 ${LuxHarmonyOptics.hairlineVp} vp (${LuxHarmonyOptics.hairlinePxAt35Dpr} px)`)
+                Text(luxBidiIsolateLtr(
+                  `${LuxHarmonyOptics.referenceDpr}x DPR · ${LuxHarmonyOptics.hairlineVp} vp (${LuxHarmonyOptics.hairlinePxAt35Dpr} px)`
+                ))
                   .fontSize(LuxTypography.captionSize)
                   .fontFamily(LuxTypography.fontFamilyMono)
                   .fontFeature(LuxTypography.tabularNumsFeature)
                   .fontColor(this.palette.textSecondary)
-                Text('主画布与浮层不透明度：100% 实底（防顶带漏色与文字穿透）')
+                Text(luxUiText(this.activeLocale(), 'diagnosticsOpaqueNote'))
                   .fontSize(LuxTypography.captionSize)
                   .fontFamily(LuxTypography.fontFamilySans)
                   .fontColor(this.palette.textSecondary)
@@ -99,14 +110,14 @@ export struct AdvancedSettingsPage {
             cardPadding: LuxMetrics.space2
           }) {
             LuxListRow({
-              title: '恢复默认设置',
-              subtitle: '重置本应用的外观、侧栏宽度与常规偏好，不影响个人数据。',
+              title: luxStr(this.activeLocale(), 'advResetDefaults'),
+              subtitle: luxStr(this.activeLocale(), 'advResetDefaultsDesc'),
               showDivider: false,
               palette: this.palette,
               hairlineWidth: this.hairlineWidth
             }) {
               LuxButton({
-                label: '恢复默认',
+                label: luxStr(this.activeLocale(), 'reset'),
                 variant: 'destructive',
                 buttonSize: 'sm',
                 palette: this.palette,
@@ -119,7 +130,7 @@ export struct AdvancedSettingsPage {
         }
         .width('100%')
         .constraintSize({ maxWidth: LuxMetrics.settingsMaxWidth })
-        .padding(LuxMetrics.space6)
+        .padding(this.isPhone ? LuxMetrics.space4 : LuxMetrics.space6)
         .alignItems(HorizontalAlign.Start)
       }
       .align(Alignment.TopStart)
@@ -129,11 +140,12 @@ export struct AdvancedSettingsPage {
 
       LuxModal({
         visible: this.confirmResetOpen,
-        title: '确认恢复默认设置？',
-        subtitle: '将重置当前应用的界面偏好与侧栏尺寸。',
-        cancelLabel: '取消',
-        confirmLabel: '确认重置',
+        title: luxUiText(this.activeLocale(), 'confirmResetTitle'),
+        subtitle: luxStr(this.activeLocale(), 'advResetDefaultsDesc'),
+        cancelLabel: luxStr(this.activeLocale(), 'cancel'),
+        confirmLabel: luxStr(this.activeLocale(), 'confirm'),
         confirmVariant: 'destructive',
+        compactMobile: this.isPhone,
         palette: this.palette,
         hairlineWidth: this.hairlineWidth,
         onCancel: () => {
@@ -146,7 +158,7 @@ export struct AdvancedSettingsPage {
           }
         }
       }) {
-        Text('已保存的本地账号与历史日志不会被删除。')
+        Text(luxUiText(this.activeLocale(), 'confirmResetBody'))
           .fontSize(LuxTypography.navItemSize)
           .fontFamily(LuxTypography.fontFamilySans)
           .fontColor(this.palette.textSecondary)

@@ -1,13 +1,16 @@
 /**
- * LuxModal.ets — 100% Solid Opaque Centered Modal Dialog.
+ * LuxModal.ets — 100% Solid Opaque Centered Modal & 540vp Tablet Form Sheet.
  *
- * Edge-to-edge full scrim overlay (compatible with HarmonyOS 3.5x DPR status bar).
- * Solid elevated surface (#222224 Dark / #FFFFFF Light), fixed header/footer,
- * scrollable body, compact 352vp max width on phone and 420/520vp on tablet/PC.
+ * Modes:
+ * - Compact mobile (`compactMobile`): 352vp max width
+ * - Default desktop (`sm`): 460vp width (`LuxMetrics.modalSmWidth`)
+ * - Wide (`wide`): 520vp width (`LuxMetrics.modalMdWidth`)
+ * - Tablet Form Sheet (`formSheet`): 540vp centered form sheet (`LuxMetrics.tabletFormSheetWidth`)
  *
  * License: MIT OR Apache-2.0
  */
 
+import { LUX_LOCALE_CODE_KEY, luxStr } from '../tokens/LuxLocale';
 import {
   LUX_DARK_PALETTE,
   LuxColorPalette,
@@ -27,10 +30,12 @@ export struct LuxModal {
   @Prop hairlineWidth: number = LuxMetrics.hairlineWidth;
   @Prop compactMobile: boolean = false;
   @Prop wide: boolean = false;
-  @Prop cancelLabel: string = '取消';
-  @Prop confirmLabel: string = '确认';
+  @Prop formSheet: boolean = false;
+  @Prop cancelLabel?: string = undefined;
+  @Prop confirmLabel?: string = undefined;
   @Prop confirmVariant: LuxButtonVariant = 'primary';
   @Prop dismissOnBackdrop: boolean = true;
+  @StorageProp(LUX_LOCALE_CODE_KEY) private appLocale: string = 'zh-Hans';
   @BuilderParam body: () => void = this.defaultBody;
   onCancel?: () => void;
   onConfirm?: () => void;
@@ -43,7 +48,24 @@ export struct LuxModal {
     if (this.compactMobile) {
       return LuxMetrics.mobileModalMaxWidth;
     }
+    if (this.formSheet) {
+      return LuxMetrics.tabletFormSheetWidth;
+    }
     return this.wide ? LuxMetrics.modalMdWidth : LuxMetrics.modalSmWidth;
+  }
+
+  private resolvedCancelLabel(): string {
+    if (this.cancelLabel !== undefined) {
+      return this.cancelLabel;
+    }
+    return luxStr(this.appLocale, 'cancel');
+  }
+
+  private resolvedConfirmLabel(): string {
+    if (this.confirmLabel !== undefined) {
+      return this.confirmLabel;
+    }
+    return luxStr(this.appLocale, 'confirm');
   }
 
   build() {
@@ -116,7 +138,7 @@ export struct LuxModal {
             })
           }
           .align(Alignment.TopStart)
-          .constraintSize({ maxHeight: LuxMetrics.modalMdWidth })
+          .constraintSize({ maxHeight: this.formSheet ? LuxMetrics.tabletFormSheetWidth : LuxMetrics.modalMdWidth })
           .scrollBar(BarState.Off)
 
           // Hairline divider + fixed footer
@@ -127,9 +149,9 @@ export struct LuxModal {
 
           Row({ space: LuxMetrics.space2 }) {
             Blank()
-            if (this.cancelLabel.length > 0) {
+            if (this.resolvedCancelLabel().length > 0) {
               LuxButton({
-                label: this.cancelLabel,
+                label: this.resolvedCancelLabel(),
                 variant: 'secondary',
                 buttonSize: 'md',
                 palette: this.palette,
@@ -141,9 +163,9 @@ export struct LuxModal {
                 }
               })
             }
-            if (this.confirmLabel.length > 0) {
+            if (this.resolvedConfirmLabel().length > 0) {
               LuxButton({
-                label: this.confirmLabel,
+                label: this.resolvedConfirmLabel(),
                 variant: this.confirmVariant,
                 buttonSize: 'md',
                 palette: this.palette,

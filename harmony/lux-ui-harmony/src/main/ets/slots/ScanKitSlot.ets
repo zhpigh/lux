@@ -2,7 +2,7 @@
  * ScanKitSlot.ets — HarmonyOS @kit.ScanKit Native QR/Barcode Slot (flx / mgo / neo).
  *
  * Pairs native HarmonyOS Scan Kit invocation with a universal auto-detect input bar
- * and a discovered-devices list strictly capped at 3 visible rows (per SSOT).
+ * and a discovered-devices list strictly capped at 3 visible rows (zero hardcoded CJK).
  *
  * License: MIT OR Apache-2.0
  */
@@ -12,6 +12,8 @@ import { LuxCard } from '../components/LuxCard';
 import { LuxListRow } from '../components/LuxListRow';
 import { LuxStatusDot } from '../components/LuxStatusDot';
 import { LuxTextInput } from '../components/LuxTextInput';
+import { luxUiText } from '../tokens/LuxHarmonyI18n';
+import { LUX_LOCALE_CODE_KEY, luxBidiIsolateLtr } from '../tokens/LuxLocale';
 import {
   LUX_DARK_PALETTE,
   LuxColorPalette,
@@ -21,22 +23,28 @@ import {
 import { LuxDiscoveredDevice } from './LuxSlotTypes';
 
 const DEFAULT_DISCOVERED: LuxDiscoveredDevice[] = [
-  { id: 'dev-1', name: 'MatePad Pro 13.2', endpointHint: '局域网已发现 · 2 ms', online: true },
-  { id: 'dev-2', name: 'MateBook X Pro', endpointHint: '局域网已发现 · 3 ms', online: true },
-  { id: 'dev-3', name: 'Studio Mac Mini', endpointHint: '已配对 · 待命', online: false }
+  { id: 'dev-1', name: 'MatePad Pro 13.2', endpointHint: 'LAN · 2 ms', online: true },
+  { id: 'dev-2', name: 'MateBook Pro', endpointHint: 'LAN · 3 ms', online: true },
+  { id: 'dev-3', name: 'Studio Mac Mini', endpointHint: 'Paired · Standby', online: false }
 ];
 
 @Component
 export struct ScanKitSlot {
-  @Prop title: string = '扫码或粘贴配置';
+  @Prop title: string = '';
+  @Prop locale: string = 'zh-Hans';
   @Prop devices: LuxDiscoveredDevice[] = DEFAULT_DISCOVERED;
   @Prop palette: LuxColorPalette = LUX_DARK_PALETTE;
   @Prop hairlineWidth: number = LuxMetrics.hairlineWidth;
+  @StorageProp(LUX_LOCALE_CODE_KEY) private appLocale: string = 'zh-Hans';
   onInvokeScanKit?: () => void;
   onSubmitPayload?: (payload: string) => void;
   onConnectDevice?: (deviceId: string) => void;
 
   @State private inputPayload: string = '';
+
+  private activeLocale(): string {
+    return this.locale.length > 0 ? this.locale : this.appLocale;
+  }
 
   private visibleDevices(): LuxDiscoveredDevice[] {
     return this.devices.slice(0, LuxMetrics.scanDiscoveredRowLimit);
@@ -50,7 +58,7 @@ export struct ScanKitSlot {
     }) {
       Column({ space: LuxMetrics.space3 }) {
         Row({ space: LuxMetrics.space2 }) {
-          Text(this.title)
+          Text(this.title.length > 0 ? this.title : luxUiText(this.activeLocale(), 'scanOrPaste'))
             .fontSize(LuxTypography.sectionTitleSize)
             .fontWeight(FontWeight.Medium)
             .fontFamily(LuxTypography.fontFamilySans)
@@ -58,7 +66,7 @@ export struct ScanKitSlot {
             .layoutWeight(1)
 
           LuxButton({
-            label: '原生扫码',
+            label: luxUiText(this.activeLocale(), 'nativeScan'),
             icon: 'scan',
             variant: 'primary',
             buttonSize: 'sm',
@@ -76,7 +84,7 @@ export struct ScanKitSlot {
           Column() {
             LuxTextInput({
               value: this.inputPayload,
-              placeholder: '自动识别订阅链接、配对码或节点地址',
+              placeholder: luxUiText(this.activeLocale(), 'pastePlaceholder'),
               palette: this.palette,
               hairlineWidth: this.hairlineWidth,
               onValueChange: (val: string) => {
@@ -92,7 +100,7 @@ export struct ScanKitSlot {
           .layoutWeight(1)
 
           LuxButton({
-            label: '识别添加',
+            label: luxUiText(this.activeLocale(), 'detectAndAdd'),
             variant: 'secondary',
             buttonSize: 'md',
             palette: this.palette,
@@ -107,9 +115,8 @@ export struct ScanKitSlot {
         }
         .width('100%')
 
-        // Discovered devices list (capped at 3 visible rows per SSOT)
         Column({ space: LuxMetrics.space1 }) {
-          Text('附近已发现设备')
+          Text(luxUiText(this.activeLocale(), 'nearbyDevices'))
             .fontSize(LuxTypography.captionSize)
             .fontFamily(LuxTypography.fontFamilySans)
             .fontColor(this.palette.textMuted)
@@ -119,7 +126,7 @@ export struct ScanKitSlot {
             (dev: LuxDiscoveredDevice, idx: number) => {
               LuxListRow({
                 title: dev.name,
-                subtitle: dev.endpointHint,
+                subtitle: luxBidiIsolateLtr(dev.endpointHint),
                 showDivider: idx < this.visibleDevices().length - 1,
                 palette: this.palette,
                 hairlineWidth: this.hairlineWidth
@@ -130,7 +137,7 @@ export struct ScanKitSlot {
                     palette: this.palette
                   })
                   LuxButton({
-                    label: '连接',
+                    label: luxUiText(this.activeLocale(), 'connect'),
                     variant: 'secondary',
                     buttonSize: 'xs',
                     palette: this.palette,

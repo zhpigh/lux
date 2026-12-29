@@ -1,13 +1,16 @@
 /**
  * LuxSettingsTypes.ets — Shared Data Contracts for the 7 Universal Settings Templates.
  *
- * Tabs: General / AiModels / McpCli / Permissions / OpLog / Advanced / About
- * Icons align with brand-and-iconography.md §7.
+ * Tabs: General / AiModels / McpCli / Permissions / OpLog / Advanced / About.
+ * Zero hardcoded CJK strings: buildUniversalSettingsTabs() resolves all 30 locales
+ * directly from generated/LuxStrings.ets (with Default and Compact length tiers).
  *
  * License: MIT OR Apache-2.0
  */
 
+import { LuxStringTier } from '../generated/LuxStrings';
 import { LuxNavItem } from '../shell/LuxShellTypes';
+import { luxStr } from '../tokens/LuxLocale';
 
 export type LuxSettingsTabId =
   | 'general'
@@ -18,15 +21,23 @@ export type LuxSettingsTabId =
   | 'advanced'
   | 'about';
 
-export const LUX_UNIVERSAL_SETTINGS_TABS: LuxNavItem[] = [
-  { id: 'general', label: '通用', icon: 'general' },
-  { id: 'aiModels', label: 'AI 与模型', icon: 'aiSpark' },
-  { id: 'mcpCli', label: 'MCP 与 CLI', icon: 'terminal' },
-  { id: 'permissions', label: '系统权限', icon: 'shield' },
-  { id: 'opLog', label: '操作日志', icon: 'logs' },
-  { id: 'advanced', label: '高级', icon: 'advanced' },
-  { id: 'about', label: '关于', icon: 'about' }
-];
+export function buildUniversalSettingsTabs(
+  locale: string,
+  compact: boolean = false
+): LuxNavItem[] {
+  const tier: LuxStringTier = compact ? LuxStringTier.Compact : LuxStringTier.Default;
+  return [
+    { id: 'general', label: luxStr(locale, 'settingsGeneral', tier), icon: 'settingsGeneral' },
+    { id: 'aiModels', label: luxStr(locale, 'settingsAiModels', tier), icon: 'settingsAi' },
+    { id: 'mcpCli', label: luxStr(locale, 'settingsMcpCli', tier), icon: 'settingsMcp' },
+    { id: 'permissions', label: luxStr(locale, 'settingsPermissions', tier), icon: 'shield' },
+    { id: 'opLog', label: luxStr(locale, 'settingsOpLog', tier), icon: 'settingsLogs' },
+    { id: 'advanced', label: luxStr(locale, 'settingsAdvanced', tier), icon: 'settingsAdvanced' },
+    { id: 'about', label: luxStr(locale, 'settingsAbout', tier), icon: 'settingsAbout' }
+  ];
+}
+
+export const LUX_UNIVERSAL_SETTINGS_TABS: LuxNavItem[] = buildUniversalSettingsTabs('en', false);
 
 export type LuxPermissionLevel =
   | 'deny_all'
@@ -48,8 +59,10 @@ export interface LuxAiAccountEntry {
 
 export interface LuxSystemPermissionEntry {
   readonly id: string;
-  readonly title: string;
-  readonly description: string;
+  readonly titleKey: string;
+  readonly descKey: string;
+  readonly title?: string;
+  readonly description?: string;
   readonly granted: boolean;
   readonly requiresRestart?: boolean;
 }
@@ -57,9 +70,11 @@ export interface LuxSystemPermissionEntry {
 export interface LuxOpLogEntry {
   readonly id: string;
   readonly timestamp: string;
-  readonly actor: string;
+  readonly actorKind: 'human' | 'ai';
   readonly action: string;
   readonly target: string;
   readonly detail: string;
+  readonly highRisk?: boolean;
+  readonly failed?: boolean;
   readonly status: 'success' | 'warning' | 'danger' | 'muted';
 }

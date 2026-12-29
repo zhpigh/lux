@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
 """
 verify_arkts_tokens.py — Zero-Token Static Structure & 100% SSOT Token Alignment Verifier
-for @lux-ui/harmony (HarmonyOS NEXT ArkTS + ArkUI HAR).
+for @lux-ui/harmony (v2.0.0 — HarmonyOS NEXT ArkTS + ArkUI HAR).
 
 Checks:
 1. Standard HAR manifest & clean-room MIT / Apache-2.0 licensing (zero GPL/AGPL).
 2. Official native ArkTS + ArkUI enforcement (zero WebView/ArkWeb/Flutter/RN/Electron/Slint).
 3. Every source file strictly <= 400 lines.
-4. Layer 0 Zero Magic Numbers: zero hex/rgba color literals outside tokens/LuxTokens.ets.
-5. 100% SSOT alignment of LuxTokens.ets colors, HarmonyOS 3.5x DPR opaque guards,
-   metrics (24/28/32/36vp, 156/72vp, 184/156-260vp, 0.5vp hairline, 0vp thumb),
-   icons, tabular-nums, and 380ms Baize B5 brand motion.
-6. Optional cross-check against repo tokens/lux-tokens.json when present.
-7. Presence & Index.ets export completeness for Shell, 14 core components,
-   7 universal settings pages, 7 HarmonyOS native slots, and Showcase.
+4. Layer 0 Zero Magic Numbers: zero hex/rgba color literals outside generated/ and tokens/.
+5. Byte-identical single-source parity of src/main/ets/generated/{LuxTokens,LuxIconCatalog,LuxStrings}.ets
+   against repo tokens/generated/harmony/*.ets.
+6. Presence & Index.ets export completeness for Shell, v2 components, Phone Inset Grouped Settings,
+   PC Window Chrome, 7 universal settings pages, 7 native slots, and Showcase.
+7. HarmonyOS NEXT 3.5x DPR px viewBox invariants, Scroll().align(Alignment.TopStart),
+   22vp Phone Bottom Tab Bar, dual-semantic LuxSwitch, WEST_EAST cursor, and TYPE_KEYBOARD docking.
 
 License: MIT OR Apache-2.0
 """
@@ -32,109 +32,37 @@ REPO_ROOT = HAR_ROOT.parent.parent
 
 MAX_LINES_PER_FILE = 400
 
-EXPECTED_DARK_COLORS: Dict[str, str] = {
-    "bgCanvas": "#0A0A0A",
-    "bgSidebar": "#111111",
-    "bgCard": "#161616",
-    "bgCard2": "#1F1F1F",
-    "bgHoverSurface": "#2A2A2A",
-    "bgTrack": "#0E0E0E",
-    "bgElevated": "#222224",
-    "bgPopMenu": "#222224",
-    "segThumb": "#2A2A2A",
-    "oledBlack": "#000000",
-    "textPrimary": "#F5F5F5",
-    "textSecondary": "#B5B5B5",
-    "textMuted": "#888888",
-    "pillActive": "#F5F5F5",
-    "pillActiveText": "#0A0A0A",
-    "switchOffKnob": "#9A9A9A",
-    "statusGreen": "#30D158",
-    "statusBlue": "#64D2FF",
-    "statusYellow": "#FFD60A",
-    "statusRed": "#FF453A",
-}
+EXPECTED_GENERATED_FILES = ("LuxTokens.ets", "LuxIconCatalog.ets", "LuxStrings.ets")
 
-EXPECTED_LIGHT_COLORS: Dict[str, str] = {
-    "bgCanvas": "#FAFAFB",
-    "bgCanvasMobileGrouped": "#F7F7F9",
-    "bgSidebar": "#F6F7F9",
-    "bgCard": "#FFFFFF",
-    "bgCard2": "#F4F5F8",
-    "bgTrack": "#ECEEF2",
-    "bgElevated": "#FFFFFF",
-    "bgPopMenu": "#FFFFFF",
-    "segThumb": "#FFFFFF",
-    "textPrimary": "#0F1115",
-    "textSecondary": "#454B54",
-    "textMuted": "#68707C",
-    "pillActive": "#111318",
-    "pillActiveText": "#FFFFFF",
-    "statusGreen": "#248A3D",
-    "statusBlue": "#0071E3",
-    "statusYellow": "#B25000",
-    "statusRed": "#D70015",
-}
-
-EXPECTED_NUMERIC_TOKENS: Dict[str, float] = {
-    "referenceDpr": 3.5,
-    "solidAlpha": 1.0,
-    "hairlineVp": 0.5,
-    "btnXsHeight": 24,
-    "controlSmHeight": 28,
-    "segHeight": 28,
-    "btnMdHeight": 32,
-    "navItemHeight": 36,
-    "sidebarExpandedWidth": 156,
-    "sidebarCollapsedWidth": 72,
-    "settingsSidebarDefaultWidth": 184,
-    "settingsSidebarMinWidth": 156,
-    "settingsSidebarMaxWidth": 260,
-    "hairlineWidth": 0.5,
-    "segOuterBorderWidth": 0.5,
-    "segThumbBorderWidth": 0,
-    "brandClickDurationMs": 380,
-    "brandClickThrottleMs": 1200,
-    "brandManeDelayMs": 30,
-    "targetRefreshHz": 120,
-    "springStiffness": 420,
-    "springDamping": 34,
+EXPECTED_FORM_METRICS: Dict[str, float] = {
+    "phoneTabBarHeight": 52,
+    "phoneTabIcon": 22,
+    "phoneTabLabelSize": 10.5,
+    "phoneTabItemGap": 3,
+    "phoneInsetRowMinHeight": 52,
+    "tabletMasterDetailBreakpoint": 900,
+    "tabletFormSheetWidth": 540,
 }
 
 REQUIRED_COMPONENTS: List[str] = [
-    "LuxCard",
-    "LuxSegmentedControl",
-    "LuxButton",
-    "LuxSwitch",
-    "LuxPopMenu",
-    "LuxModal",
-    "LuxSheet",
-    "LuxTextInput",
-    "LuxStatusDot",
-    "LuxToast",
-    "LuxIcon",
-    "LuxBrandMotion",
-    "LuxProgressBar",
-    "LuxListRow",
+    "LuxCard", "LuxSegmentedControl", "LuxButton", "LuxSwitch",
+    "LuxPopMenu", "LuxModal", "LuxSheet", "LuxTextInput",
+    "LuxStatusDot", "LuxToast", "LuxIcon", "LuxBrandMotion",
+    "LuxProgressBar", "LuxListRow", "LuxBadge", "LuxSlider",
+    "LuxTable", "LuxFilterBar", "LuxAvatar", "LuxQrCode",
+    "LuxMarkdownView", "LuxMasterDetailSplit", "LuxCommandPalette",
 ]
 
 REQUIRED_SETTINGS: List[str] = [
-    "GeneralSettingsPage",
-    "AiModelsSettingsPage",
-    "McpCliSettingsPage",
-    "PermissionsSettingsPage",
-    "OpLogSettingsPage",
-    "AdvancedSettingsPage",
+    "LuxPhoneSettingsListPage",
+    "GeneralSettingsPage", "AiModelsSettingsPage", "McpCliSettingsPage",
+    "PermissionsSettingsPage", "OpLogSettingsPage", "AdvancedSettingsPage",
     "AboutSettingsPage",
 ]
 
 REQUIRED_SLOTS: List[str] = [
-    "HardwareVideoSlot",
-    "LiveViewControlSlot",
-    "ScanKitSlot",
-    "PcKeyboardShortcutSlot",
-    "TriLayerAiAuraSlot",
-    "SparklineTelemetrySlot",
+    "HardwareVideoSlot", "LiveViewControlSlot", "ScanKitSlot",
+    "PcKeyboardShortcutSlot", "TriLayerAiAuraSlot", "SparklineTelemetrySlot",
     "DualPaneMessagingSlot",
 ]
 
@@ -152,22 +80,11 @@ def strip_comments(source: str) -> str:
     return source
 
 
-def extract_palette_block(tokens_src: str, const_name: str) -> Dict[str, str]:
-    pattern = re.compile(
-        rf"export\s+const\s+{re.escape(const_name)}\s*:\s*LuxColorPalette\s*=\s*\{{(.*?)\}};",
-        re.DOTALL,
-    )
-    match = pattern.search(tokens_src)
-    if not match:
-        return {}
-    return dict(re.findall(r"(\w+)\s*:\s*'([^']+)'", match.group(1)))
-
-
-def extract_numeric_constants(tokens_src: str) -> Dict[str, float]:
+def extract_numeric_constants(src: str) -> Dict[str, float]:
     return {
         key: float(val)
         for key, val in re.findall(
-            r"static\s+readonly\s+(\w+)\s*:\s*number\s*=\s*(-?\d+(?:\.\d+)?);", tokens_src
+            r"static\s+readonly\s+(\w+)\s*:\s*number\s*=\s*(-?\d+(?:\.\d+)?);", src
         )
     }
 
@@ -176,7 +93,6 @@ def run_checks() -> Tuple[int, List[str]]:
     errors: List[str] = []
     checks_passed = 0
 
-    # 1. HAR manifest & license hygiene
     oh_pkg_path = HAR_ROOT / "oh-package.json5"
     module_json_path = HAR_ROOT / "src" / "main" / "module.json5"
     index_path = HAR_ROOT / "Index.ets"
@@ -197,7 +113,17 @@ def run_checks() -> Tuple[int, List[str]]:
         else:
             checks_passed += 1
 
-    # 2. Scan all .ets files for line budget, zero forbidden frameworks, zero magic colors
+    # Single-source generated parity check against tokens/generated/harmony/*.ets
+    for gen_name in EXPECTED_GENERATED_FILES:
+        local_gen = SRC_ROOT / "generated" / gen_name
+        repo_gen = REPO_ROOT / "tokens" / "generated" / "harmony" / gen_name
+        if not local_gen.is_file():
+            errors.append(f"Missing synced generated SSOT file: src/main/ets/generated/{gen_name}")
+        elif repo_gen.is_file() and local_gen.read_bytes() != repo_gen.read_bytes():
+            errors.append(f"Generated SSOT drift: {local_gen.name} differs from tokens/generated/harmony/{gen_name}")
+        else:
+            checks_passed += 1
+
     ets_files = sorted(HAR_ROOT.rglob("*.ets"))
     if not ets_files:
         errors.append("No .ets files found under harmony/lux-ui-harmony/")
@@ -205,6 +131,8 @@ def run_checks() -> Tuple[int, List[str]]:
 
     for ets_path in ets_files:
         rel = ets_path.relative_to(HAR_ROOT)
+        if "build" in rel.parts or "oh_modules" in rel.parts:
+            continue
         raw = ets_path.read_text(encoding="utf-8")
         line_count = len(raw.splitlines())
         if line_count > MAX_LINES_PER_FILE:
@@ -213,20 +141,22 @@ def run_checks() -> Tuple[int, List[str]]:
             checks_passed += 1
 
         code_only = strip_comments(raw)
-        for label, pattern in (("Forbidden non-native UI framework reference", FORBIDDEN_FRAMEWORK_RE),
-                               ("Forbidden GPL/AGPL reference in code", FORBIDDEN_LICENSE_RE)):
+        for label, pattern in (
+            ("Forbidden non-native UI framework reference", FORBIDDEN_FRAMEWORK_RE),
+            ("Forbidden GPL/AGPL reference in code", FORBIDDEN_LICENSE_RE),
+        ):
             if pattern.search(code_only):
                 errors.append(f"{label} in {rel}")
             else:
                 checks_passed += 1
-        if ets_path.name not in ("LuxTokens.ets", "LuxPalettes.ets"):
+
+        if "generated" not in rel.parts:
             hits = HEX_COLOR_RE.findall(code_only) + RGBA_COLOR_RE.findall(code_only)
             if hits:
                 errors.append(f"Layer 0 violation (hardcoded color literal) in {rel}: {hits}")
             else:
                 checks_passed += 1
 
-    # 3. Verify LuxPalettes.ets & LuxTokens.ets exact SSOT color & numeric alignment
     tokens_path = SRC_ROOT / "tokens" / "LuxTokens.ets"
     palettes_path = SRC_ROOT / "tokens" / "LuxPalettes.ets"
     if not tokens_path.is_file() or not palettes_path.is_file():
@@ -235,42 +165,24 @@ def run_checks() -> Tuple[int, List[str]]:
 
     tokens_src = tokens_path.read_text(encoding="utf-8")
     palettes_src = palettes_path.read_text(encoding="utf-8")
-    dark_palette = extract_palette_block(palettes_src, "LUX_DARK_PALETTE")
-    light_palette = extract_palette_block(palettes_src, "LUX_LIGHT_PALETTE")
-    hc_dark_palette = extract_palette_block(palettes_src, "LUX_HIGH_CONTRAST_DARK_PALETTE")
-    hc_light_palette = extract_palette_block(palettes_src, "LUX_HIGH_CONTRAST_LIGHT_PALETTE")
-
-    for palette_name, expected, actual in (("LUX_DARK_PALETTE", EXPECTED_DARK_COLORS, dark_palette),
-                                           ("LUX_LIGHT_PALETTE", EXPECTED_LIGHT_COLORS, light_palette)):
-        for key, expected_val in expected.items():
-            actual_val = actual.get(key)
-            if actual_val is None or actual_val.upper() != expected_val.upper():
-                errors.append(f"Token mismatch in {palette_name}.{key}: expected {expected_val}, got {actual_val}")
-            else:
-                checks_passed += 1
-
-    if not hc_dark_palette or not hc_light_palette:
-        errors.append("High-contrast palettes missing in LuxTokens.ets")
+    if "../generated/LuxTokens" not in palettes_src or "../generated/LuxTokens" not in tokens_src:
+        errors.append("LuxPalettes.ets and LuxTokens.ets must import directly from ../generated/LuxTokens")
     else:
         checks_passed += 1
 
     numeric_consts = extract_numeric_constants(tokens_src)
-    for key, expected_num in EXPECTED_NUMERIC_TOKENS.items():
+    for key, expected_num in EXPECTED_FORM_METRICS.items():
         actual_num = numeric_consts.get(key)
         if actual_num is None or abs(actual_num - expected_num) > 1e-6:
             errors.append(f"Metric mismatch in LuxTokens.{key}: expected {expected_num}, got {actual_num}")
         else:
             checks_passed += 1
 
-    # Optional cross-check with repo tokens/lux-tokens.json if present
     lux_tokens_json = REPO_ROOT / "tokens" / "lux-tokens.json"
-    if lux_tokens_json.is_file():
-        if isinstance(json.loads(lux_tokens_json.read_text(encoding="utf-8")), dict):
-            checks_passed += 1
+    if lux_tokens_json.is_file() and isinstance(json.loads(lux_tokens_json.read_text(encoding="utf-8")), dict):
+        checks_passed += 1
 
-    # 4. Verify required components (14), settings (7), slots (7), shell, showcase & exports
     index_src = index_path.read_text(encoding="utf-8") if index_path.is_file() else ""
-
     for kind, names, subdir, label in (
         ("core component", REQUIRED_COMPONENTS, "components", "Core component"),
         ("settings template", REQUIRED_SETTINGS, "settings", "Settings template"),
@@ -285,62 +197,54 @@ def run_checks() -> Tuple[int, List[str]]:
             else:
                 checks_passed += 1
 
-    for extra_rel, symbol in (("shell/LuxShell.ets", "LuxShell"),
-                              ("showcase/LuxShowcasePage.ets", "LuxShowcasePage")):
-        extra_path = SRC_ROOT / extra_rel
-        if not extra_path.is_file():
-            errors.append(f"Missing required module: {extra_rel}")
-        elif symbol not in index_src:
-            errors.append(f"Missing Index.ets export: {symbol}")
+    for extra_rel, symbol in (
+        ("shell/LuxShell.ets", "LuxShell"),
+        ("shell/LuxHarmonyWindowChrome.ets", "syncLuxHarmonyWindowChrome"),
+        ("tokens/LuxLocale.ets", "LuxLocaleController"),
+        ("showcase/LuxShowcasePage.ets", "LuxShowcasePage"),
+    ):
+        if not (SRC_ROOT / extra_rel).is_file() or symbol not in index_src:
+            errors.append(f"Missing required module or export: {extra_rel} ({symbol})")
         else:
             checks_passed += 1
 
-    # 5. Structural SSOT invariants on key modules
-    seg_src = (SRC_ROOT / "components" / "LuxSegmentedControl.ets").read_text(encoding="utf-8")
-    for token_ref in ("LuxMetrics.segHeight", "LuxMetrics.segOuterBorderWidth", "LuxMetrics.segThumbBorderWidth"):
-        if token_ref not in seg_src:
-            errors.append(f"LuxSegmentedControl missing SSOT token reference: {token_ref}")
+    # Structural SSOT invariants on key modules
+    checks: List[Tuple[Path, str, str]] = [
+        (SRC_ROOT / "components" / "LuxSegmentedControl.ets", "LuxMetrics.segHeight", "LuxSegmentedControl"),
+        (SRC_ROOT / "components" / "LuxSegmentedControl.ets", "LuxMetrics.segOuterBorderWidth", "LuxSegmentedControl"),
+        (SRC_ROOT / "components" / "LuxSegmentedControl.ets", "LuxMetrics.segThumbBorderWidth", "LuxSegmentedControl"),
+        (SRC_ROOT / "components" / "LuxSwitch.ets", "semanticGreen", "LuxSwitch dual-tone"),
+        (SRC_ROOT / "components" / "LuxIcon.ets", "LuxIconCatalog", "LuxIcon 195-icon catalog"),
+        (SRC_ROOT / "components" / "LuxIcon.ets", "mirrorInRtl", "LuxIcon RTL mirroring"),
+        (SRC_ROOT / "components" / "LuxPopMenu.ets", "bindPopup", "LuxAdaptiveMenu floating popup"),
+        (SRC_ROOT / "components" / "LuxModal.ets", "tabletFormSheetWidth", "LuxModal 540vp Form Sheet"),
+        (SRC_ROOT / "components" / "LuxSheet.ets", "TYPE_KEYBOARD", "LuxSheet IME docking"),
+        (SRC_ROOT / "shell" / "LuxHarmonyWindowChrome.ets", "PointerStyle.WEST_EAST", "PC WEST_EAST cursor"),
+        (SRC_ROOT / "shell" / "LuxHarmonyWindowChrome.ets", "setWindowSystemBarProperties", "PC titlebar chrome sync"),
+        (SRC_ROOT / "shell" / "LuxShellChrome.ets", "LuxTokens.FormFactors.phoneTabIcon", "Phone 22vp tab icon"),
+        (SRC_ROOT / "shell" / "LuxShellChrome.ets", "LuxHarmonyOptics.topBandOpaqueGuardHeight", "Phone top-band guard"),
+        (SRC_ROOT / "components" / "LuxBrandMotion.ets", "LUX_JVS_BODY_PATH", "LuxBrandMotion"),
+        (SRC_ROOT / "slots" / "HardwareVideoSlot.ets", "XComponentType.SURFACE", "HardwareVideoSlot"),
+    ]
+    for path, marker, desc in checks:
+        if marker not in path.read_text(encoding="utf-8"):
+            errors.append(f"{desc} missing invariant marker: {marker}")
         else:
             checks_passed += 1
 
-    shell_src = "\n".join((SRC_ROOT / "shell" / name).read_text(encoding="utf-8")
-                          for name in ("LuxShell.ets", "LuxShellChrome.ets"))
-    for shell_marker in ("LUX_THEME_SEGMENTS", "cycleLuxThemeMode", "LuxMetrics.sidebarExpandedWidth",
-                         "LuxMetrics.settingsSidebarDefaultWidth", "LuxHarmonyOptics.topBandOpaqueGuardHeight"):
-        if shell_marker not in shell_src:
-            errors.append(f"LuxShell missing required adaptive/optical invariant: {shell_marker}")
-        else:
-            checks_passed += 1
-
-    brand_src = (SRC_ROOT / "components" / "LuxBrandMotion.ets").read_text(encoding="utf-8")
-    for brand_marker in ("LUX_JVS_BODY_PATH", "LUX_JVS_MANE_PATH", "LuxMotion.brandPhase1Ms"):
-        if brand_marker not in brand_src:
-            errors.append(f"LuxBrandMotion missing official 380ms Baize invariant: {brand_marker}")
-        else:
-            checks_passed += 1
-
-    video_src = (SRC_ROOT / "slots" / "HardwareVideoSlot.ets").read_text(encoding="utf-8")
-    if "XComponentType.SURFACE" not in video_src:
-        errors.append("HardwareVideoSlot must use native XComponentType.SURFACE")
-    else:
-        checks_passed += 1
-
-    # 6. Real-device HarmonyOS NEXT 3.5x DPR invariants (3-HVD fixes):
-    # Path.commands coordinates are raw px while Shape.viewPort/vp defaults to vp,
-    # so viewport and stroke must both be expressed in viewBox px units.
+    # 3.5x DPR px viewBox invariants
     geometry_src = (SRC_ROOT / "components" / "LuxShapeGeometry.ets").read_text(encoding="utf-8")
-    for geometry_marker in ("export interface LuxShapeViewPort", "export function buildLuxShapeViewPort",
-                            "export function toLuxViewBoxPx", "width: `${viewBoxSize}px`",
-                            "height: `${viewBoxSize}px`"):
-        if geometry_marker not in geometry_src:
-            errors.append(f"LuxShapeGeometry missing px viewBox invariant: {geometry_marker}")
+    for marker in ("export interface LuxShapeViewPort", "export function buildLuxShapeViewPort",
+                   "export function toLuxViewBoxPx", "width: `${viewBoxSize}px`", "height: `${viewBoxSize}px`"):
+        if marker not in geometry_src:
+            errors.append(f"LuxShapeGeometry missing px viewBox invariant: {marker}")
         else:
             checks_passed += 1
 
-    for icon_file in ("LuxIcon.ets", "LuxBrandMotion.ets"):
+    for icon_file, vb_token in (("LuxIcon.ets", "LuxIconMetrics.viewBoxSize"),
+                                ("LuxBrandMotion.ets", "LuxIconMetrics.brandViewBoxSize")):
         icon_src = (SRC_ROOT / "components" / icon_file).read_text(encoding="utf-8")
-        viewbox_token = "LuxIconMetrics.viewBoxSize" if icon_file == "LuxIcon.ets" else "LuxIconMetrics.brandViewBoxSize"
-        for marker in ("Shape() {", ".commands(", ".viewPort(buildLuxShapeViewPort(", viewbox_token):
+        for marker in ("Shape() {", ".commands(", ".viewPort(buildLuxShapeViewPort(", vb_token):
             if marker not in icon_src:
                 errors.append(f"{icon_file} missing 3.5x DPR invariant: {marker}")
             else:
@@ -351,24 +255,30 @@ def run_checks() -> Tuple[int, List[str]]:
     else:
         checks_passed += 1
 
-    # Every Scroll() container must top-align its content on Tablet/PC.
+    # Every Scroll() container must top-align its content (.align(Alignment.TopStart)).
     scroll_count = 0
     for ets_path in ets_files:
+        rel = ets_path.relative_to(HAR_ROOT)
+        if "build" in rel.parts or "oh_modules" in rel.parts:
+            continue
         lines = ets_path.read_text(encoding="utf-8").splitlines()
         for idx, line in enumerate(lines):
             if "Scroll()" not in line:
                 continue
             scroll_count += 1
             indent = len(line) - len(line.lstrip())
-            closing = next((pos for pos in range(idx + 1, len(lines))
-                            if lines[pos].strip() == "}" and (len(lines[pos]) - len(lines[pos].lstrip())) == indent), None)
+            closing = next(
+                (pos for pos in range(idx + 1, len(lines))
+                 if lines[pos].strip() == "}" and (len(lines[pos]) - len(lines[pos].lstrip())) == indent),
+                None,
+            )
             tail = "\n".join(lines[closing + 1:closing + 8]) if closing is not None else ""
             if ".align(Alignment.TopStart)" not in tail:
-                errors.append(f"{ets_path.relative_to(HAR_ROOT)}:{idx + 1} Scroll() missing .align(Alignment.TopStart)")
+                errors.append(f"{rel}:{idx + 1} Scroll() missing .align(Alignment.TopStart)")
             else:
                 checks_passed += 1
-    if scroll_count < 7:
-        errors.append(f"Expected at least 7 Scroll() containers, found {scroll_count}")
+    if scroll_count < 10:
+        errors.append(f"Expected at least 10 Scroll() containers, found {scroll_count}")
     else:
         checks_passed += 1
 

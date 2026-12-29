@@ -1,12 +1,10 @@
 /**
- * McpCliSettingsPage.ets — Universal Settings Template #3: MCP & CLI (MCP 与 CLI).
+ * McpCliSettingsPage.ets — Universal Settings Template #3: MCP & CLI (v2.0 SSOT).
  *
- * Follows sovereign-brain-ui.md §4:
- * - 3-tab LuxSegmentedControl: MCP | CLI | 权限
- * - MCP: independent Local stdio (default ON) & HTTP Service (default OFF) + one-click presets
+ * - 3-tab LuxSegmentedControl: MCP | CLI | Permissions
+ * - MCP: Local stdio (default ON) & HTTP Service (default OFF) + one-click presets
  * - CLI: PATH status + default-collapsed capability groups
- * - Permissions: 4 equal-width radio cards (完全禁止 / 只读权限 / 请求批准 / 完全访问)
- *   + 4-column resource access table (strictly no .seg for persistent 4-level radio).
+ * - Permissions: 4 equal-width radio cards localized via LuxStrings (zero hardcoded CJK).
  *
  * License: MIT OR Apache-2.0
  */
@@ -17,6 +15,8 @@ import { LuxIcon } from '../components/LuxIcon';
 import { LuxListRow } from '../components/LuxListRow';
 import { LuxSegmentedControl, LuxSegmentOption } from '../components/LuxSegmentedControl';
 import { LuxSwitch } from '../components/LuxSwitch';
+import { luxUiText } from '../tokens/LuxHarmonyI18n';
+import { LUX_LOCALE_CODE_KEY, luxBidiIsolateLtr, luxStr } from '../tokens/LuxLocale';
 import {
   LUX_DARK_PALETTE,
   LuxColorPalette,
@@ -26,30 +26,27 @@ import {
 } from '../tokens/LuxTokens';
 import { LuxPermissionLevel } from './LuxSettingsTypes';
 
-const MCP_TABS: LuxSegmentOption[] = [
-  { id: 'mcp', label: 'MCP' },
-  { id: 'cli', label: 'CLI' },
-  { id: 'perms', label: '权限' }
-];
-
 interface PermLevelOption {
   readonly id: LuxPermissionLevel;
-  readonly label: string;
-  readonly desc: string;
+  readonly labelKey: string;
+  readonly descKey: string;
 }
 
 const PERM_LEVELS: PermLevelOption[] = [
-  { id: 'deny_all', label: '完全禁止', desc: 'AI 不可见，不可读取或执行任何操作。' },
-  { id: 'read_only', label: '只读权限', desc: '仅允许读取状态、查询与导出脱敏日志。' },
-  { id: 'ask_approval', label: '请求批准', desc: '常规读取放行，修改或执行前须经你确认。' },
-  { id: 'full_access', label: '完全访问', desc: '允许自主调用已开启能力，高危仍受保护。' }
+  { id: 'deny_all', labelKey: 'permDenyAll', descKey: 'permDenyAllDesc' },
+  { id: 'read_only', labelKey: 'permReadOnly', descKey: 'permReadOnlyDesc' },
+  { id: 'ask_approval', labelKey: 'permAskApproval', descKey: 'permAskApprovalDesc' },
+  { id: 'full_access', labelKey: 'permFullAccess', descKey: 'permFullAccessDesc' }
 ];
 
 @Component
 export struct McpCliSettingsPage {
+  @Prop locale: string = 'zh-Hans';
+  @Prop isPhone: boolean = false;
   @Prop palette: LuxColorPalette = LUX_DARK_PALETTE;
   @Prop hairlineWidth: number = LuxMetrics.hairlineWidth;
   @Prop reducedMotion: boolean = false;
+  @StorageProp(LUX_LOCALE_CODE_KEY) private appLocale: string = 'zh-Hans';
 
   @State private activeTab: string = 'mcp';
   @State private stdioEnabled: boolean = true;
@@ -57,10 +54,23 @@ export struct McpCliSettingsPage {
   @State private cliGroupExpanded: boolean = false;
   @State private globalLevel: LuxPermissionLevel = 'ask_approval';
 
+  private activeLocale(): string {
+    return this.locale.length > 0 ? this.locale : this.appLocale;
+  }
+
+  private mcpTabs(): LuxSegmentOption[] {
+    const lc: string = this.activeLocale();
+    return [
+      { id: 'mcp', label: luxStr(lc, 'tabMcp') },
+      { id: 'cli', label: luxStr(lc, 'tabCli') },
+      { id: 'perms', label: luxStr(lc, 'tabPermissions') }
+    ];
+  }
+
   private currentLevelDescription(): string {
     for (let i = 0; i < PERM_LEVELS.length; i++) {
       if (PERM_LEVELS[i].id === this.globalLevel) {
-        return PERM_LEVELS[i].desc;
+        return luxStr(this.activeLocale(), PERM_LEVELS[i].descKey);
       }
     }
     return '';
@@ -70,12 +80,12 @@ export struct McpCliSettingsPage {
     Scroll() {
       Column({ space: LuxMetrics.space4 }) {
         Column({ space: LuxMetrics.space1 }) {
-          Text('MCP 与 CLI')
+          Text(luxStr(this.activeLocale(), 'settingsMcpCli'))
             .fontSize(LuxTypography.pageTitleSize)
             .fontWeight(FontWeight.Medium)
             .fontFamily(LuxTypography.fontFamilySans)
             .fontColor(this.palette.textPrimary)
-          Text('开放标准化本机协议接口，让人类与外部助手安全协作。')
+          Text(luxStr(this.activeLocale(), 'settingsMcpCliSubtitle'))
             .fontSize(LuxTypography.captionSize)
             .fontFamily(LuxTypography.fontFamilySans)
             .fontColor(this.palette.textSecondary)
@@ -84,7 +94,7 @@ export struct McpCliSettingsPage {
         .width('100%')
 
         LuxSegmentedControl({
-          options: MCP_TABS,
+          options: this.mcpTabs(),
           selectedId: this.activeTab,
           palette: this.palette,
           reducedMotion: this.reducedMotion,
@@ -100,8 +110,8 @@ export struct McpCliSettingsPage {
             cardPadding: LuxMetrics.space2
           }) {
             LuxListRow({
-              title: '本地 stdio',
-              subtitle: '通过本地进程通信，不监听端口（推荐）',
+              title: luxUiText(this.activeLocale(), 'localStdio'),
+              subtitle: luxUiText(this.activeLocale(), 'localStdioDesc'),
               showDivider: true,
               palette: this.palette,
               hairlineWidth: this.hairlineWidth
@@ -118,8 +128,8 @@ export struct McpCliSettingsPage {
             }
 
             LuxListRow({
-              title: 'HTTP 服务',
-              subtitle: '仅绑定本机回环地址，默认关闭以缩小暴露面。',
+              title: luxUiText(this.activeLocale(), 'httpService'),
+              subtitle: luxUiText(this.activeLocale(), 'httpServiceDesc'),
               showDivider: false,
               palette: this.palette,
               hairlineWidth: this.hairlineWidth
@@ -142,14 +152,14 @@ export struct McpCliSettingsPage {
             cardPadding: LuxMetrics.space4
           }) {
             Row({ space: LuxMetrics.space2 }) {
-              Text('一键写入客户端配置')
+              Text(luxUiText(this.activeLocale(), 'oneClickClientConfig'))
                 .fontSize(LuxTypography.bodySize)
                 .fontWeight(FontWeight.Medium)
                 .fontFamily(LuxTypography.fontFamilySans)
                 .fontColor(this.palette.textPrimary)
               Blank()
               LuxButton({
-                label: '复制 JSON',
+                label: luxUiText(this.activeLocale(), 'copyJson'),
                 icon: 'copy',
                 variant: 'secondary',
                 buttonSize: 'xs',
@@ -166,14 +176,14 @@ export struct McpCliSettingsPage {
             cardPadding: LuxMetrics.space2
           }) {
             LuxListRow({
-              title: '命令行 PATH 链接',
-              subtitle: '/usr/local/bin/jvs · 已连接',
+              title: luxUiText(this.activeLocale(), 'cliPathLink'),
+              subtitle: `${luxBidiIsolateLtr('/usr/local/bin/jvs')} · ${luxStr(this.activeLocale(), 'tvConnected')}`,
               showDivider: true,
               palette: this.palette,
               hairlineWidth: this.hairlineWidth
             }) {
               LuxButton({
-                label: '重新校验',
+                label: luxUiText(this.activeLocale(), 'reverify'),
                 variant: 'secondary',
                 buttonSize: 'xs',
                 palette: this.palette,
@@ -182,8 +192,8 @@ export struct McpCliSettingsPage {
             }
 
             LuxListRow({
-              title: '应用设置与查询能力',
-              subtitle: '点击展开查看命令与独立开关',
+              title: luxUiText(this.activeLocale(), 'cliAppCapabilities'),
+              subtitle: luxUiText(this.activeLocale(), 'cliExpandHint'),
               showDivider: false,
               palette: this.palette,
               hairlineWidth: this.hairlineWidth,
@@ -200,11 +210,11 @@ export struct McpCliSettingsPage {
 
             if (this.cliGroupExpanded) {
               Column({ space: LuxMetrics.space2 }) {
-                Text('jvs status --json')
+                Text(luxBidiIsolateLtr('jvs status --json'))
                   .fontSize(LuxTypography.captionSize)
                   .fontFamily(LuxTypography.fontFamilyMono)
                   .fontColor(this.palette.textPrimary)
-                Text('读取当前在线设备与服务健康状态（只读）')
+                Text(luxUiText(this.activeLocale(), 'cliStatusDesc'))
                   .fontSize(LuxTypography.captionSize)
                   .fontFamily(LuxTypography.fontFamilySans)
                   .fontColor(this.palette.textSecondary)
@@ -219,9 +229,8 @@ export struct McpCliSettingsPage {
             }
           }
         } else {
-          // 4-level equal-width radio cards (SSOT sovereign-brain-ui.md)
           Column({ space: LuxMetrics.space3 }) {
-            Text('全局默认权限')
+            Text(luxUiText(this.activeLocale(), 'globalDefaultPermission'))
               .fontSize(LuxTypography.bodySize)
               .fontWeight(FontWeight.Medium)
               .fontFamily(LuxTypography.fontFamilySans)
@@ -232,18 +241,21 @@ export struct McpCliSettingsPage {
                 PERM_LEVELS,
                 (opt: PermLevelOption) => {
                   Column({ space: LuxMetrics.space1 }) {
-                    Text(opt.label)
+                    Text(luxStr(this.activeLocale(), opt.labelKey))
                       .fontSize(LuxTypography.navItemSize)
                       .fontWeight(
                         this.globalLevel === opt.id ? FontWeight.Medium : FontWeight.Regular
                       )
                       .fontFamily(LuxTypography.fontFamilySans)
                       .fontColor(this.palette.textPrimary)
+                      .maxLines(1)
+                      .textOverflow({ overflow: TextOverflow.Ellipsis })
                   }
                   .layoutWeight(1)
                   .height(LuxMetrics.touchMinHeight)
                   .justifyContent(FlexAlign.Center)
                   .alignItems(HorizontalAlign.Center)
+                  .padding({ left: LuxMetrics.space1, right: LuxMetrics.space1 })
                   .backgroundColor(
                     this.globalLevel === opt.id
                       ? this.palette.navActive
@@ -277,7 +289,7 @@ export struct McpCliSettingsPage {
       }
       .width('100%')
       .constraintSize({ maxWidth: LuxMetrics.settingsMaxWidth })
-      .padding(LuxMetrics.space6)
+      .padding(this.isPhone ? LuxMetrics.space4 : LuxMetrics.space6)
       .alignItems(HorizontalAlign.Start)
     }
     .align(Alignment.TopStart)

@@ -2,13 +2,14 @@
  * LuxShellTypes.ets — Adaptive 4-Form-Factor Shell Contracts & Sidebar Math.
  *
  * Covers HarmonyOS NEXT Phone, Foldable, Tablet, and PC 2in1 form factors.
- * All breakpoints and sidebar drag limits are read exclusively from LuxMetrics.
+ * All breakpoints, sidebar drag limits, and theme segment labels derive from SSOT.
  *
  * License: MIT OR Apache-2.0
  */
 
 import { LuxIconName } from '../components/LuxIcon';
 import { LuxSegmentOption } from '../components/LuxSegmentedControl';
+import { luxStr } from '../tokens/LuxLocale';
 import { LuxThemeMode } from '../tokens/LuxTheme';
 import { LuxMetrics } from '../tokens/LuxTokens';
 
@@ -68,8 +69,16 @@ export function resolveThemeCycleIcon(mode: LuxThemeMode): LuxIconName {
   return 'themeSystem';
 }
 
+export function buildLuxThemeSegments(locale: string): LuxSegmentOption[] {
+  return [
+    { id: 'system', label: '', icon: 'themeSystem', accessibilityLabel: luxStr(locale, 'themeSystem') },
+    { id: 'light', label: '', icon: 'themeLight', accessibilityLabel: luxStr(locale, 'themeLight') },
+    { id: 'dark', label: '', icon: 'themeDark', accessibilityLabel: luxStr(locale, 'themeDark') }
+  ];
+}
+
 export const LUX_THEME_SEGMENTS: LuxSegmentOption[] = [
-  { id: 'system', label: '', icon: 'themeSystem', accessibilityLabel: '系统' },
-  { id: 'light', label: '', icon: 'themeLight', accessibilityLabel: '浅色' },
-  { id: 'dark', label: '', icon: 'themeDark', accessibilityLabel: '深色' }
+  { id: 'system', label: '', icon: 'themeSystem', accessibilityLabel: 'System' },
+  { id: 'light', label: '', icon: 'themeLight', accessibilityLabel: 'Light' },
+  { id: 'dark', label: '', icon: 'themeDark', accessibilityLabel: 'Dark' }
 ];

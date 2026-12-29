@@ -1,9 +1,9 @@
 /**
- * AboutSettingsPage.ets — Universal Settings Template #7: About (关于).
+ * AboutSettingsPage.ets — Universal Settings Template #7: About (v2.0 SSOT).
  *
- * Strict lowercase brand name ("jvs" / "ori" / "emo" / "flx" / "mgo" / "sen" / "neo"),
- * interactive 380ms LuxBrandMotion click micro-motion, tabular-nums version metadata,
- * MIT / Apache-2.0 clean-room licensing, and 1-step feedback modal trigger.
+ * Strict lowercase brand name ("jvs"), interactive 380ms LuxBrandMotion click motion,
+ * BiDi-isolated tabular-nums version metadata, MIT/Apache-2.0 clean-room licensing,
+ * privacy commitment, and 1-step feedback modal.
  *
  * License: MIT OR Apache-2.0
  */
@@ -15,6 +15,8 @@ import { LuxListRow } from '../components/LuxListRow';
 import { LuxModal } from '../components/LuxModal';
 import { LuxSegmentedControl, LuxSegmentOption } from '../components/LuxSegmentedControl';
 import { LuxTextInput } from '../components/LuxTextInput';
+import { luxUiText } from '../tokens/LuxHarmonyI18n';
+import { LUX_LOCALE_CODE_KEY, luxBidiIsolateLtr, luxStr } from '../tokens/LuxLocale';
 import {
   LUX_DARK_PALETTE,
   LuxColorPalette,
@@ -22,25 +24,35 @@ import {
   LuxTypography
 } from '../tokens/LuxTokens';
 
-const FEEDBACK_TYPES: LuxSegmentOption[] = [
-  { id: 'issue', label: '遇到问题' },
-  { id: 'feature', label: '想要新功能' },
-  { id: 'friction', label: '体验不顺手' }
-];
-
 @Component
 export struct AboutSettingsPage {
   @Prop appName: string = 'jvs';
-  @Prop version: string = '0.1.0';
+  @Prop version: string = '2.0.0';
   @Prop buildNumber: string = '2026.1229';
+  @Prop locale: string = 'zh-Hans';
+  @Prop isPhone: boolean = false;
   @Prop palette: LuxColorPalette = LUX_DARK_PALETTE;
   @Prop hairlineWidth: number = LuxMetrics.hairlineWidth;
   @Prop reducedMotion: boolean = false;
+  @StorageProp(LUX_LOCALE_CODE_KEY) private appLocale: string = 'zh-Hans';
   onSubmitFeedback?: (kind: string, message: string) => void;
 
   @State private feedbackOpen: boolean = false;
   @State private feedbackType: string = 'issue';
   @State private feedbackMessage: string = '';
+
+  private activeLocale(): string {
+    return this.locale.length > 0 ? this.locale : this.appLocale;
+  }
+
+  private feedbackTypes(): LuxSegmentOption[] {
+    const lc: string = this.activeLocale();
+    return [
+      { id: 'issue', label: luxUiText(lc, 'feedbackIssue') },
+      { id: 'feature', label: luxUiText(lc, 'feedbackFeature') },
+      { id: 'friction', label: luxUiText(lc, 'feedbackFriction') }
+    ];
+  }
 
   build() {
     Stack() {
@@ -49,7 +61,7 @@ export struct AboutSettingsPage {
           LuxCard({
             palette: this.palette,
             hairlineWidth: this.hairlineWidth,
-            cardPadding: LuxMetrics.space6
+            cardPadding: LuxMetrics.space5
           }) {
             Row({ space: LuxMetrics.space4 }) {
               LuxBrandMotion({
@@ -64,12 +76,12 @@ export struct AboutSettingsPage {
                   .fontWeight(FontWeight.Medium)
                   .fontFamily(LuxTypography.fontFamilySans)
                   .fontColor(this.palette.textPrimary)
-                Text(`v${this.version} · Build ${this.buildNumber}`)
+                Text(luxBidiIsolateLtr(`v${this.version} · Build ${this.buildNumber}`))
                   .fontSize(LuxTypography.captionSize)
                   .fontFamily(LuxTypography.fontFamilyMono)
                   .fontFeature(LuxTypography.tabularNumsFeature)
                   .fontColor(this.palette.textSecondary)
-                Text('点击标志体验 380ms 灵兽微动效')
+                Text(luxUiText(this.activeLocale(), 'tapBrandHint'))
                   .fontSize(LuxTypography.microSize)
                   .fontFamily(LuxTypography.fontFamilySans)
                   .fontColor(this.palette.textMuted)
@@ -78,7 +90,7 @@ export struct AboutSettingsPage {
               .layoutWeight(1)
 
               LuxButton({
-                label: '问题与建议',
+                label: luxStr(this.activeLocale(), 'feedback'),
                 icon: 'feedback',
                 variant: 'primary',
                 buttonSize: 'md',
@@ -98,24 +110,36 @@ export struct AboutSettingsPage {
             cardPadding: LuxMetrics.space2
           }) {
             LuxListRow({
-              title: '原生 UI 框架',
-              valueText: '@lux-ui/harmony · ArkTS + ArkUI',
+              title: luxUiText(this.activeLocale(), 'nativeUiFramework'),
+              valueText: luxBidiIsolateLtr('@lux-ui/harmony · ArkTS'),
               showDivider: true,
               palette: this.palette,
               hairlineWidth: this.hairlineWidth
             })
             LuxListRow({
-              title: '开源许可',
-              valueText: 'MIT OR Apache-2.0',
+              title: luxStr(this.activeLocale(), 'aboutLicense'),
+              valueText: luxBidiIsolateLtr('MIT OR Apache-2.0'),
+              showDivider: true,
+              palette: this.palette,
+              hairlineWidth: this.hairlineWidth
+            })
+            LuxListRow({
+              title: luxStr(this.activeLocale(), 'aboutCheckUpdates'),
+              valueText: luxStr(this.activeLocale(), 'aboutUpToDate'),
               showDivider: false,
               palette: this.palette,
               hairlineWidth: this.hairlineWidth
             })
           }
+
+          Text(luxStr(this.activeLocale(), 'aboutPrivacy'))
+            .fontSize(LuxTypography.captionSize)
+            .fontFamily(LuxTypography.fontFamilySans)
+            .fontColor(this.palette.textMuted)
         }
         .width('100%')
         .constraintSize({ maxWidth: LuxMetrics.settingsMaxWidth })
-        .padding(LuxMetrics.space6)
+        .padding(this.isPhone ? LuxMetrics.space4 : LuxMetrics.space6)
         .alignItems(HorizontalAlign.Start)
       }
       .align(Alignment.TopStart)
@@ -123,14 +147,16 @@ export struct AboutSettingsPage {
       .height('100%')
       .scrollBar(BarState.Off)
 
-      // 1-step feedback modal (sovereign.feedback.v1)
+      // 1-step feedback modal
       LuxModal({
         visible: this.feedbackOpen,
-        title: '问题与建议',
-        subtitle: '写一句话即可直发，默认仅附带脱敏诊断摘要。',
-        cancelLabel: '取消',
-        confirmLabel: '发送反馈',
+        title: luxStr(this.activeLocale(), 'feedback'),
+        subtitle: luxUiText(this.activeLocale(), 'feedbackModalSubtitle'),
+        cancelLabel: luxStr(this.activeLocale(), 'cancel'),
+        confirmLabel: luxUiText(this.activeLocale(), 'feedbackSend'),
         confirmVariant: 'primary',
+        compactMobile: this.isPhone,
+        formSheet: !this.isPhone,
         palette: this.palette,
         hairlineWidth: this.hairlineWidth,
         onCancel: () => {
@@ -146,7 +172,7 @@ export struct AboutSettingsPage {
       }) {
         Column({ space: LuxMetrics.space3 }) {
           LuxSegmentedControl({
-            options: FEEDBACK_TYPES,
+            options: this.feedbackTypes(),
             selectedId: this.feedbackType,
             palette: this.palette,
             fullWidth: true,
@@ -157,7 +183,7 @@ export struct AboutSettingsPage {
           })
           LuxTextInput({
             value: this.feedbackMessage,
-            placeholder: '描述你遇到的情况或想法…',
+            placeholder: luxUiText(this.activeLocale(), 'feedbackPlaceholder'),
             palette: this.palette,
             hairlineWidth: this.hairlineWidth,
             onValueChange: (val: string) => {

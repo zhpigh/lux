@@ -1,11 +1,9 @@
 /**
- * LiveViewControlSlot.ets — HarmonyOS Live View Kit (实况窗) Control Capsule Slot (jvs).
+ * LiveViewControlSlot.ets — HarmonyOS Live View Kit Control Capsule Slot (jvs).
  *
- * Aligned with jvs-motion-orb-dynamic-island.md §3:
  * - Pure OLED black (#000000 via palette.oledBlack), zero fake outer border.
  * - Concentric radii: Compact 18vp / Expanded 44vp; 38vp bottom action capsules.
- * - Zero engineering jargon; natural human copy + 0ms "立即接管" human override.
- * - Ready to pair with @kit.LiveViewKit LiveViewData payload serialization.
+ * - 30-locale copy via LuxStrings (wristApprove / wristReject / wristTakeover / wristPause).
  *
  * License: MIT OR Apache-2.0
  */
@@ -13,6 +11,8 @@
 import { LuxBrandMotion } from '../components/LuxBrandMotion';
 import { LuxProgressBar } from '../components/LuxProgressBar';
 import { LuxStatusDot } from '../components/LuxStatusDot';
+import { luxUiText } from '../tokens/LuxHarmonyI18n';
+import { LUX_LOCALE_CODE_KEY, luxBidiIsolateLtr, luxStr } from '../tokens/LuxLocale';
 import {
   LUX_DARK_PALETTE,
   LuxColorPalette,
@@ -26,18 +26,24 @@ import { LuxLiveViewMode } from './LuxSlotTypes';
 @Component
 export struct LiveViewControlSlot {
   @Prop mode: LuxLiveViewMode = 'expanded_controlling';
-  @Prop titleText: string = 'jvs 正在控机';
-  @Prop actionSummary: string = '微信 · 正在填写收件人信息…';
-  @Prop stepMeta: string = '第 2/4 步 · 00:14';
+  @Prop titleText: string = '';
+  @Prop actionSummary: string = 'Messages · Drafting reply...';
+  @Prop stepMeta: string = '2/4 · 00:14';
   @Prop progressPercent: number = 50;
-  @Prop approvalSummary: string = '发给林悦：「周四 14:00 评审可直接演示」';
+  @Prop approvalSummary: string = 'Send message to Lin Yue?';
+  @Prop locale: string = 'zh-Hans';
   @Prop palette: LuxColorPalette = LUX_DARK_PALETTE;
   @Prop reducedMotion: boolean = false;
+  @StorageProp(LUX_LOCALE_CODE_KEY) private appLocale: string = 'zh-Hans';
 
   onPause?: () => void;
   onTakeoverNow?: () => void;
   onRejectApproval?: () => void;
   onConfirmApproval?: () => void;
+
+  private activeLocale(): string {
+    return this.locale.length > 0 ? this.locale : this.appLocale;
+  }
 
   private isApproval(): boolean {
     return this.mode === 'compact_approval' || this.mode === 'expanded_approval';
@@ -47,9 +53,18 @@ export struct LiveViewControlSlot {
     return this.mode === 'compact_controlling' || this.mode === 'compact_approval';
   }
 
+  private resolvedTitle(): string {
+    if (this.isApproval()) {
+      return luxUiText(this.activeLocale(), 'liveWaitingApproval');
+    }
+    if (this.titleText.length > 0) {
+      return this.titleText;
+    }
+    return luxUiText(this.activeLocale(), 'liveControlling');
+  }
+
   build() {
     if (this.isCompact()) {
-      // Compact HarmonyOS Live View Capsule (18vp concentric radius)
       Row({ space: LuxMetrics.space3 }) {
         Row({ space: LuxMetrics.space1 }) {
           LuxBrandMotion({
@@ -63,7 +78,9 @@ export struct LiveViewControlSlot {
           })
         }
 
-        Text(this.isApproval() ? '待确认' : '2/4')
+        Text(this.isApproval()
+          ? luxUiText(this.activeLocale(), 'livePending')
+          : luxBidiIsolateLtr('2/4'))
           .fontSize(LuxTypography.microSize)
           .fontWeight(this.isApproval() ? FontWeight.Medium : FontWeight.Regular)
           .fontFamily(LuxTypography.fontFamilySans)
@@ -80,9 +97,7 @@ export struct LiveViewControlSlot {
       .opacity(LuxHarmonyOptics.solidAlpha)
       .borderRadius(LuxMetrics.radiusIslandCompact)
     } else {
-      // Expanded HarmonyOS Live View Card (44vp concentric radius, pure OLED #000000)
       Column({ space: LuxMetrics.space3 }) {
-        // Top status header
         Row({ space: LuxMetrics.space2 }) {
           Row() {
             LuxBrandMotion({
@@ -103,14 +118,16 @@ export struct LiveViewControlSlot {
             palette: LUX_DARK_PALETTE
           })
 
-          Text(this.isApproval() ? '等你点头 · 确认发送' : this.titleText)
+          Text(this.resolvedTitle())
             .fontSize(LuxTypography.bodySize)
             .fontWeight(FontWeight.Medium)
             .fontFamily(LuxTypography.fontFamilySans)
             .fontColor(LUX_DARK_PALETTE.textPrimary)
             .layoutWeight(1)
 
-          Text(this.isApproval() ? '高敏操作' : this.stepMeta)
+          Text(this.isApproval()
+            ? luxUiText(this.activeLocale(), 'liveSensitiveAction')
+            : luxBidiIsolateLtr(this.stepMeta))
             .fontSize(LuxTypography.microSize)
             .fontFamily(LuxTypography.fontFamilySans)
             .fontFeature(LuxTypography.tabularNumsFeature)
@@ -123,7 +140,6 @@ export struct LiveViewControlSlot {
         .width('100%')
         .alignItems(VerticalAlign.Center)
 
-        // Middle human-readable summary + 2vp hairline progress
         if (this.isApproval()) {
           Text(this.approvalSummary)
             .fontSize(LuxTypography.navItemSize)
@@ -151,10 +167,9 @@ export struct LiveViewControlSlot {
           .width('100%')
         }
 
-        // Bottom dual 38vp capsules
         Row({ space: LuxMetrics.space2 }) {
           Row() {
-            Text(this.isApproval() ? '拒绝' : '暂停')
+            Text(luxStr(this.activeLocale(), this.isApproval() ? 'wristReject' : 'wristPause'))
               .fontSize(LuxTypography.navItemSize)
               .fontWeight(FontWeight.Medium)
               .fontFamily(LuxTypography.fontFamilySans)
@@ -178,7 +193,7 @@ export struct LiveViewControlSlot {
           })
 
           Row() {
-            Text(this.isApproval() ? '确认执行' : '立即接管')
+            Text(luxStr(this.activeLocale(), this.isApproval() ? 'wristApprove' : 'wristTakeover'))
               .fontSize(LuxTypography.navItemSize)
               .fontWeight(FontWeight.Medium)
               .fontFamily(LuxTypography.fontFamilySans)

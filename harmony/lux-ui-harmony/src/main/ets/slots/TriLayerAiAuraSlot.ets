@@ -3,14 +3,16 @@
  *
  * Restraint rules:
  * - Zero AI noise when idle (0% CPU, zero visible aura rings).
- * - When AI is actively operating, displays 3 concentric optical hairline aura layers
- *   around the native content container + compact human "接管" override capsule.
+ * - When AI is active, displays 3 concentric optical hairline aura layers around
+ *   the native content container + compact localized human takeover capsule.
  *
  * License: MIT OR Apache-2.0
  */
 
 import { LuxButton } from '../components/LuxButton';
 import { LuxStatusDot } from '../components/LuxStatusDot';
+import { luxUiText } from '../tokens/LuxHarmonyI18n';
+import { LUX_LOCALE_CODE_KEY, luxStr } from '../tokens/LuxLocale';
 import {
   LUX_DARK_PALETTE,
   LuxColorPalette,
@@ -22,21 +24,27 @@ import {
 @Component
 export struct TriLayerAiAuraSlot {
   @Prop aiActive: boolean = false;
-  @Prop statusMessage: string = '正在整理当前页面摘要…';
+  @Prop statusMessage: string = '';
+  @Prop locale: string = 'zh-Hans';
   @Prop palette: LuxColorPalette = LUX_DARK_PALETTE;
   @Prop hairlineWidth: number = LuxMetrics.hairlineWidth;
+  @StorageProp(LUX_LOCALE_CODE_KEY) private appLocale: string = 'zh-Hans';
   @BuilderParam nativeContent: () => void = this.defaultContent;
   onHumanTakeover?: () => void;
+
+  private activeLocale(): string {
+    return this.locale.length > 0 ? this.locale : this.appLocale;
+  }
 
   @Builder
   private defaultContent() {
     Column({ space: LuxMetrics.space2 }) {
-      Text('原生内容视口槽位')
+      Text(luxUiText(this.activeLocale(), 'nativeViewportTitle'))
         .fontSize(LuxTypography.sectionTitleSize)
         .fontWeight(FontWeight.Medium)
         .fontFamily(LuxTypography.fontFamilySans)
         .fontColor(this.palette.textPrimary)
-      Text('独立承载原生文档、空间视图或安全沙盒内容，绝不嵌套低效 iframe。')
+      Text(luxUiText(this.activeLocale(), 'nativeViewportDesc'))
         .fontSize(LuxTypography.captionSize)
         .fontFamily(LuxTypography.fontFamilySans)
         .fontColor(this.palette.textSecondary)
@@ -47,11 +55,8 @@ export struct TriLayerAiAuraSlot {
   }
 
   build() {
-    // Layer 3 (outermost optical halo, transparent when idle)
     Column() {
-      // Layer 2 (mid concentric optical aura)
       Column() {
-        // Layer 1 (innermost precision frame + native content viewport)
         Stack({ alignContent: Alignment.Top }) {
           Column() {
             this.nativeContent()
@@ -63,21 +68,22 @@ export struct TriLayerAiAuraSlot {
           .borderRadius(LuxMetrics.radiusMd)
           .clip(true)
 
-          // Active AI light-weight human-override capsule (hidden when idle)
           if (this.aiActive) {
             Row({ space: LuxMetrics.space2 }) {
               LuxStatusDot({
                 tone: 'info',
                 palette: this.palette
               })
-              Text(this.statusMessage)
+              Text(this.statusMessage.length > 0
+                ? this.statusMessage
+                : luxUiText(this.activeLocale(), 'aiSummarizing'))
                 .fontSize(LuxTypography.captionSize)
                 .fontFamily(LuxTypography.fontFamilySans)
                 .fontColor(this.palette.textPrimary)
                 .maxLines(1)
                 .textOverflow({ overflow: TextOverflow.Ellipsis })
               LuxButton({
-                label: '接管',
+                label: luxStr(this.activeLocale(), 'wristTakeover'),
                 variant: 'secondary',
                 buttonSize: 'xs',
                 palette: this.palette,

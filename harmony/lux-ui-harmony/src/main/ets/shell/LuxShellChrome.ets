@@ -1,19 +1,21 @@
 /**
- * LuxShellChrome.ets — Modular Chrome Subcomponents for LuxShell.
+ * LuxShellChrome.ets — Modular Chrome Subcomponents for LuxShell (v2.0 SSOT).
  *
  * Contains:
  * - LuxSidebarNavRow: unified 36vp navigation item (expanded & centered rail modes)
- * - LuxSidebarFooter: Feedback -> Settings -> Dual-mounted Theme Control (persistent centered cycle button)
- * - LuxPhoneTopBar & LuxPhoneBottomBar: 3.5x DPR opaque top-band guard + neutral bottom tab bar
+ * - LuxSidebarFooter: Feedback -> Settings -> Dual-mounted Theme Control (localized 30 locales)
+ * - LuxPhoneTopBar: Large Title header paradigm (zero desktop theme/settings clutter)
+ * - LuxPhoneBottomBar: locked 22vp tab icons (LuxTokens.FormFactors.phoneTabIcon),
+ *   52vp bar height + bottom safe inset, 10.5fp label, 3vp gap.
  *
  * License: MIT OR Apache-2.0
  */
 
 import { LuxBrandMotion } from '../components/LuxBrandMotion';
-import { LuxButton } from '../components/LuxButton';
 import { LuxIcon } from '../components/LuxIcon';
 import { LuxBackButton } from '../components/LuxListRow';
 import { LuxSegmentedControl } from '../components/LuxSegmentedControl';
+import { LUX_LOCALE_CODE_KEY, luxStr } from '../tokens/LuxLocale';
 import { cycleLuxThemeMode, LuxThemeMode } from '../tokens/LuxTheme';
 import {
   LUX_DARK_PALETTE,
@@ -21,9 +23,11 @@ import {
   LuxHarmonyOptics,
   LuxIconMetrics,
   LuxMetrics,
+  LuxTokens,
   LuxTypography
 } from '../tokens/LuxTokens';
 import {
+  buildLuxThemeSegments,
   LUX_THEME_SEGMENTS,
   LuxNavItem,
   resolveThemeCycleIcon
@@ -91,18 +95,28 @@ export struct LuxSidebarFooter {
   @Prop compactRail: boolean = false;
   @Prop inSettings: boolean = false;
   @Prop themeMode: LuxThemeMode = 'system';
+  @Prop locale: string = 'zh-Hans';
   @Prop palette: LuxColorPalette = LUX_DARK_PALETTE;
   @Prop reducedMotion: boolean = false;
+  @StorageProp(LUX_LOCALE_CODE_KEY) private appLocale: string = 'zh-Hans';
   onOpenFeedback?: () => void;
   onOpenSettings?: () => void;
   onChangeThemeMode?: (mode: LuxThemeMode) => void;
 
   @State private cycleHovered: boolean = false;
 
+  private activeLocale(): string {
+    return this.locale.length > 0 ? this.locale : this.appLocale;
+  }
+
   build() {
     Column({ space: LuxMetrics.space1 }) {
       LuxSidebarNavRow({
-        item: { id: '__feedback__', label: '反馈', icon: 'feedback' },
+        item: {
+          id: '__feedback__',
+          label: luxStr(this.activeLocale(), 'feedback'),
+          icon: 'feedback'
+        },
         active: false,
         compactRail: this.compactRail,
         palette: this.palette,
@@ -114,7 +128,11 @@ export struct LuxSidebarFooter {
       })
 
       LuxSidebarNavRow({
-        item: { id: '__settings__', label: '设置', icon: 'settings' },
+        item: {
+          id: '__settings__',
+          label: luxStr(this.activeLocale(), 'settings'),
+          icon: 'settings'
+        },
         active: this.inSettings,
         compactRail: this.compactRail,
         palette: this.palette,
@@ -129,7 +147,9 @@ export struct LuxSidebarFooter {
       Column() {
         Column() {
           LuxSegmentedControl({
-            options: LUX_THEME_SEGMENTS,
+            options: this.activeLocale().length > 0
+              ? buildLuxThemeSegments(this.activeLocale())
+              : LUX_THEME_SEGMENTS,
             selectedId: this.themeMode,
             palette: this.palette,
             fullWidth: true,
@@ -162,7 +182,7 @@ export struct LuxSidebarFooter {
           .backgroundColor(this.cycleHovered ? this.palette.navHover : this.palette.transparent)
           .border({ width: LuxMetrics.borderNone, color: this.palette.transparent })
           .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
-          .accessibilityText('切换主题')
+          .accessibilityText(luxStr(this.activeLocale(), 'switchTheme'))
           .onHover((hovering: boolean) => {
             this.cycleHovered = hovering;
           })
@@ -193,75 +213,78 @@ export struct LuxSidebarFooter {
 @Component
 export struct LuxPhoneTopBar {
   @Prop brandName: string = 'jvs';
-  @Prop inSettings: boolean = false;
-  @Prop themeMode: LuxThemeMode = 'system';
+  @Prop pageTitle: string = '';
+  @Prop showBack: boolean = false;
+  @Prop backLabel: string = '';
+  @Prop locale: string = 'zh-Hans';
   @Prop palette: LuxColorPalette = LUX_DARK_PALETTE;
   @Prop hairlineWidth: number = LuxMetrics.hairlineWidth;
   @Prop reducedMotion: boolean = false;
-  onCloseSettings?: () => void;
-  onOpenSettings?: () => void;
-  onChangeThemeMode?: (mode: LuxThemeMode) => void;
+  @StorageProp(LUX_LOCALE_CODE_KEY) private appLocale: string = 'zh-Hans';
+  onBack?: () => void;
+
+  private activeLocale(): string {
+    return this.locale.length > 0 ? this.locale : this.appLocale;
+  }
 
   build() {
-    Row({ space: LuxMetrics.space2 }) {
-      if (this.inSettings) {
-        LuxBackButton({
-          label: '返回',
-          palette: this.palette,
-          onBack: () => {
-            if (this.onCloseSettings) {
-              this.onCloseSettings();
+    Column({ space: LuxMetrics.space1 }) {
+      if (this.showBack) {
+        Row({ space: LuxMetrics.space2 }) {
+          LuxBackButton({
+            label: this.backLabel.length > 0
+              ? this.backLabel
+              : luxStr(this.activeLocale(), 'back'),
+            palette: this.palette,
+            onBack: () => {
+              if (this.onBack) {
+                this.onBack();
+              }
             }
-          }
-        })
-        Blank()
-        Text('设置')
-          .fontSize(LuxTypography.sectionTitleSize)
-          .fontWeight(FontWeight.Medium)
-          .fontFamily(LuxTypography.fontFamilySans)
-          .fontColor(this.palette.textPrimary)
-        Blank()
+          })
+          Blank()
+        }
+        .width('100%')
+        .height(LuxHarmonyOptics.topBandOpaqueGuardHeight)
+        .padding({ left: LuxMetrics.space2, right: LuxMetrics.space4 })
+        .alignItems(VerticalAlign.Center)
+
+        if (this.pageTitle.length > 0) {
+          Text(this.pageTitle)
+            .fontSize(LuxTypography.displaySize)
+            .fontWeight(FontWeight.Medium)
+            .fontFamily(LuxTypography.fontFamilySans)
+            .fontColor(this.palette.textPrimary)
+            .width('100%')
+            .padding({
+              left: LuxMetrics.space4,
+              right: LuxMetrics.space4,
+              bottom: LuxMetrics.space2
+            })
+        }
       } else {
-        LuxBrandMotion({
-          brandSize: LuxIconMetrics.orbBrandSize,
-          palette: this.palette,
-          reducedMotion: this.reducedMotion
-        })
-        Text(this.brandName)
-          .fontSize(LuxTypography.sectionTitleSize)
-          .fontWeight(FontWeight.Medium)
-          .fontFamily(LuxTypography.fontFamilySans)
-          .fontColor(this.palette.textPrimary)
-        Blank()
-        LuxButton({
-          icon: resolveThemeCycleIcon(this.themeMode),
-          iconOnly: true,
-          variant: 'ghost',
-          buttonSize: 'sm',
-          palette: this.palette,
-          onAction: () => {
-            if (this.onChangeThemeMode) {
-              this.onChangeThemeMode(cycleLuxThemeMode(this.themeMode));
-            }
-          }
-        })
-        LuxButton({
-          icon: 'settings',
-          iconOnly: true,
-          variant: 'ghost',
-          buttonSize: 'sm',
-          palette: this.palette,
-          onAction: () => {
-            if (this.onOpenSettings) {
-              this.onOpenSettings();
-            }
-          }
-        })
+        Row({ space: LuxMetrics.space2 }) {
+          LuxBrandMotion({
+            brandSize: LuxIconMetrics.orbBrandSize,
+            palette: this.palette,
+            reducedMotion: this.reducedMotion
+          })
+          Text(this.pageTitle.length > 0 ? this.pageTitle : this.brandName)
+            .fontSize(LuxTypography.pageTitleSize)
+            .fontWeight(FontWeight.Medium)
+            .fontFamily(LuxTypography.fontFamilySans)
+            .fontColor(this.palette.textPrimary)
+            .layoutWeight(1)
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+        }
+        .width('100%')
+        .height(LuxHarmonyOptics.topBandOpaqueGuardHeight)
+        .padding({ left: LuxMetrics.space4, right: LuxMetrics.space4 })
+        .alignItems(VerticalAlign.Center)
       }
     }
     .width('100%')
-    .height(LuxHarmonyOptics.topBandOpaqueGuardHeight)
-    .padding({ left: LuxMetrics.space4, right: LuxMetrics.space3 })
     .backgroundColor(this.palette.bgCanvas)
     .opacity(LuxHarmonyOptics.solidAlpha)
     .border({
@@ -275,48 +298,56 @@ export struct LuxPhoneTopBar {
 export struct LuxPhoneBottomBar {
   @Prop navItems: LuxNavItem[] = [];
   @Prop activeNavId: string = '';
+  @Prop bottomSafeInsetVp: number = 0;
   @Prop palette: LuxColorPalette = LUX_DARK_PALETTE;
   @Prop hairlineWidth: number = LuxMetrics.hairlineWidth;
   onSelectNav?: (id: string) => void;
 
   build() {
-    Row() {
-      ForEach(
-        this.navItems,
-        (item: LuxNavItem) => {
-          Column({ space: LuxMetrics.segGap }) {
-            LuxIcon({
-              name: item.icon,
-              iconSize: LuxIconMetrics.navIconSize,
-              iconColor: item.id === this.activeNavId
-                ? this.palette.textPrimary
-                : this.palette.textMuted
-            })
-            Text(item.label)
-              .fontSize(LuxTypography.microSize)
-              .fontFamily(LuxTypography.fontFamilySans)
-              .fontColor(
-                item.id === this.activeNavId
+    Column() {
+      Row() {
+        ForEach(
+          this.navItems,
+          (item: LuxNavItem) => {
+            Column({ space: LuxTokens.FormFactors.phoneTabItemGap }) {
+              LuxIcon({
+                name: item.icon,
+                iconSize: LuxTokens.FormFactors.phoneTabIcon,
+                iconColor: item.id === this.activeNavId
                   ? this.palette.textPrimary
                   : this.palette.textMuted
-              )
-          }
-          .layoutWeight(1)
-          .height(LuxMetrics.bottomTabBarHeight)
-          .justifyContent(FlexAlign.Center)
-          .alignItems(HorizontalAlign.Center)
-          .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
-          .onClick(() => {
-            if (this.onSelectNav) {
-              this.onSelectNav(item.id);
+              })
+              Text(item.label)
+                .fontSize(LuxTypography.phoneTabLabelSize)
+                .fontWeight(item.id === this.activeNavId ? FontWeight.Medium : FontWeight.Regular)
+                .fontFamily(LuxTypography.fontFamilySans)
+                .fontColor(
+                  item.id === this.activeNavId
+                    ? this.palette.textPrimary
+                    : this.palette.textMuted
+                )
+                .maxLines(1)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
             }
-          })
-        },
-        (item: LuxNavItem) => item.id
-      )
+            .layoutWeight(1)
+            .height(LuxTokens.FormFactors.phoneTabBarHeight)
+            .justifyContent(FlexAlign.Center)
+            .alignItems(HorizontalAlign.Center)
+            .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
+            .onClick(() => {
+              if (this.onSelectNav) {
+                this.onSelectNav(item.id);
+              }
+            })
+          },
+          (item: LuxNavItem) => item.id
+        )
+      }
+      .width('100%')
+      .height(LuxTokens.FormFactors.phoneTabBarHeight)
     }
     .width('100%')
-    .height(LuxMetrics.bottomTabBarHeight)
+    .padding({ bottom: this.bottomSafeInsetVp })
     .backgroundColor(this.palette.bgSidebar)
     .opacity(LuxHarmonyOptics.solidAlpha)
     .border({

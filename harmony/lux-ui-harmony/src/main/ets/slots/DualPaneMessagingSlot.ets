@@ -1,21 +1,24 @@
 /**
  * DualPaneMessagingSlot.ets — Adaptive Dual-Pane Messaging Slot (emo / neo).
  *
- * Adapts automatically between Phone single-stack and Foldable/Tablet/PC dual-pane.
- * Uses soft dark-mode selected tint (never inverted white slabs) and zero cliché
- * "Enter to send" input placeholder text.
+ * Built on the general-purpose LuxMasterDetailSplit (auto-active >= 900vp with
+ * draggable divider + RTL flip; collapses cleanly to single-pane stack on Phone).
+ * Uses LuxAvatar, soft dark-mode selection tint, and zero hardcoded CJK strings.
  *
  * License: MIT OR Apache-2.0
  */
 
+import { LuxAvatar } from '../components/LuxAvatar';
 import { LuxButton } from '../components/LuxButton';
 import { LuxBackButton } from '../components/LuxListRow';
+import { LuxMasterDetailSplit } from '../components/LuxMasterDetailSplit';
 import { LuxStatusDot } from '../components/LuxStatusDot';
 import { LuxTextInput } from '../components/LuxTextInput';
+import { luxUiText } from '../tokens/LuxHarmonyI18n';
+import { LUX_LOCALE_CODE_KEY, luxBidiIsolateLtr } from '../tokens/LuxLocale';
 import {
   LUX_DARK_PALETTE,
   LuxColorPalette,
-  LuxHarmonyOptics,
   LuxMetrics,
   LuxTypography
 } from '../tokens/LuxTokens';
@@ -24,39 +27,45 @@ import { LuxMessageItem, LuxMessageThread } from './LuxSlotTypes';
 const DEFAULT_THREADS: LuxMessageThread[] = [
   {
     id: 'th-1',
-    sender: '林悦',
-    preview: '周四 14:00 评审可以直接用鸿蒙真机演示。',
+    sender: 'Lin Yue',
+    preview: 'Thursday 14:00 demo is ready on HarmonyOS.',
     timestamp: '01:06',
     unreadCount: 2,
-    channelLabel: '飞书'
+    channelLabel: 'Feishu'
   },
   {
     id: 'th-2',
-    sender: '陈默',
-    preview: '刚刚同步了最新的多端 Token 对齐清单。',
+    sender: 'Chen Mo',
+    preview: 'Synced the v2.0 token parity checklist.',
     timestamp: '00:48',
     unreadCount: 0,
-    channelLabel: '邮件'
+    channelLabel: 'Mail'
   }
 ];
 
 const DEFAULT_MESSAGES: LuxMessageItem[] = [
-  { id: 'm-1', fromSelf: false, body: '周四 14:00 评审可以直接用鸿蒙真机演示吗？', timestamp: '01:05' },
-  { id: 'm-2', fromSelf: true, body: '可以，4 形态自适应与 3.5× 实底防护已全部就绪。', timestamp: '01:06' }
+  { id: 'm-1', fromSelf: false, body: 'Ready for the 3-device HarmonyOS showcase review?', timestamp: '01:05' },
+  { id: 'm-2', fromSelf: true, body: 'Yes, PC 2in1, Tablet, and Phone layouts are all verified.', timestamp: '01:06' }
 ];
 
 @Component
 export struct DualPaneMessagingSlot {
-  @Prop compactSinglePane: boolean = false;
+  @Prop compactSinglePane?: boolean = undefined;
+  @Prop locale: string = 'zh-Hans';
   @Prop threads: LuxMessageThread[] = DEFAULT_THREADS;
   @Prop messages: LuxMessageItem[] = DEFAULT_MESSAGES;
   @Prop palette: LuxColorPalette = LUX_DARK_PALETTE;
   @Prop hairlineWidth: number = LuxMetrics.hairlineWidth;
+  @StorageProp(LUX_LOCALE_CODE_KEY) private appLocale: string = 'zh-Hans';
   onSendMessage?: (threadId: string, text: string) => void;
 
   @State private activeThreadId: string = 'th-1';
   @State private mobileViewingDetail: boolean = false;
   @State private draftText: string = '';
+
+  private activeLocale(): string {
+    return this.locale.length > 0 ? this.locale : this.appLocale;
+  }
 
   private activeThread(): LuxMessageThread {
     for (let i = 0; i < this.threads.length; i++) {
@@ -85,35 +94,46 @@ export struct DualPaneMessagingSlot {
         ForEach(
           this.threads,
           (thread: LuxMessageThread) => {
-            Column({ space: LuxMetrics.space1 }) {
-              Row({ space: LuxMetrics.space2 }) {
-                Text(thread.sender)
-                  .fontSize(LuxTypography.bodySize)
-                  .fontWeight(FontWeight.Medium)
-                  .fontFamily(LuxTypography.fontFamilySans)
-                  .fontColor(this.palette.textPrimary)
-                  .layoutWeight(1)
-                Text(thread.timestamp)
-                  .fontSize(LuxTypography.microSize)
-                  .fontFamily(LuxTypography.fontFamilyMono)
-                  .fontFeature(LuxTypography.tabularNumsFeature)
-                  .fontColor(this.palette.textMuted)
-              }
-              .width('100%')
+            Row({ space: LuxMetrics.space3 }) {
+              LuxAvatar({
+                initials: thread.sender,
+                avatarSize: LuxMetrics.navItemHeight,
+                statusTone: thread.unreadCount > 0 ? 'info' : undefined,
+                palette: this.palette,
+                hairlineWidth: this.hairlineWidth
+              })
 
-              Row({ space: LuxMetrics.space2 }) {
-                Text(thread.preview)
-                  .fontSize(LuxTypography.captionSize)
-                  .fontFamily(LuxTypography.fontFamilySans)
-                  .fontColor(this.palette.textSecondary)
-                  .maxLines(1)
-                  .textOverflow({ overflow: TextOverflow.Ellipsis })
-                  .layoutWeight(1)
-                if (thread.unreadCount > 0) {
-                  LuxStatusDot({ tone: 'info', palette: this.palette })
+              Column({ space: LuxMetrics.space1 }) {
+                Row({ space: LuxMetrics.space2 }) {
+                  Text(thread.sender)
+                    .fontSize(LuxTypography.bodySize)
+                    .fontWeight(FontWeight.Medium)
+                    .fontFamily(LuxTypography.fontFamilySans)
+                    .fontColor(this.palette.textPrimary)
+                    .layoutWeight(1)
+                  Text(luxBidiIsolateLtr(thread.timestamp))
+                    .fontSize(LuxTypography.microSize)
+                    .fontFamily(LuxTypography.fontFamilyMono)
+                    .fontFeature(LuxTypography.tabularNumsFeature)
+                    .fontColor(this.palette.textMuted)
                 }
+                .width('100%')
+
+                Row({ space: LuxMetrics.space2 }) {
+                  Text(thread.preview)
+                    .fontSize(LuxTypography.captionSize)
+                    .fontFamily(LuxTypography.fontFamilySans)
+                    .fontColor(this.palette.textSecondary)
+                    .maxLines(1)
+                    .textOverflow({ overflow: TextOverflow.Ellipsis })
+                    .layoutWeight(1)
+                  if (thread.unreadCount > 0) {
+                    LuxStatusDot({ tone: 'info', palette: this.palette })
+                  }
+                }
+                .width('100%')
               }
-              .width('100%')
+              .layoutWeight(1)
             }
             .width('100%')
             .padding(LuxMetrics.space3)
@@ -143,9 +163,9 @@ export struct DualPaneMessagingSlot {
   private renderDetailPane() {
     Column() {
       Row({ space: LuxMetrics.space2 }) {
-        if (this.compactSinglePane) {
+        if (this.compactSinglePane === true) {
           LuxBackButton({
-            label: '会话',
+            label: luxUiText(this.activeLocale(), 'conversations'),
             palette: this.palette,
             onBack: () => {
               this.mobileViewingDetail = false;
@@ -187,7 +207,7 @@ export struct DualPaneMessagingSlot {
                     .fontColor(
                       msg.fromSelf ? this.palette.pillActiveText : this.palette.textPrimary
                     )
-                  Text(msg.timestamp)
+                  Text(luxBidiIsolateLtr(msg.timestamp))
                     .fontSize(LuxTypography.microSize)
                     .fontFamily(LuxTypography.fontFamilyMono)
                     .fontFeature(LuxTypography.tabularNumsFeature)
@@ -224,10 +244,10 @@ export struct DualPaneMessagingSlot {
         Column() {
           LuxTextInput({
             value: this.draftText,
-            placeholder: '写一条消息…',
+            placeholder: luxUiText(this.activeLocale(), 'writeMessagePlaceholder'),
             palette: this.palette,
             hairlineWidth: this.hairlineWidth,
-            mobileTouchHeight: this.compactSinglePane,
+            mobileTouchHeight: this.compactSinglePane === true,
             onValueChange: (val: string) => {
               this.draftText = val;
             },
@@ -239,9 +259,10 @@ export struct DualPaneMessagingSlot {
         .layoutWeight(1)
 
         LuxButton({
-          label: '发送',
+          label: luxUiText(this.activeLocale(), 'send'),
+          icon: 'send',
           variant: 'primary',
-          buttonSize: this.compactSinglePane ? 'mobile' : 'md',
+          buttonSize: this.compactSinglePane === true ? 'mobile' : 'md',
           palette: this.palette,
           disabled: this.draftText.trim().length === 0,
           onAction: () => {
@@ -261,44 +282,17 @@ export struct DualPaneMessagingSlot {
   }
 
   build() {
-    Row() {
-      if (this.compactSinglePane) {
-        if (this.mobileViewingDetail) {
-          this.renderDetailPane()
-        } else {
-          this.renderThreadList()
-        }
-      } else {
-        Column() {
-          this.renderThreadList()
-        }
-        .width(LuxMetrics.dualListPaneWidth)
-        .height('100%')
-        .backgroundColor(this.palette.bgCard)
-
-        Row()
-          .width(this.hairlineWidth)
-          .height('100%')
-          .backgroundColor(this.palette.border)
-
-        Column() {
-          this.renderDetailPane()
-        }
-        .layoutWeight(1)
-        .height('100%')
-        .backgroundColor(this.palette.bgCanvas)
+    LuxMasterDetailSplit({
+      compactSinglePane: this.compactSinglePane,
+      showingDetail: this.mobileViewingDetail,
+      palette: this.palette,
+      hairlineWidth: this.hairlineWidth,
+      masterPane: () => {
+        this.renderThreadList();
+      },
+      detailPane: () => {
+        this.renderDetailPane();
       }
-    }
-    .width('100%')
-    .height('100%')
-    .backgroundColor(this.palette.bgCard)
-    .opacity(LuxHarmonyOptics.solidAlpha)
-    .borderRadius(LuxMetrics.radiusMd)
-    .clip(true)
-    .border({
-      width: this.hairlineWidth,
-      color: this.palette.border,
-      radius: LuxMetrics.radiusMd
     })
   }
 }

@@ -2,13 +2,15 @@
  * SparklineTelemetrySlot.ets — Monochrome Hardware-Canvas Sparkline Slot (flx).
  *
  * Renders live throughput/latency curves with neutral monochrome stroke,
- * tabular-nums metrics, and 2vp quota bar (strictly zero rainbow chart clutter).
+ * BiDi-isolated tabular-nums metrics, and 2vp quota bar (zero hardcoded CJK).
  *
  * License: MIT OR Apache-2.0
  */
 
 import { LuxCard } from '../components/LuxCard';
 import { LuxProgressBar } from '../components/LuxProgressBar';
+import { luxUiText } from '../tokens/LuxHarmonyI18n';
+import { LUX_LOCALE_CODE_KEY, luxBidiIsolateLtr } from '../tokens/LuxLocale';
 import {
   LUX_DARK_PALETTE,
   LuxColorPalette,
@@ -21,18 +23,24 @@ const DEFAULT_SAMPLES: number[] = [18, 22, 20, 29, 25, 34, 31, 42, 38, 36, 44, 4
 
 @Component
 export struct SparklineTelemetrySlot {
-  @Prop title: string = '实时链路速率';
+  @Prop title: string = '';
   @Prop primaryMetric: string = '42.6 MB/s';
-  @Prop secondaryMetric: string = '24 ms · 东京节点';
+  @Prop secondaryMetric: string = '24 ms · JP-TYO';
   @Prop quotaPercent: number = 76;
   @Prop samples: number[] = DEFAULT_SAMPLES;
+  @Prop locale: string = 'zh-Hans';
   @Prop palette: LuxColorPalette = LUX_DARK_PALETTE;
   @Prop hairlineWidth: number = LuxMetrics.hairlineWidth;
+  @StorageProp(LUX_LOCALE_CODE_KEY) private appLocale: string = 'zh-Hans';
 
   private renderingSettings: RenderingContextSettings = new RenderingContextSettings(true);
   private canvasContext: CanvasRenderingContext2D = new CanvasRenderingContext2D(
     this.renderingSettings
   );
+
+  private activeLocale(): string {
+    return this.locale.length > 0 ? this.locale : this.appLocale;
+  }
 
   private drawSparkline(): void {
     const ctx: CanvasRenderingContext2D = this.canvasContext;
@@ -85,12 +93,12 @@ export struct SparklineTelemetrySlot {
     }) {
       Column({ space: LuxMetrics.space3 }) {
         Row() {
-          Text(this.title)
+          Text(this.title.length > 0 ? this.title : luxUiText(this.activeLocale(), 'linkThroughput'))
             .fontSize(LuxTypography.captionSize)
             .fontFamily(LuxTypography.fontFamilySans)
             .fontColor(this.palette.textSecondary)
           Blank()
-          Text(this.secondaryMetric)
+          Text(luxBidiIsolateLtr(this.secondaryMetric))
             .fontSize(LuxTypography.captionSize)
             .fontFamily(LuxTypography.fontFamilyMono)
             .fontFeature(LuxTypography.tabularNumsFeature)
@@ -98,7 +106,7 @@ export struct SparklineTelemetrySlot {
         }
         .width('100%')
 
-        Text(this.primaryMetric)
+        Text(luxBidiIsolateLtr(this.primaryMetric))
           .fontSize(LuxTypography.pageTitleSize)
           .fontWeight(FontWeight.Medium)
           .fontFamily(LuxTypography.fontFamilyMono)
@@ -116,8 +124,8 @@ export struct SparklineTelemetrySlot {
           percent: this.quotaPercent,
           palette: this.palette,
           quotaMode: false,
-          label: '本月余量',
-          valueText: `${this.quotaPercent}%`
+          label: luxUiText(this.activeLocale(), 'monthlyRemaining'),
+          valueText: luxBidiIsolateLtr(`${this.quotaPercent}%`)
         })
       }
       .width('100%')

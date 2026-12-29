@@ -8,25 +8,12 @@
  * - `Shape.viewPort(...)` parses a bare number as **vp**
  *   (`ArkTSUtils::ParseJsDimensionVp`), so a `24` viewport becomes
  *   `24 * dpr` device pixels while the path coordinates stay at 24 raw px.
- * - The engine then scales the path child by
- *   `scale = contentSize / viewportSize`, so pairing a vp viewport with px
- *   path coordinates shrinks the artwork by exactly `1 / dpr` and leaves it
- *   pinned to the top-left corner of the box.
- *
- * Fix: express the viewport AND the stroke weight in the same unit space as
- * the path commands (viewBox units), so ArkUI's single viewBox transform maps
- * the artwork 1:1 onto the requested box at every device pixel ratio.
+ * - Expressing both viewPort AND strokeWeight in px units matching the source
+ *   SVG viewBox ensures 1:1 scaling at every DPR (including 3.5x Pura 90).
  *
  * License: MIT OR Apache-2.0
  */
 
-/**
- * ArkTS strict-mode typed Shape viewport rectangle.
- *
- * Mirrors ArkUI's global `ViewportRect` so the literal passed to
- * `Shape.viewPort(...)` is explicitly typed and never trips
- * `arkts-no-untyped-obj-literals` ([10605038]).
- */
 export interface LuxShapeViewPort {
   x: Length;
   y: Length;
@@ -34,11 +21,13 @@ export interface LuxShapeViewPort {
   height: Length;
 }
 
-/**
- * Builds the viewport rectangle for a square SVG viewBox.
- *
- * @param viewBoxSize Side length of the source SVG viewBox (e.g. 24 or 512).
- */
+export interface LuxViewBoxRect {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
 export function buildLuxShapeViewPort(viewBoxSize: number): LuxShapeViewPort {
   return {
     x: '0px',
@@ -48,15 +37,34 @@ export function buildLuxShapeViewPort(viewBoxSize: number): LuxShapeViewPort {
   };
 }
 
-/**
- * Formats a viewBox-unit metric as a px length.
- *
- * Path commands are measured in raw px, therefore stroke weights must live in
- * the very same space to keep the geometry/stroke ratio identical to the
- * source SVG at any DPR.
- *
- * @param value Metric expressed in viewBox units.
- */
+export function buildLuxShapeViewPortRect(width: number, height: number): LuxShapeViewPort {
+  return {
+    x: '0px',
+    y: '0px',
+    width: `${width}px`,
+    height: `${height}px`
+  };
+}
+
+export function parseLuxViewBox(viewBox: string): LuxViewBoxRect {
+  const parts: string[] = viewBox.trim().split(/\s+/);
+  if (parts.length >= 4) {
+    const x: number = Number(parts[0]);
+    const y: number = Number(parts[1]);
+    const w: number = Number(parts[2]);
+    const h: number = Number(parts[3]);
+    if (!isNaN(w) && !isNaN(h) && w > 0 && h > 0) {
+      return {
+        x: isNaN(x) ? 0 : x,
+        y: isNaN(y) ? 0 : y,
+        width: w,
+        height: h
+      };
+    }
+  }
+  return { x: 0, y: 0, width: 24, height: 24 };
+}
+
 export function toLuxViewBoxPx(value: number): string {
   return `${value}px`;
 }

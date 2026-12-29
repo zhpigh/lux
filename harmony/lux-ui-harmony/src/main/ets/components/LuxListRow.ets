@@ -1,12 +1,14 @@
 /**
- * LuxListRow.ets — Unified Settings/List Row & Apple-Style Borderless Back Button.
+ * LuxListRow.ets — Unified Settings/List Row & Borderless Back Button.
  *
  * Dark mode selection uses soft elevated neutral tint (navActive),
- * never full-width inverted white slabs. Includes 0.5vp inset hairline divider.
+ * never full-width inverted white slabs. Includes 0.5vp inset hairline divider,
+ * optional 52vp Phone inset-grouped row height, and localized RTL-aware back button.
  *
  * License: MIT OR Apache-2.0
  */
 
+import { LUX_LOCALE_CODE_KEY, luxStr } from '../tokens/LuxLocale';
 import {
   LUX_DARK_PALETTE,
   LuxColorPalette,
@@ -25,6 +27,7 @@ export struct LuxListRow {
   @Prop selected: boolean = false;
   @Prop showDivider: boolean = false;
   @Prop showChevron: boolean = false;
+  @Prop minRowHeight: number = LuxMetrics.listRowMinHeight;
   @Prop palette: LuxColorPalette = LUX_DARK_PALETTE;
   @Prop hairlineWidth: number = LuxMetrics.hairlineWidth;
   @BuilderParam trailing: () => void = this.emptyTrailing;
@@ -87,7 +90,7 @@ export struct LuxListRow {
         }
       }
       .width('100%')
-      .constraintSize({ minHeight: LuxMetrics.listRowMinHeight })
+      .constraintSize({ minHeight: this.minRowHeight })
       .padding({
         top: LuxMetrics.space2,
         bottom: LuxMetrics.space2,
@@ -123,11 +126,19 @@ export struct LuxListRow {
 
 @Component
 export struct LuxBackButton {
-  @Prop label: string = '返回';
+  @Prop label?: string = undefined;
   @Prop palette: LuxColorPalette = LUX_DARK_PALETTE;
+  @StorageProp(LUX_LOCALE_CODE_KEY) private appLocale: string = 'zh-Hans';
   onBack?: () => void;
 
   @State private hovered: boolean = false;
+
+  private resolvedLabel(): string {
+    if (this.label !== undefined && this.label.length > 0) {
+      return this.label;
+    }
+    return luxStr(this.appLocale, 'back');
+  }
 
   build() {
     Row({ space: LuxMetrics.space1 }) {
@@ -136,7 +147,7 @@ export struct LuxBackButton {
         iconSize: LuxIconMetrics.backIconSize,
         iconColor: this.palette.textPrimary
       })
-      Text(this.label)
+      Text(this.resolvedLabel())
         .fontSize(LuxTypography.navItemSize)
         .fontWeight(FontWeight.Medium)
         .fontFamily(LuxTypography.fontFamilySans)

@@ -1,10 +1,8 @@
 /**
- * PermissionsSettingsPage.ets — Universal Settings Template #4: System Permissions (系统权限).
+ * PermissionsSettingsPage.ets — Universal Settings Template #4: System Permissions (v2.0 SSOT).
  *
- * Follows sovereign.permissions.v1:
- * - Zero cold-start system popups, zero engineering jargon (no TCC/AX/handle words).
+ * - Zero cold-start system popups, zero hardcoded CJK, zero engineering jargon.
  * - Ungranted permissions are pinned at the top for immediate one-click repair.
- * - "刷新状态" aligned on the top-right header row of the permission list.
  *
  * License: MIT OR Apache-2.0
  */
@@ -13,6 +11,8 @@ import { LuxButton } from '../components/LuxButton';
 import { LuxCard } from '../components/LuxCard';
 import { LuxListRow } from '../components/LuxListRow';
 import { LuxStatusDot } from '../components/LuxStatusDot';
+import { luxUiText } from '../tokens/LuxHarmonyI18n';
+import { LUX_LOCALE_CODE_KEY, luxStr } from '../tokens/LuxLocale';
 import {
   LUX_DARK_PALETTE,
   LuxColorPalette,
@@ -24,37 +24,44 @@ import { LuxSystemPermissionEntry } from './LuxSettingsTypes';
 const DEFAULT_PERMISSIONS: LuxSystemPermissionEntry[] = [
   {
     id: 'camera_scan',
-    title: '相机与扫码',
-    description: '用于扫描设备二维码或快速配对，仅在扫码时调用。',
+    titleKey: 'cameraScan',
+    descKey: 'cameraScanDesc',
     granted: false
   },
   {
     id: 'microphone',
-    title: '麦克风',
-    description: '用于语音输入与实时语音唤醒，默认本地静默待命。',
+    titleKey: 'microphone',
+    descKey: 'microphoneDesc',
     granted: false
   },
   {
     id: 'floating_window',
-    title: '悬浮窗与实况窗',
-    description: '用于展示实时控机状态与一键人工接管胶囊。',
+    titleKey: 'floatingLiveWindow',
+    descKey: 'floatingLiveWindowDesc',
     granted: true
   },
   {
     id: 'notifications',
-    title: '系统通知',
-    description: '仅在高敏操作需要你确认或任务出错时发送提醒。',
+    titleKey: 'systemNotifications',
+    descKey: 'systemNotificationsDesc',
     granted: true
   }
 ];
 
 @Component
 export struct PermissionsSettingsPage {
+  @Prop locale: string = 'zh-Hans';
+  @Prop isPhone: boolean = false;
   @Prop palette: LuxColorPalette = LUX_DARK_PALETTE;
   @Prop hairlineWidth: number = LuxMetrics.hairlineWidth;
+  @StorageProp(LUX_LOCALE_CODE_KEY) private appLocale: string = 'zh-Hans';
   @State permissions: LuxSystemPermissionEntry[] = DEFAULT_PERMISSIONS;
   onRequestPermission?: (permissionId: string) => void;
   onRefreshStatus?: () => void;
+
+  private activeLocale(): string {
+    return this.locale.length > 0 ? this.locale : this.appLocale;
+  }
 
   private sortedPermissions(): LuxSystemPermissionEntry[] {
     const ungranted: LuxSystemPermissionEntry[] = this.permissions.filter(
@@ -70,20 +77,20 @@ export struct PermissionsSettingsPage {
     Scroll() {
       Column({ space: LuxMetrics.space4 }) {
         Column({ space: LuxMetrics.space1 }) {
-          Text('系统权限')
+          Text(luxStr(this.activeLocale(), 'settingsPermissions'))
             .fontSize(LuxTypography.pageTitleSize)
             .fontWeight(FontWeight.Medium)
             .fontFamily(LuxTypography.fontFamilySans)
             .fontColor(this.palette.textPrimary)
 
           Row() {
-            Text('仅在使用对应功能时引导开启，启动时不打扰。')
+            Text(luxStr(this.activeLocale(), 'settingsPermissionsSubtitle'))
               .fontSize(LuxTypography.captionSize)
               .fontFamily(LuxTypography.fontFamilySans)
               .fontColor(this.palette.textSecondary)
               .layoutWeight(1)
             LuxButton({
-              label: '刷新状态',
+              label: luxUiText(this.activeLocale(), 'refreshStatus'),
               icon: 'refresh',
               variant: 'secondary',
               buttonSize: 'xs',
@@ -111,8 +118,12 @@ export struct PermissionsSettingsPage {
             this.sortedPermissions(),
             (entry: LuxSystemPermissionEntry, idx: number) => {
               LuxListRow({
-                title: entry.title,
-                subtitle: entry.description,
+                title: entry.title !== undefined
+                  ? entry.title
+                  : luxUiText(this.activeLocale(), entry.titleKey),
+                subtitle: entry.description !== undefined
+                  ? entry.description
+                  : luxUiText(this.activeLocale(), entry.descKey),
                 showDivider: idx < this.permissions.length - 1,
                 palette: this.palette,
                 hairlineWidth: this.hairlineWidth
@@ -123,13 +134,13 @@ export struct PermissionsSettingsPage {
                     palette: this.palette
                   })
                   if (entry.granted) {
-                    Text('已开启')
+                    Text(luxStr(this.activeLocale(), 'permGranted'))
                       .fontSize(LuxTypography.captionSize)
                       .fontFamily(LuxTypography.fontFamilySans)
                       .fontColor(this.palette.textMuted)
                   } else {
                     LuxButton({
-                      label: '去开启',
+                      label: luxUiText(this.activeLocale(), 'openNow'),
                       variant: 'secondary',
                       buttonSize: 'xs',
                       palette: this.palette,
@@ -151,7 +162,7 @@ export struct PermissionsSettingsPage {
       }
       .width('100%')
       .constraintSize({ maxWidth: LuxMetrics.settingsMaxWidth })
-      .padding(LuxMetrics.space6)
+      .padding(this.isPhone ? LuxMetrics.space4 : LuxMetrics.space6)
       .alignItems(HorizontalAlign.Start)
     }
     .align(Alignment.TopStart)

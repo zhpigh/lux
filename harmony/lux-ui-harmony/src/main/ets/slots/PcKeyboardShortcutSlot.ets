@@ -1,14 +1,17 @@
 /**
  * PcKeyboardShortcutSlot.ets — HarmonyOS PC 2in1 Physical Keyboard Delegate Slot (ori / jvs).
  *
- * Bridges HarmonyOS ArkUI onKeyEvent / keyboardDelegate for PC 2in1 hardware keyboards
- * (Ctrl+K command search, Ctrl+, settings, Esc dismiss) with monochrome keycap badges.
+ * Bridges ArkUI onKeyEvent for PC 2in1 hardware keyboards (Ctrl+K, Ctrl+,, Esc)
+ * using monochrome LuxKeycap badges and 30-locale labels.
  *
  * License: MIT OR Apache-2.0
  */
 
+import { LuxKeycap } from '../components/LuxBadge';
 import { LuxCard } from '../components/LuxCard';
 import { LuxIcon } from '../components/LuxIcon';
+import { luxUiText } from '../tokens/LuxHarmonyI18n';
+import { LUX_LOCALE_CODE_KEY } from '../tokens/LuxLocale';
 import {
   LUX_DARK_PALETTE,
   LuxColorPalette,
@@ -19,10 +22,10 @@ import {
 import { LuxShortcutBinding } from './LuxSlotTypes';
 
 export const DEFAULT_PC_SHORTCUTS: LuxShortcutBinding[] = [
-  { id: 'cmd_palette', keycap: 'Ctrl + K', label: '快速搜索与跳转', keyCode: 2027, requiresCtrlOrMeta: true },
-  { id: 'open_settings', keycap: 'Ctrl + ,', label: '打开应用设置', keyCode: 2067, requiresCtrlOrMeta: true },
-  { id: 'quick_voice', keycap: 'Alt + Space', label: '呼出无框语音浮条', keyCode: 2050, requiresCtrlOrMeta: false },
-  { id: 'dismiss', keycap: 'Esc', label: '关闭当前浮层', keyCode: 2070, requiresCtrlOrMeta: false }
+  { id: 'cmd_palette', keycap: 'Ctrl + K', label: 'shortcutCmdPalette', keyCode: 2027, requiresCtrlOrMeta: true },
+  { id: 'open_settings', keycap: 'Ctrl + ,', label: 'shortcutOpenSettings', keyCode: 2067, requiresCtrlOrMeta: true },
+  { id: 'quick_voice', keycap: 'Alt + Space', label: 'shortcutVoiceBar', keyCode: 2050, requiresCtrlOrMeta: false },
+  { id: 'dismiss', keycap: 'Esc', label: 'shortcutDismiss', keyCode: 2070, requiresCtrlOrMeta: false }
 ];
 
 export class LuxKeyboardDelegate {
@@ -55,11 +58,17 @@ export class LuxKeyboardDelegate {
 @Component
 export struct PcKeyboardShortcutSlot {
   @Prop bindings: LuxShortcutBinding[] = DEFAULT_PC_SHORTCUTS;
+  @Prop locale: string = 'zh-Hans';
   @Prop palette: LuxColorPalette = LUX_DARK_PALETTE;
   @Prop hairlineWidth: number = LuxMetrics.hairlineWidth;
+  @StorageProp(LUX_LOCALE_CODE_KEY) private appLocale: string = 'zh-Hans';
   onTriggerShortcut?: (shortcutId: string) => void;
 
   @State private lastTriggered: string = '';
+
+  private activeLocale(): string {
+    return this.locale.length > 0 ? this.locale : this.appLocale;
+  }
 
   private dispatchShortcut(id: string): void {
     this.lastTriggered = id;
@@ -69,8 +78,6 @@ export struct PcKeyboardShortcutSlot {
   }
 
   build() {
-    // Single root container: ArkUI requires exactly one root node per build().
-    // The root Column owns the PC 2in1 keyboard focus + key event wiring.
     Column() {
       LuxCard({
         palette: this.palette,
@@ -84,14 +91,14 @@ export struct PcKeyboardShortcutSlot {
               iconSize: LuxIconMetrics.navIconSize,
               iconColor: this.palette.textPrimary
             })
-            Text('PC 2in1 物理快捷键槽位')
+            Text(luxUiText(this.activeLocale(), 'pcShortcutsTitle'))
               .fontSize(LuxTypography.sectionTitleSize)
               .fontWeight(FontWeight.Medium)
               .fontFamily(LuxTypography.fontFamilySans)
               .fontColor(this.palette.textPrimary)
               .layoutWeight(1)
             if (this.lastTriggered.length > 0) {
-              Text(`最近触发：${this.lastTriggered}`)
+              Text(`${luxUiText(this.activeLocale(), 'lastTriggered')}: ${this.lastTriggered}`)
                 .fontSize(LuxTypography.microSize)
                 .fontFamily(LuxTypography.fontFamilyMono)
                 .fontColor(this.palette.textMuted)
@@ -104,30 +111,17 @@ export struct PcKeyboardShortcutSlot {
               this.bindings,
               (item: LuxShortcutBinding) => {
                 Row({ space: LuxMetrics.space3 }) {
-                  Text(item.label)
+                  Text(luxUiText(this.activeLocale(), item.label))
                     .fontSize(LuxTypography.navItemSize)
                     .fontFamily(LuxTypography.fontFamilySans)
                     .fontColor(this.palette.textPrimary)
                     .layoutWeight(1)
 
-                  // Monochrome keycap badge (radiusBtnXs 6vp, hairline border)
-                  Text(item.keycap)
-                    .fontSize(LuxTypography.microSize)
-                    .fontFamily(LuxTypography.fontFamilyMono)
-                    .fontColor(this.palette.textSecondary)
-                    .padding({
-                      top: LuxMetrics.space1,
-                      bottom: LuxMetrics.space1,
-                      left: LuxMetrics.space2,
-                      right: LuxMetrics.space2
-                    })
-                    .backgroundColor(this.palette.bgCard2)
-                    .borderRadius(LuxMetrics.radiusBtnXs)
-                    .border({
-                      width: this.hairlineWidth,
-                      color: this.palette.border,
-                      radius: LuxMetrics.radiusBtnXs
-                    })
+                  LuxKeycap({
+                    label: item.keycap,
+                    palette: this.palette,
+                    hairlineWidth: this.hairlineWidth
+                  })
                 }
                 .width('100%')
                 .height(LuxMetrics.btnMdHeight)

@@ -1,12 +1,15 @@
 /**
- * LuxSheet.ets — Adaptive Bottom Sheet (Phone) & Side Drawer (Tablet / PC 2in1).
+ * LuxSheet.ets — Adaptive Bottom Sheet (Phone + 0px IME Docking) & Side Drawer (Tablet / PC).
  *
- * Phone: 20vp top corners, 36x4vp drag handle, swipe-to-dismiss PanGesture.
- * Tablet / PC 2in1: 420vp solid opaque right-aligned drawer with 0.5vp edge hairline.
+ * Phone: 20vp top corners, 36x4vp drag handle, swipe-to-dismiss PanGesture,
+ * and automatic `window.AvoidAreaType.TYPE_KEYBOARD` (`avoidAreaChange`) 0px soft-keyboard docking.
+ * Tablet / PC 2in1: 420vp solid opaque edge-aligned drawer with 0.5vp hairline (RTL-aware).
  *
  * License: MIT OR Apache-2.0
  */
 
+import window from '@ohos.window';
+import { LUX_IS_RTL_KEY } from '../tokens/LuxLocale';
 import {
   LUX_DARK_PALETTE,
   LuxColorPalette,
@@ -26,10 +29,62 @@ export struct LuxSheet {
   @Prop placement: LuxSheetPlacement = 'bottom';
   @Prop palette: LuxColorPalette = LUX_DARK_PALETTE;
   @Prop hairlineWidth: number = LuxMetrics.hairlineWidth;
+  @Prop keyboardHeightOverride: number = 0;
+  @StorageProp(LUX_IS_RTL_KEY) private appIsRtl: boolean = false;
   @BuilderParam content: () => void = this.defaultContent;
   onDismiss?: () => void;
 
   @State private dragOffsetY: number = 0;
+  @State private keyboardHeightVp: number = 0;
+  private activeWindow: window.Window | undefined = undefined;
+  private avoidAreaHandler: ((data: window.AvoidAreaOptions) => void) | undefined = undefined;
+
+  aboutToAppear(): void {
+    this.subscribeKeyboardAvoidArea();
+  }
+
+  aboutToDisappear(): void {
+    this.unsubscribeKeyboardAvoidArea();
+  }
+
+  private subscribeKeyboardAvoidArea(): void {
+    try {
+      const ctx = getContext(this);
+      window.getLastWindow(ctx).then((win: window.Window) => {
+        this.activeWindow = win;
+        const initial: window.AvoidArea = win.getWindowAvoidArea(window.AvoidAreaType.TYPE_KEYBOARD);
+        this.keyboardHeightVp = initial.bottomRect.height > 0 ? px2vp(initial.bottomRect.height) : 0;
+        this.avoidAreaHandler = (data: window.AvoidAreaOptions) => {
+          if (data.type === window.AvoidAreaType.TYPE_KEYBOARD) {
+            this.keyboardHeightVp = data.area.bottomRect.height > 0
+              ? px2vp(data.area.bottomRect.height)
+              : 0;
+          }
+        };
+        win.on('avoidAreaChange', this.avoidAreaHandler);
+      }).catch(() => {
+        this.keyboardHeightVp = 0;
+      });
+    } catch (_err) {
+      this.keyboardHeightVp = 0;
+    }
+  }
+
+  private unsubscribeKeyboardAvoidArea(): void {
+    try {
+      if (this.activeWindow !== undefined && this.avoidAreaHandler !== undefined) {
+        this.activeWindow.off('avoidAreaChange', this.avoidAreaHandler);
+      }
+    } catch (_err) {
+      // Safe cleanup in preview/headless environments
+    }
+    this.avoidAreaHandler = undefined;
+    this.activeWindow = undefined;
+  }
+
+  private effectiveKeyboardDockVp(): number {
+    return this.keyboardHeightOverride > 0 ? this.keyboardHeightOverride : this.keyboardHeightVp;
+  }
 
   @Builder
   private defaultContent() {
@@ -45,7 +100,9 @@ export struct LuxSheet {
   build() {
     if (this.visible) {
       Stack({
-        alignContent: this.placement === 'bottom' ? Alignment.Bottom : Alignment.End
+        alignContent: this.placement === 'bottom'
+          ? Alignment.Bottom
+          : (this.appIsRtl ? Alignment.Start : Alignment.End)
       }) {
         Column()
           .width('100%')
@@ -111,6 +168,7 @@ export struct LuxSheet {
             .scrollBar(BarState.Off)
           }
           .width('100%')
+          .padding({ bottom: this.effectiveKeyboardDockVp() })
           .backgroundColor(this.palette.bgElevated)
           .opacity(LuxHarmonyOptics.solidAlpha)
           .borderRadius({
@@ -140,7 +198,7 @@ export struct LuxSheet {
               })
           )
         } else {
-          // Right side drawer for Foldable / Tablet / PC 2in1
+          // Side drawer for Foldable / Tablet / PC 2in1 (RTL-aware)
           Column() {
             Row() {
               Text(this.title)
@@ -190,13 +248,15 @@ export struct LuxSheet {
           .backgroundColor(this.palette.bgElevated)
           .opacity(LuxHarmonyOptics.solidAlpha)
           .border({
-            width: { left: this.hairlineWidth },
+            width: this.appIsRtl
+              ? { right: this.hairlineWidth }
+              : { left: this.hairlineWidth },
             color: this.palette.borderStrong
           })
           .shadow({
             radius: LuxMetrics.space8,
             color: this.palette.overlayShadow,
-            offsetX: -LuxMetrics.space2,
+            offsetX: this.appIsRtl ? LuxMetrics.space2 : -LuxMetrics.space2,
             offsetY: LuxMetrics.space0
           })
         }
