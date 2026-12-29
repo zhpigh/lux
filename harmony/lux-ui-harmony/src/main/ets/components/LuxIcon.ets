@@ -7,13 +7,23 @@
  * - Applies explicit RTL horizontal flip (.scale({ x: -1, y: 1 })) ONLY when
  *   icon.mirrorInRtl === true and RTL layout is active.
  * - Supports per-path fill colors & opacities for all 43 vector flags and 2-tone spirits.
+ * - Frames 24x16 country flags with 2vp rounded clip + 0.5vp hairline border so white
+ *   flag fields (JP, SG, KR, IL, etc.) remain razor-sharp on #FFFFFF light cards.
  *
  * License: MIT OR Apache-2.0
  */
 
 import { LuxIconCatalog, LuxVectorIcon, LuxVectorPath } from '../generated/LuxIconCatalog';
 import { LUX_IS_RTL_KEY } from '../tokens/LuxLocale';
-import { LuxIconMetrics } from '../tokens/LuxTokens';
+import {
+  LUX_CONTRAST_MODE_KEY,
+  LUX_SYSTEM_DARK_KEY,
+  LUX_THEME_MODE_KEY,
+  LuxContrastMode,
+  LuxThemeMode,
+  resolveLuxPalette
+} from '../tokens/LuxTheme';
+import { LuxIconMetrics, LuxMetrics } from '../tokens/LuxTokens';
 import {
   buildLuxShapeViewPort,
   buildLuxShapeViewPortRect,
@@ -89,8 +99,12 @@ export struct LuxIcon {
   @Prop iconSize: number = LuxIconMetrics.navIconSize;
   @Prop iconColor: ResourceColor = '';
   @Prop strokeWidth?: number = undefined;
+  @Prop flagBorderColor?: ResourceColor = undefined;
   @Prop isRtl?: boolean = undefined;
   @StorageProp(LUX_IS_RTL_KEY) private appIsRtl: boolean = false;
+  @StorageProp(LUX_THEME_MODE_KEY) private appThemeMode: LuxThemeMode = 'dark';
+  @StorageProp(LUX_SYSTEM_DARK_KEY) private appSystemDark: boolean = true;
+  @StorageProp(LUX_CONTRAST_MODE_KEY) private appContrast: LuxContrastMode = 'standard';
 
   private vectorIcon(): LuxVectorIcon {
     return resolveLuxVectorIcon(this.name);
@@ -103,6 +117,23 @@ export struct LuxIcon {
   private isDefault24ViewBox(): boolean {
     const vb: LuxViewBoxRect = this.viewBoxRect();
     return vb.width === LuxIconMetrics.viewBoxSize && vb.height === LuxIconMetrics.viewBoxSize;
+  }
+
+  private isFlagIcon(): boolean {
+    const key: string = resolveCatalogIconKey(this.name);
+    if (key.startsWith('flag.')) {
+      return true;
+    }
+    const vb: LuxViewBoxRect = this.viewBoxRect();
+    return vb.width === LuxIconMetrics.flagViewBoxWidth &&
+      vb.height === LuxIconMetrics.flagViewBoxHeight;
+  }
+
+  private resolveFlagBorderColor(): ResourceColor {
+    if (this.flagBorderColor !== undefined) {
+      return this.flagBorderColor;
+    }
+    return resolveLuxPalette(this.appThemeMode, this.appSystemDark, this.appContrast).borderStrong;
   }
 
   private resolveCustomViewPort(): LuxShapeViewPort {
@@ -183,6 +214,20 @@ export struct LuxIcon {
     }
     .width(this.iconSize)
     .height(this.computedHeight())
+    .borderRadius(this.isFlagIcon() ? LuxIconMetrics.flagCornerRadius : LuxMetrics.space0)
+    .clip(this.isFlagIcon())
+    .border(
+      this.isFlagIcon()
+        ? {
+            width: LuxMetrics.hairlineWidth,
+            color: this.resolveFlagBorderColor(),
+            radius: LuxIconMetrics.flagCornerRadius
+          }
+        : {
+            width: LuxMetrics.borderNone,
+            color: this.iconColor
+          }
+    )
     .scale({ x: this.shouldMirrorHorizontal() ? -1 : 1, y: 1 })
   }
 }

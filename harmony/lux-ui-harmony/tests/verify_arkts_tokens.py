@@ -216,6 +216,7 @@ def run_checks() -> Tuple[int, List[str]]:
         (SRC_ROOT / "components" / "LuxSwitch.ets", "semanticGreen", "LuxSwitch dual-tone"),
         (SRC_ROOT / "components" / "LuxIcon.ets", "LuxIconCatalog", "LuxIcon 195-icon catalog"),
         (SRC_ROOT / "components" / "LuxIcon.ets", "mirrorInRtl", "LuxIcon RTL mirroring"),
+        (SRC_ROOT / "components" / "LuxIcon.ets", "flagCornerRadius", "LuxIcon flag hairline frame"),
         (SRC_ROOT / "components" / "LuxPopMenu.ets", "bindPopup", "LuxAdaptiveMenu floating popup"),
         (SRC_ROOT / "components" / "LuxModal.ets", "tabletFormSheetWidth", "LuxModal 540vp Form Sheet"),
         (SRC_ROOT / "components" / "LuxSheet.ets", "TYPE_KEYBOARD", "LuxSheet IME docking"),

@@ -21,6 +21,9 @@ import { DualPaneMessagingSlot } from '../slots/DualPaneMessagingSlot';
 import { luxUiText } from '../tokens/LuxHarmonyI18n';
 import { LUX_IS_RTL_KEY, LUX_LOCALE_CODE_KEY, LuxLocaleController, luxStr } from '../tokens/LuxLocale';
 import {
+  LUX_CONTRAST_MODE_KEY,
+  LUX_SYSTEM_DARK_KEY,
+  LUX_THEME_MODE_KEY,
   LuxContrastMode,
   LuxThemeMode,
   resolveLuxAppearance,
@@ -38,7 +41,6 @@ import {
   LuxShowcaseSlotsGallery
 } from './LuxShowcaseSections';
 
-@Entry
 @Component
 export struct LuxShowcasePage {
   @State private themeMode: LuxThemeMode = 'dark';
@@ -113,6 +115,9 @@ export struct LuxShowcasePage {
   }
 
   private syncWindowChrome(): void {
+    AppStorage.setOrCreate<LuxThemeMode>(LUX_THEME_MODE_KEY, this.themeMode);
+    AppStorage.setOrCreate<boolean>(LUX_SYSTEM_DARK_KEY, true);
+    AppStorage.setOrCreate<LuxContrastMode>(LUX_CONTRAST_MODE_KEY, this.contrastMode);
     const appearance = resolveLuxAppearance(this.themeMode, true);
     syncLuxHarmonyWindowChrome(getContext(this), appearance, this.currentPalette());
   }
@@ -234,7 +239,7 @@ export struct LuxShowcasePage {
             palette: this.currentPalette(),
             hairlineWidth: this.currentHairline(),
             onChangeThemeMode: (mode: LuxThemeMode) => { this.themeMode = mode; this.syncWindowChrome(); },
-            onChangeContrastMode: (mode: LuxContrastMode) => { this.contrastMode = mode; },
+            onChangeContrastMode: (mode: LuxContrastMode) => { this.contrastMode = mode; this.syncWindowChrome(); },
             onChangeReducedMotion: (enabled: boolean) => { this.reducedMotion = enabled; },
             onChangeLanguage: (langId: string) => { this.syncLocaleStorage(langId); },
             onChangeLaunchAtLogin: (enabled: boolean) => { this.launchAtLogin = enabled; },
