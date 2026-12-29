@@ -29,6 +29,7 @@ import com.lux.ui.components.LuxTableColumn
 import com.lux.ui.components.LuxTableRow
 import com.lux.ui.theme.LuxTheme
 import com.lux.ui.theme.luxString
+import dev.luxui.tokens.LuxIconCatalog
 
 /** Detail widgets pane used in Phone scroll and Tablet Master-Detail right pane. */
 @Composable
@@ -137,7 +138,7 @@ internal fun LuxShowcaseDetailWidgets(
                     LuxMarkdownView(
                         markdown = """
                             ### lux-ui v2.0
-                            - **195** SVG icons & `30` locales
+                            - **${LuxIconCatalog.TOTAL_COUNT}** SVG icons & `30` locales
                             - **0.5dp** hairline · `0` Material3
                         """.trimIndent()
                     )

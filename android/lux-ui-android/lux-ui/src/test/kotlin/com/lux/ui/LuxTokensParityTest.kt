@@ -89,7 +89,7 @@ class LuxTokensParityTest {
     }
 
     @Test
-    fun svgIconCatalogCoversAll195IconsRtlMirroringAndMulticolorFlags() {
+    fun svgIconCatalogCoversAllIconsRtlMirroringAndMulticolorFlags() {
         assertEquals(251, LuxIconCatalog.TOTAL_COUNT)
         LuxIconGlyph.entries.forEach { glyph ->
             assertNotNull("Missing catalog icon for ${glyph.name} (${glyph.catalogKey})", LuxIconCatalog.find(glyph.catalogKey))
