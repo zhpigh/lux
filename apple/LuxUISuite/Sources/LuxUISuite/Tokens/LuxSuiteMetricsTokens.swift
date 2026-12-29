@@ -48,6 +48,12 @@ public extension LuxSuiteTokens {
     // MARK: - Unified Component Heights & Sidebar Metrics (SSOT)
 
     enum Metrics {
+        public static let phoneSettingsRowMinHeight: CGFloat = 52.0
+        public static let phoneSettingsIconSize: CGFloat = 18.0
+        public static let phoneSettingsTitleSize: CGFloat = 15.0
+        public static let phoneSettingsChevronSize: CGFloat = 13.0
+        public static let phoneSettingsSeparatorInset: CGFloat = 48.0
+
         public static let controlXS: CGFloat = 24.0
         public static let controlSM: CGFloat = 28.0
         public static let controlMD: CGFloat = 32.0

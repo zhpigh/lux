@@ -5,6 +5,16 @@ import CoreGraphics
 /// Single Source of Truth for all component dimensions, radii, spacing, and motion durations.
 /// Matches `unified-component-metrics-ssot.md` and `jvs-motion-orb-dynamic-island.md`.
 public enum LuxMetrics {
+    // MARK: - Mobile Tab Bar
+    public static let mobileTabBarHeight: CGFloat = 50
+    public static let mobileTabIconOpticalSize: CGFloat = 21
+    public static let mobileTabIconFrameSize: CGFloat = 22
+    public static let mobileTabSymbolFontSize: CGFloat = 20
+    public static let mobileTabLabelFontSize: CGFloat = 10.5
+    public static let mobileTabItemSpacing: CGFloat = 3
+    /// Coordinate space of the SVG `d` strings used by the mobile tab bar icons.
+    public static let mobileTabSVGViewBoxSize: CGFloat = 24
+
     // MARK: - Sidebar Geometry
     public static let sidebarExpandedWidth: CGFloat = 156
     public static let sidebarMinWidth: CGFloat = 118
