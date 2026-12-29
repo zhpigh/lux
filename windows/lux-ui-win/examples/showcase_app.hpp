@@ -97,8 +97,10 @@ struct ShowcaseApp {
         const float cw = std::max(240.0f, cv.width - pad * 2.0f);
         const float y0 = 40.0f - scroll.scroll_top;
 
+        const float seg_w = std::min(264.0f, cw * 0.42f);
+        const float seg_x = (dir == Direction::Rtl) ? (cx + cw - seg_w) : cx;
         LuxSegmentedControl loc_seg{};
-        loc_seg.bounds = {cx, y0, std::min(246.0f, cw * 0.42f), tokens::metrics::kSegHeight};
+        loc_seg.bounds = {seg_x, y0, seg_w, tokens::metrics::kSegHeight};
         loc_seg.labels = {std::string(i18n::kLocales[1].native_name),
                           std::string(i18n::kLocales[3].native_name),
                           std::string(i18n::kLocales[16].native_name)};
@@ -108,14 +110,18 @@ struct ShowcaseApp {
         loc_seg.base_id = kHitLocaleSegBase;
         loc_seg.emit(out, pal, dpi);
 
-        LuxButton mbtn{kHitOpenModalBtn, {cx + loc_seg.bounds.width + 10.0f, y0, 96.0f, 28.0f}, tr("search"),
+        const float mbtn_x = (dir == Direction::Rtl) ? (seg_x - 10.0f - 104.0f) : (cx + seg_w + 10.0f);
+        LuxButton mbtn{kHitOpenModalBtn, {mbtn_x, y0, 104.0f, 28.0f}, tr("search"),
                        ButtonVariant::Secondary, ButtonSize::Sm, InteractionState::Default, &icons::kUiSearch, dir};
         mbtn.emit(out, pal, dpi);
-        LuxButton tbtn{kHitToastBtn, {mbtn.bounds.right() + 8.0f, y0, 88.0f, 28.0f}, tr("apply"),
+        const float tbtn_x = (dir == Direction::Rtl) ? (mbtn_x - 8.0f - 96.0f) : (mbtn.bounds.right() + 8.0f);
+        LuxButton tbtn{kHitToastBtn, {tbtn_x, y0, 96.0f, 28.0f}, tr("apply"),
                        ButtonVariant::Primary, ButtonSize::Sm, InteractionState::Default, &icons::kUiCheck, dir};
         tbtn.emit(out, pal, dpi);
-        LuxKeycap{{tbtn.bounds.right() + 8.0f, y0 + 4.0f, 52.0f, 20.0f}, "Ctrl+K"}.emit(out, pal, dpi);
-        LuxKeycap{{tbtn.bounds.right() + 66.0f, y0 + 4.0f, 52.0f, 20.0f}, "Ctrl+,"}.emit(out, pal, dpi);
+        const float kc1_x = (dir == Direction::Rtl) ? (tbtn_x - 8.0f - 54.0f) : (tbtn.bounds.right() + 8.0f);
+        const float kc2_x = (dir == Direction::Rtl) ? (kc1_x - 6.0f - 54.0f) : (kc1_x + 60.0f);
+        LuxKeycap{{kc1_x, y0 + 4.0f, 54.0f, 20.0f}, "Ctrl+K"}.emit(out, pal, dpi);
+        LuxKeycap{{kc2_x, y0 + 4.0f, 54.0f, 20.0f}, "Ctrl+,"}.emit(out, pal, dpi);
 
         // Card 1: Core controls + Dual-Semantic Switches + QuotaRing + Avatar + Clamped Progress
         const float y1 = y0 + 42.0f;
@@ -151,17 +157,18 @@ struct ShowcaseApp {
         const float y2 = y1 + 164.0f;
         const float left_w = std::max(240.0f, cw - 156.0f);
         LuxCard{{cx, y2, left_w, 66.0f}, tokens::metrics::kCardRadius, false, false}.emit(out, pal, dpi);
-        const std::array<const tokens::VectorIcon*, 12> kFlags{
-            &icons::kFlagCn, &icons::kFlagUs, &icons::kFlagJp, &icons::kFlagGb,
-            &icons::kFlagDe, &icons::kFlagFr, &icons::kFlagKr, &icons::kFlagSg,
-            &icons::kFlagAe, &icons::kFlagBr, &icons::kFlagCa, &icons::kFlagCh};
+        const std::array<const tokens::VectorIcon*, 14> kFlags{
+            &icons::kFlagCn, &icons::kFlagUs, &icons::kFlagJp, &icons::kFlagSg,
+            &icons::kFlagKr, &icons::kFlagIl, &icons::kFlagGb, &icons::kFlagDe,
+            &icons::kFlagFr, &icons::kFlagAe, &icons::kFlagBr, &icons::kFlagCa,
+            &icons::kFlagAu, &icons::kFlagCh};
         for (size_t i = 0; i < kFlags.size(); ++i) {
-            const float fx = cx + 14.0f + static_cast<float>(i) * 34.0f;
-            if (fx + 26.0f > cx + left_w - 10.0f) break;
+            const float fx = cx + 14.0f + static_cast<float>(i) * 35.0f;
+            if (fx + 27.0f > cx + left_w - 10.0f) break;
             RenderCmd fl{};
             fl.kind = CmdKind::SvgIcon;
             fl.icon = kFlags[i];
-            fl.rect = {fx, y2 + 12.0f, 26.0f, 19.0f};
+            fl.rect = {fx, y2 + 12.0f, 27.0f, 18.0f};
             fl.fill = pal.text_primary;
             out.push_cmd(std::move(fl));
         }
@@ -253,10 +260,10 @@ struct ShowcaseApp {
             out.push_cmd(brand_txt);
         }
 
-        const std::array<std::string_view, 4> kNavKeys{"settingsGeneral", "settingsAiModels", "settingsMcpCli", "settingsOpLog"};
-        const std::array<const tokens::VectorIcon*, 4> kNavIcons{&icons::kUiHome, &icons::kUiAiSpark, &icons::kUiMesh, &icons::kUiSettingsLogs};
+        const std::array<std::string_view, 4> kNavKeys{"settingsGeneral", "settingsAiModels", "settingsMcpCli", "settingsAdvanced"};
+        const std::array<const tokens::VectorIcon*, 4> kNavIcons{&icons::kUiHome, &icons::kUiAiSpark, &icons::kUiMesh, &icons::kUiSettingsAdvanced};
         for (uint32_t i = 0; i < 4U; ++i) {
-            LuxNavItem{kHitNavBase + i, {sb.x + 10.0f, 54.0f + static_cast<float>(i) * 40.0f, sb.width - 20.0f, 36.0f},
+            LuxNavItem{kHitNavBase + i, {sb.x + 8.0f, 54.0f + static_cast<float>(i) * 40.0f, sb.width - 16.0f, 36.0f},
                        tr(kNavKeys[i]), i == active_nav, false, layout.sidebar_collapsed, kNavIcons[i], dir}.emit(out, pal);
         }
 

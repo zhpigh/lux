@@ -140,8 +140,8 @@ void LuxNavItem::emit(RenderList& out, const Palette& pal) const {
     }
 
     if (!collapsed) {
-        const float text_w = std::max(0.0f, r.width - pad_x * 2.0f - icon_slot - 8.0f);
-        const float tx = (direction == Direction::Rtl) ? (r.x + pad_x) : (r.x + pad_x + icon_slot + 8.0f);
+        const float text_w = std::max(0.0f, r.width - pad_x - 6.0f - icon_slot - 7.0f);
+        const float tx = (direction == Direction::Rtl) ? (r.x + 6.0f) : (r.x + pad_x + icon_slot + 7.0f);
         RenderCmd txt{};
         txt.kind = CmdKind::Text;
         txt.rect = {tx, r.y, text_w, r.height};

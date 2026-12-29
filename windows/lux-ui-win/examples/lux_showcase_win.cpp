@@ -69,10 +69,10 @@ int run_capture_proofs_win32(const std::wstring& out_dir) {
     std::error_code ec;
     std::filesystem::create_directories(std::filesystem::path(out_dir), ec);
     constexpr float kDpiScale = 2.0f;
-    constexpr float kWidthDip = 900.0f;
-    constexpr float kHeightDip = 600.0f;
-    constexpr uint32_t kWidthPx = 1800U;
-    constexpr uint32_t kHeightPx = 1200U;
+    constexpr float kWidthDip = 1024.0f;
+    constexpr float kHeightDip = 680.0f;
+    constexpr uint32_t kWidthPx = 2048U;
+    constexpr uint32_t kHeightPx = 1360U;
 
     for (const auto& spec : kGate6Proofs) {
         lux::RenderList list{};
@@ -273,7 +273,7 @@ int main(int argc, char** argv) {
     size_t total_hits = 0;
     for (const auto& spec : kGate6Proofs) {
         lux::RenderList list{};
-        build_proof_frame(spec, list, 900.0f, 600.0f, 2.0f);
+        build_proof_frame(spec, list, 1024.0f, 680.0f, 2.0f);
         if (list.commands.empty() || list.hit_regions.empty()) {
             std::cerr << "[FAIL] empty proof frame for " << spec.filename << "\n";
             return 1;

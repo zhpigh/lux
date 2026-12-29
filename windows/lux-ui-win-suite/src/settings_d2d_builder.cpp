@@ -201,7 +201,7 @@ void build_settings_render_list(const LuxSettingsSuite* suite, lux::RenderList& 
         &icons::kUiShield, &icons::kUiSettingsLogs, &icons::kUiSettingsAdvanced, &icons::kUiSettingsAbout};
     for (size_t i = 0; i < kPages.size(); ++i) {
         lux::LuxNavItem{kHitNavBase + static_cast<uint32_t>(i),
-                        {sb_x + 10.0f, 56.0f + static_cast<float>(i) * 40.0f, sb_w - 20.0f, 36.0f},
+                        {sb_x + 8.0f, 56.0f + static_cast<float>(i) * 40.0f, sb_w - 16.0f, 36.0f},
                         tr_str(suite->lang_code, page_title_key(kPages[i])),
                         kPages[i] == suite->active_page, false, false, kPageIcons[i], dir}.emit(out, pal);
     }
