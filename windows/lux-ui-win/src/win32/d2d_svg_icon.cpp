@@ -22,6 +22,24 @@ D2D1_COLOR_F argb_to_d2d(uint32_t argb, float opacity_scale) noexcept {
     return D2D1::ColorF(c.r_f(), c.g_f(), c.b_f(),
                         c.alpha_f() * std::clamp(opacity_scale, 0.0f, 1.0f));
 }
+
+bool is_multicolor_flag(const tokens::VectorIcon& icon, const SvgBox& view) noexcept {
+    if (view.width != 24.0 || view.height != 16.0 || !icon.paths) return false;
+    for (std::size_t i = 0; i < icon.path_count; ++i) {
+        if (icon.paths[i].color_argb != 0U) return true;
+    }
+    return false;
+}
+
+D2D1_ROUNDED_RECT fitted_flag_rounded_rect(const SvgBox& view, const SvgBox& dest) noexcept {
+    const double scale = (std::min)(dest.width / view.width, dest.height / view.height);
+    const float fw = static_cast<float>(view.width * scale);
+    const float fh = static_cast<float>(view.height * scale);
+    const float fx = static_cast<float>(dest.x + (dest.width - view.width * scale) * 0.5);
+    const float fy = static_cast<float>(dest.y + (dest.height - view.height * scale) * 0.5);
+    const float radius = tokens::clamp_corner_radius(2.0f, fw, fh);
+    return D2D1::RoundedRect(D2D1::RectF(fx, fy, fx + fw, fy + fh), radius, radius);
+}
 } // namespace
 
 bool draw_svg_icon(ID2D1RenderTarget* target, ID2D1Brush* brush, std::string_view path,
@@ -97,8 +115,24 @@ bool draw_svg_icon(ID2D1RenderTarget* target, ID2D1Brush* brush, const tokens::V
         const D2D1_POINT_2F center = D2D1::Point2F(
             static_cast<float>(destination.x + destination.width * 0.5),
             static_cast<float>(destination.y + destination.height * 0.5));
-        const D2D1_MATRIX_3X2_F flip = D2D1::Matrix3x2F::Scale(-1.0f, 1.0f, center);
-        target->SetTransform(flip * saved_transform);
+        target->SetTransform(D2D1::Matrix3x2F::Scale(-1.0f, 1.0f, center) * saved_transform);
+    }
+
+    const bool flag_mode = is_multicolor_flag(icon, view);
+    D2D1_ROUNDED_RECT flag_rr{};
+    ComPtr<ID2D1RoundedRectangleGeometry> flag_clip;
+    ComPtr<ID2D1Layer> flag_layer;
+    bool pushed_layer = false;
+    if (flag_mode) {
+        flag_rr = fitted_flag_rounded_rect(view, destination);
+        ComPtr<ID2D1Factory> factory;
+        target->GetFactory(factory.GetAddressOf());
+        if (factory &&
+            SUCCEEDED(factory->CreateRoundedRectangleGeometry(flag_rr, flag_clip.GetAddressOf())) &&
+            SUCCEEDED(target->CreateLayer(flag_layer.GetAddressOf()))) {
+            target->PushLayer(D2D1::LayerParameters(flag_rr.rect, flag_clip.Get()), flag_layer.Get());
+            pushed_layer = true;
+        }
     }
 
     bool ok = true;
@@ -116,6 +150,22 @@ bool draw_svg_icon(ID2D1RenderTarget* target, ID2D1Brush* brush, const tokens::V
         } else {
             brush->SetOpacity(base_opacity * layer.opacity);
             ok = draw_svg_icon(target, brush, layer.d, view, destination, sw, layer.even_odd);
+        }
+    }
+
+    if (pushed_layer) {
+        target->PopLayer();
+    }
+
+    if (flag_mode && ok) {
+        // Subtle neutral hairline frame so white-field flags (JP/SG/KR/IL) stay crisp on #FFFFFF and #111111.
+        const ColorRgba frame_c = tokens::kResizerActive;
+        ComPtr<ID2D1SolidColorBrush> border_brush;
+        const D2D1_COLOR_F col = D2D1::ColorF(
+            frame_c.r_f(), frame_c.g_f(), frame_c.b_f(),
+            frame_c.alpha_f() * std::clamp(base_opacity, 0.0f, 1.0f));
+        if (SUCCEEDED(target->CreateSolidColorBrush(col, border_brush.GetAddressOf())) && border_brush) {
+            target->DrawRoundedRectangle(flag_rr, border_brush.Get(), 0.65f);
         }
     }
 
