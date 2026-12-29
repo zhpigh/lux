@@ -46,15 +46,22 @@ public enum LuxIOSChromeAppearance {
 
         let selectedColor = neutralTint(for: theme).uiColor
         let unselectedColor = neutralUnselectedTint(for: theme).uiColor
+        let tabLabelFont = UIFont.systemFont(ofSize: LuxMetrics.mobileTabLabelFontSize, weight: .medium)
         for itemAppearance in [
             tabAppearance.stackedLayoutAppearance,
             tabAppearance.inlineLayoutAppearance,
             tabAppearance.compactInlineLayoutAppearance,
         ] {
             itemAppearance.selected.iconColor = selectedColor
-            itemAppearance.selected.titleTextAttributes = [.foregroundColor: selectedColor]
+            itemAppearance.selected.titleTextAttributes = [
+                .foregroundColor: selectedColor,
+                .font: tabLabelFont,
+            ]
             itemAppearance.normal.iconColor = unselectedColor
-            itemAppearance.normal.titleTextAttributes = [.foregroundColor: unselectedColor]
+            itemAppearance.normal.titleTextAttributes = [
+                .foregroundColor: unselectedColor,
+                .font: tabLabelFont,
+            ]
         }
 
         let tabProxy = UITabBar.appearance()
@@ -62,6 +69,14 @@ public enum LuxIOSChromeAppearance {
         tabProxy.scrollEdgeAppearance = tabAppearance
         tabProxy.tintColor = selectedColor
         tabProxy.unselectedItemTintColor = unselectedColor
+    }
+
+    public static func tabIconSymbolConfiguration() -> UIImage.SymbolConfiguration {
+        UIImage.SymbolConfiguration(
+            pointSize: LuxMetrics.mobileTabSymbolFontSize,
+            weight: .regular,
+            scale: .medium
+        )
     }
     #endif
 }
@@ -111,9 +126,19 @@ public extension View {
     @ViewBuilder
     func luxSecondaryPageChrome() -> some View {
         #if os(iOS)
-        self.toolbar(.hidden, for: .tabBar)
+        self
+            .toolbar(.hidden, for: .tabBar)
+            .preference(key: LuxPhoneTabBarHiddenPreference.self, value: true)
         #else
         self
         #endif
+    }
+}
+
+struct LuxPhoneTabBarHiddenPreference: PreferenceKey {
+    static var defaultValue = false
+
+    static func reduce(value: inout Bool, nextValue: () -> Bool) {
+        value = value || nextValue()
     }
 }

@@ -30,6 +30,9 @@ public enum LuxSettingsSidebarResizerMath {
 public struct LuxSettingsShellView<Content: View>: View {
     @Environment(\.luxResolvedTheme) private var theme
     @Environment(\.layoutDirection) private var layoutDirection
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    #endif
 
     public let sections: [LuxSettingsSectionID]
     @Binding public var selection: LuxSettingsSectionID
@@ -63,6 +66,23 @@ public struct LuxSettingsShellView<Content: View>: View {
     public var body: some View {
         let palette = theme.palette
 
+        #if os(iOS)
+        if LuxSettingsShellMode.resolve(isCompact: horizontalSizeClass == .compact) == .phone {
+            LuxPhoneSettingsListView(
+                sections: sections,
+                selection: $selection,
+                onBack: onBack,
+                content: content
+            )
+        } else {
+            splitView(palette: palette)
+        }
+        #else
+        splitView(palette: palette)
+        #endif
+    }
+
+    private func splitView(palette: LuxThemePalette) -> some View {
         HStack(spacing: .zero) {
             sidebarView(palette: palette)
                 .frame(width: sidebarWidth)
