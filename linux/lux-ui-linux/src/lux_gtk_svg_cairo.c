@@ -9,9 +9,22 @@
 
 #include <math.h>
 #include <stdlib.h>
+#include <string.h>
 
 #ifdef LUX_HAS_GTK4
 #include <gtk/gtk.h>
+
+#define LUX_CAIRO_PI 3.14159265358979323846
+
+static void lux_cairo_rrect(cairo_t *cr, double x, double y, double w, double h, double r) {
+    double rr = (double)lux_clamp_corner_radius((float)r, (float)w, (float)h);
+    cairo_new_sub_path(cr);
+    cairo_arc(cr, x + w - rr, y + rr, rr, -LUX_CAIRO_PI * 0.5, 0.0);
+    cairo_arc(cr, x + w - rr, y + h - rr, rr, 0.0, LUX_CAIRO_PI * 0.5);
+    cairo_arc(cr, x + rr, y + h - rr, rr, LUX_CAIRO_PI * 0.5, LUX_CAIRO_PI);
+    cairo_arc(cr, x + rr, y + rr, rr, LUX_CAIRO_PI, LUX_CAIRO_PI * 1.5);
+    cairo_close_path(cr);
+}
 
 bool lux_svg_render_cairo(cairo_t *cr, const LuxVectorIcon *icon,
                           double x, double y, double width, double height,
@@ -23,10 +36,17 @@ bool lux_svg_render_cairo(cairo_t *cr, const LuxVectorIcon *icon,
     double sx = width / vb.width;
     double sy = height / vb.height;
     double scale = (sx < sy) ? sx : sy;
-    double ox = x + (width - vb.width * scale) * 0.5;
-    double oy = y + (height - vb.height * scale) * 0.5;
+    double fw = vb.width * scale;
+    double fh = vb.height * scale;
+    double ox = x + (width - fw) * 0.5;
+    double oy = y + (height - fh) * 0.5;
+    bool is_flag = (icon->key != NULL && strncmp(icon->key, "flag.", 5) == 0);
 
     cairo_save(cr);
+    if (is_flag) {
+        lux_cairo_rrect(cr, ox, oy, fw, fh, 2.0);
+        cairo_clip(cr);
+    }
     if (is_rtl && icon->mirror_in_rtl) {
         cairo_translate(cr, x + width * 0.5, y + height * 0.5);
         cairo_scale(cr, -1.0, 1.0);
@@ -77,6 +97,17 @@ bool lux_svg_render_cairo(cairo_t *cr, const LuxVectorIcon *icon,
         }
     }
     cairo_restore(cr);
+
+    if (is_flag) {
+        cairo_save(cr);
+        double bw = 0.75;
+        lux_cairo_rrect(cr, ox + bw * 0.5, oy + bw * 0.5, fw - bw, fh - bw, 2.0);
+        cairo_set_line_width(cr, bw);
+        cairo_set_source_rgba(cr, (double)tint.r / 255.0, (double)tint.g / 255.0,
+                              (double)tint.b / 255.0, 0.16);
+        cairo_stroke(cr);
+        cairo_restore(cr);
+    }
     return true;
 }
 

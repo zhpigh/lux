@@ -116,7 +116,10 @@ static GtkWidget *lux_showcase_build_canvas(const LuxEnv *env) {
     gtk_box_append(GTK_BOX(c2_in), c2_top);
 
     gtk_box_append(GTK_BOX(c2_in), (GtkWidget *)lux_gtk_thinking_slider_new(env, 2, NULL, NULL));
-    gtk_box_append(GTK_BOX(c2_in), (GtkWidget *)lux_gtk_progress_bar_new(env, 0.72f, LUX_TONE_INFO));
+    GtkWidget *prog = (GtkWidget *)lux_gtk_progress_bar_new(env, 0.72f, LUX_TONE_INFO);
+    gtk_widget_set_margin_top(prog, (int)LUX_METRIC_SPACE2);
+    gtk_widget_set_margin_bottom(prog, (int)LUX_METRIC_SPACE1);
+    gtk_box_append(GTK_BOX(c2_in), prog);
 
     static const char *tp_icons[7] = {
         "thirdParty.openai", "thirdParty.anthropic", "thirdParty.gemini",

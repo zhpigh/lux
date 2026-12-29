@@ -130,6 +130,8 @@ size_t lux_linux_tray_render_mono_argb(int32_t scale_factor,
                                        uint8_t *out_argb,
                                        size_t out_cap);
 
+void *lux_gtk_caption_bar_new(const LuxEnv *env);
+
 void *lux_linux_shell_create_gtk(LuxShellState *shell,
                                  const LuxEnv *env,
                                  const char *brand_icon_key,

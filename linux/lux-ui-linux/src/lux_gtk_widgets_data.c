@@ -9,6 +9,7 @@
 #include "lux_ui_linux.h"
 
 #include <math.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -54,48 +55,87 @@ void *lux_gtk_table_new(const LuxEnv *env, const char *const *headers, size_t co
     return card;
 }
 
-typedef struct LuxAvatarState { LuxRgba bg; LuxRgba border; } LuxAvatarState;
+typedef struct LuxAvatarState {
+    LuxRgba bg;
+    LuxRgba border;
+    LuxRgba cutout_bg;
+    LuxRgba badge_bg;
+    LuxRgba icon_tint;
+    const LuxVectorIcon *channel_icon;
+    int32_t avatar_d;
+    bool is_rtl;
+} LuxAvatarState;
+
 static void lux_avatar_draw(GtkDrawingArea *a, cairo_t *cr, int w, int h, gpointer data) {
     (void)a;
     const LuxAvatarState *st = (const LuxAvatarState *)data;
-    double r = ((w < h ? (double)w : (double)h) * 0.5) - 0.5;
-    cairo_arc(cr, (double)w * 0.5, (double)h * 0.5, r, 0.0, 2.0 * LUX_DATA_PI);
+    double d = (double)st->avatar_d;
+    double pad_trail = st->channel_icon ? 4.0 : 0.0;
+    double cx = st->is_rtl ? (pad_trail + d * 0.5) : (d * 0.5);
+    double cy = d * 0.5;
+    double r = d * 0.5 - 0.5;
+
+    cairo_arc(cr, cx, cy, r, 0.0, 2.0 * LUX_DATA_PI);
     lux_data_rgba(cr, st->bg);
     cairo_fill_preserve(cr);
     cairo_set_line_width(cr, 1.0);
     lux_data_rgba(cr, st->border);
     cairo_stroke(cr);
+
+    if (st->channel_icon != NULL) {
+        double bx = st->is_rtl ? 8.0 : ((double)w - 8.0);
+        double by = (double)h - 8.0;
+        /* Cutout ring separating badge from avatar circle */
+        cairo_arc(cr, bx, by, 8.0, 0.0, 2.0 * LUX_DATA_PI);
+        lux_data_rgba(cr, st->cutout_bg);
+        cairo_fill(cr);
+        /* Circular badge backing + subtle rim */
+        cairo_arc(cr, bx, by, 6.5, 0.0, 2.0 * LUX_DATA_PI);
+        lux_data_rgba(cr, st->badge_bg);
+        cairo_fill_preserve(cr);
+        cairo_set_line_width(cr, 0.75);
+        lux_data_rgba(cr, st->border);
+        cairo_stroke(cr);
+        /* Centered 9px channel SVG vector icon */
+        (void)lux_svg_render_cairo(cr, st->channel_icon, bx - 4.5, by - 4.5, 9.0, 9.0, st->icon_tint, false);
+    }
 }
 
 void *lux_gtk_avatar_new(const LuxEnv *env, const char *initials, float diameter_px,
                          const char *channel_icon_key) {
     if (env == NULL || env->theme.palette == NULL) return NULL;
+    const LuxPalette *p = env->theme.palette;
     int d = (int)ceilf(diameter_px >= 20.0f ? diameter_px : 32.0f);
+    const LuxVectorIcon *ch_ic = channel_icon_key ? lux_icon_find(channel_icon_key) : NULL;
+    int box_w = ch_ic ? (d + 4) : d;
+    int box_h = ch_ic ? (d + 3) : d;
+
     GtkWidget *ov = gtk_overlay_new();
-    gtk_widget_set_size_request(ov, d, d);
+    gtk_widget_set_size_request(ov, box_w, box_h);
+    gtk_widget_set_valign(ov, GTK_ALIGN_CENTER);
 
     LuxAvatarState *st = (LuxAvatarState *)calloc(1, sizeof(LuxAvatarState));
-    st->bg = env->theme.palette->bg_card_secondary;
-    st->border = env->theme.palette->border_strong;
+    st->bg = p->bg_card_secondary;
+    st->border = p->border_strong;
+    st->cutout_bg = p->bg_canvas;
+    st->badge_bg = p->bg_elevated;
+    st->icon_tint = p->text_primary;
+    st->channel_icon = ch_ic;
+    st->avatar_d = d;
+    st->is_rtl = env->locale.is_rtl;
 
     GtkWidget *da = gtk_drawing_area_new();
-    gtk_drawing_area_set_content_width(GTK_DRAWING_AREA(da), d);
-    gtk_drawing_area_set_content_height(GTK_DRAWING_AREA(da), d);
+    gtk_drawing_area_set_content_width(GTK_DRAWING_AREA(da), box_w);
+    gtk_drawing_area_set_content_height(GTK_DRAWING_AREA(da), box_h);
     gtk_drawing_area_set_draw_func(GTK_DRAWING_AREA(da), lux_avatar_draw, st, free);
     gtk_overlay_set_child(GTK_OVERLAY(ov), da);
 
     GtkWidget *lbl = gtk_label_new(initials ? initials : "L");
-    gtk_widget_add_css_class(lbl, "lux-sub");
-    gtk_widget_set_halign(lbl, GTK_ALIGN_CENTER);
-    gtk_widget_set_valign(lbl, GTK_ALIGN_CENTER);
+    gtk_widget_add_css_class(lbl, "lux-muted");
+    gtk_widget_set_halign(lbl, GTK_ALIGN_START);
+    gtk_widget_set_valign(lbl, GTK_ALIGN_START);
+    gtk_widget_set_size_request(lbl, d, d);
     gtk_overlay_add_overlay(GTK_OVERLAY(ov), lbl);
-
-    if (channel_icon_key != NULL) {
-        GtkWidget *badge = (GtkWidget *)lux_gtk_icon_new(channel_icon_key, 12.0f, env->theme.palette->text_primary, false);
-        gtk_widget_set_halign(badge, env->locale.is_rtl ? GTK_ALIGN_START : GTK_ALIGN_END);
-        gtk_widget_set_valign(badge, GTK_ALIGN_END);
-        gtk_overlay_add_overlay(GTK_OVERLAY(ov), badge);
-    }
     return ov;
 }
 
@@ -170,8 +210,60 @@ void *lux_gtk_qr_code_new(const LuxEnv *env, const char *payload, int32_t size_p
     return da;
 }
 
+static void lux_md_append_escaped(char *out, size_t cap, size_t *pos, const char *s, size_t len) {
+    for (size_t i = 0; i < len && *pos + 8u < cap; ++i) {
+        const char *rep = NULL;
+        if (s[i] == '&') rep = "&amp;";
+        else if (s[i] == '<') rep = "&lt;";
+        else if (s[i] == '>') rep = "&gt;";
+        if (rep != NULL) {
+            size_t rl = strlen(rep);
+            memcpy(out + *pos, rep, rl);
+            *pos += rl;
+        } else {
+            out[(*pos)++] = s[i];
+        }
+    }
+    out[*pos] = '\0';
+}
+
+static bool lux_md_format_pango(const char *src, const LuxPalette *p, char *out, size_t cap) {
+    if (strchr(src, '`') == NULL) return false;
+    char bg_hex[40], fg_hex[40];
+    lux_rgba_to_css(p->bg_card_secondary, bg_hex, sizeof(bg_hex));
+    lux_rgba_to_css(p->text_primary, fg_hex, sizeof(fg_hex));
+
+    size_t pos = 0u;
+    out[0] = '\0';
+    const char *cur = src;
+    while (*cur != '\0' && pos + 64u < cap) {
+        const char *open = strchr(cur, '`');
+        if (open == NULL) {
+            lux_md_append_escaped(out, cap, &pos, cur, strlen(cur));
+            break;
+        }
+        const char *close = strchr(open + 1, '`');
+        if (close == NULL) {
+            lux_md_append_escaped(out, cap, &pos, cur, strlen(cur));
+            break;
+        }
+        if (open > cur) {
+            lux_md_append_escaped(out, cap, &pos, cur, (size_t)(open - cur));
+        }
+        int n = snprintf(out + pos, cap - pos,
+                         "<span font_family=\"monospace\" background=\"%s\" foreground=\"%s\">\xC2\xA0",
+                         bg_hex, fg_hex);
+        if (n > 0 && pos + (size_t)n < cap) pos += (size_t)n;
+        lux_md_append_escaped(out, cap, &pos, open + 1, (size_t)(close - open - 1));
+        n = snprintf(out + pos, cap - pos, "\xC2\xA0</span>");
+        if (n > 0 && pos + (size_t)n < cap) pos += (size_t)n;
+        cur = close + 1;
+    }
+    return true;
+}
+
 void *lux_gtk_markdown_view_new(const LuxEnv *env, const char *markdown_text) {
-    if (env == NULL) return NULL;
+    if (env == NULL || env->theme.palette == NULL) return NULL;
     GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, (int)LUX_METRIC_SPACE1);
     gtk_widget_add_css_class(box, "card");
     if (markdown_text == NULL) return box;
@@ -197,8 +289,13 @@ void *lux_gtk_markdown_view_new(const LuxEnv *env, const char *markdown_text) {
             const char *cls = "lux-body";
             if (strncmp(line, "# ", 2) == 0) { txt = line + 2; cls = "lux-section"; }
             else if (strncmp(line, "- ", 2) == 0) { cls = "lux-sub"; }
-            else if (strncmp(line, "`", 1) == 0) { cls = "lux-mono"; }
-            GtkWidget *l = gtk_label_new(txt);
+            GtkWidget *l = gtk_label_new(NULL);
+            char markup[768];
+            if (lux_md_format_pango(txt, env->theme.palette, markup, sizeof(markup))) {
+                gtk_label_set_markup(GTK_LABEL(l), markup);
+            } else {
+                gtk_label_set_text(GTK_LABEL(l), txt);
+            }
             gtk_widget_add_css_class(l, cls);
             gtk_label_set_wrap(GTK_LABEL(l), TRUE);
             gtk_widget_set_halign(l, GTK_ALIGN_START);

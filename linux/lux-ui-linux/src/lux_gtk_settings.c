@@ -240,10 +240,13 @@ void *lux_linux_settings_build_gtk(LuxSettingsPageId id, const LuxEnv *env, cons
     gtk_widget_set_hexpand(root, TRUE);
     gtk_widget_set_vexpand(root, TRUE);
 
+    GtkWidget *cap = (GtkWidget *)lux_gtk_caption_bar_new(env);
+    if (cap != NULL) gtk_box_append(GTK_BOX(root), cap);
+
     GtkWidget *header = gtk_box_new(GTK_ORIENTATION_VERTICAL, (int)LUX_METRIC_SPACE1);
     gtk_widget_set_margin_start(header, (int)LUX_METRIC_SPACE6);
     gtk_widget_set_margin_end(header, (int)LUX_METRIC_SPACE6);
-    gtk_widget_set_margin_top(header, (int)LUX_METRIC_SPACE5);
+    gtk_widget_set_margin_top(header, (int)LUX_METRIC_SPACE1);
     gtk_widget_set_margin_bottom(header, (int)LUX_METRIC_SPACE4);
 
     GtkWidget *title = gtk_label_new(lux_locale_env_t(l, page->title_i18n_key));
