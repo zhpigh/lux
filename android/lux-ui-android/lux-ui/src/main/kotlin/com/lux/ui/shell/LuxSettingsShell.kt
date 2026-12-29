@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
@@ -182,7 +183,13 @@ fun LuxSettingsShell(
                 }
             }
         } else {
-            Row(modifier = Modifier.fillMaxSize()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(colors.bgSidebar)
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+            ) {
                 // Draggable settings sidebar (184.dp default, 156..260.dp, zero footer clutter)
                 Column(
                     modifier = Modifier

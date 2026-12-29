@@ -47,7 +47,9 @@ import com.lux.ui.shell.LuxNavItem
 import com.lux.ui.shell.LuxSettingsShell
 import com.lux.ui.shell.LuxShell
 import com.lux.ui.theme.LuxAppearanceMode
+import com.lux.ui.theme.LuxSystemBarsEffect
 import com.lux.ui.theme.LuxTheme
+import com.lux.ui.theme.applyLuxSystemBars
 import com.lux.ui.theme.luxString
 import dev.luxui.tokens.LuxStringTier
 
@@ -55,22 +57,28 @@ data class ShowcaseLaunchConfig(
     val appearanceMode: LuxAppearanceMode = LuxAppearanceMode.DARK,
     val localeCode: String = "zh-Hans",
     val initialNav: String = "components",
-    val initialSettingsSection: LuxSettingsSection = LuxSettingsSection.GENERAL
+    val initialSettingsSection: LuxSettingsSection = LuxSettingsSection.GENERAL,
+    val hideNavigationBar: Boolean = false,
+    val nonce: Long = 0L
 ) {
     companion object {
         fun fromIntent(intent: Intent?): ShowcaseLaunchConfig {
             val state = intent?.getStringExtra("proof_state")?.lowercase()
+            val hideNav = intent?.getBooleanExtra("immersive_nav", false) == true
+            val n = System.nanoTime()
             return when (state) {
-                "dark-zh" -> ShowcaseLaunchConfig(LuxAppearanceMode.DARK, "zh-Hans", "components")
-                "light-zh" -> ShowcaseLaunchConfig(LuxAppearanceMode.LIGHT, "zh-Hans", "components")
-                "dark-en" -> ShowcaseLaunchConfig(LuxAppearanceMode.DARK, "en", "components")
-                "light-en" -> ShowcaseLaunchConfig(LuxAppearanceMode.LIGHT, "en", "components")
-                "dark-ar-rtl" -> ShowcaseLaunchConfig(LuxAppearanceMode.DARK, "ar", "components")
+                "dark-zh" -> ShowcaseLaunchConfig(LuxAppearanceMode.DARK, "zh-Hans", "components", hideNavigationBar = hideNav, nonce = n)
+                "light-zh" -> ShowcaseLaunchConfig(LuxAppearanceMode.LIGHT, "zh-Hans", "components", hideNavigationBar = hideNav, nonce = n)
+                "dark-en" -> ShowcaseLaunchConfig(LuxAppearanceMode.DARK, "en", "components", hideNavigationBar = hideNav, nonce = n)
+                "light-en" -> ShowcaseLaunchConfig(LuxAppearanceMode.LIGHT, "en", "components", hideNavigationBar = hideNav, nonce = n)
+                "dark-ar-rtl" -> ShowcaseLaunchConfig(LuxAppearanceMode.DARK, "ar", "components", hideNavigationBar = hideNav, nonce = n)
                 "settings-dark" -> ShowcaseLaunchConfig(
                     LuxAppearanceMode.DARK,
                     intent.getStringExtra("locale") ?: "zh-Hans",
                     "settings",
-                    LuxSettingsSection.GENERAL
+                    LuxSettingsSection.GENERAL,
+                    hideNavigationBar = hideNav,
+                    nonce = n
                 )
                 else -> ShowcaseLaunchConfig(
                     appearanceMode = when (intent?.getStringExtra("theme")?.lowercase()) {
@@ -79,7 +87,9 @@ data class ShowcaseLaunchConfig(
                         else -> LuxAppearanceMode.DARK
                     },
                     localeCode = intent?.getStringExtra("locale") ?: "zh-Hans",
-                    initialNav = intent?.getStringExtra("nav") ?: "components"
+                    initialNav = intent?.getStringExtra("nav") ?: "components",
+                    hideNavigationBar = hideNav,
+                    nonce = n
                 )
             }
         }
@@ -119,6 +129,7 @@ class LuxShowcaseActivity : ComponentActivity() {
             SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
         }
         enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+        applyLuxSystemBars(window, isDark, hideNavigationBar = launchConfig.hideNavigationBar)
     }
 }
 
@@ -158,6 +169,7 @@ fun LuxShowcaseApp(
         val isDark = LuxTheme.colors.isDark
         val isPhone = LuxTheme.device.isPhone
         val locale = LuxTheme.locale
+        LuxSystemBarsEffect(isDark = isDark, hideNavigationBar = launchConfig.hideNavigationBar)
         LaunchedEffect(isDark) { onResolvedDarkChanged(isDark) }
 
         val tabTier = if (isPhone) LuxStringTier.COMPACT else LuxStringTier.DEFAULT
@@ -200,6 +212,7 @@ fun LuxShowcaseApp(
                 subtitle = currentSubtitle,
                 showPhoneHeader = showPhoneHeader,
                 hidePhoneBottomBar = hidePhoneNav,
+                hideTabletRail = activeNav == "settings",
                 tabletDefaultCollapsed = true,
                 topBarActions = {
                     LuxButton(

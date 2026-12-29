@@ -2,10 +2,13 @@
 package com.lux.ui.components
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -149,6 +152,7 @@ fun LuxIcon(
     val compiled = remember(vector) {
         vector.paths.map { vp -> vp to LuxSvgPathCache.parsePath(vp.d, vp.evenOdd) }
     }
+    val isFlag = vector.viewBox == "0 0 24 16"
     val aspect = if (vb.height > 0f) vb.width / vb.height else 1f
     val widthDp = if (aspect > 1.05f) size * aspect else size
     val heightDp = size
@@ -162,7 +166,20 @@ fun LuxIcon(
         modifier
     }
 
-    Canvas(modifier = semModifier.size(width = widthDp, height = heightDp)) {
+    val flagShape = RoundedCornerShape(2.dp)
+    val flagBorderModifier = if (isFlag) {
+        Modifier
+            .clip(flagShape)
+            .border(LuxTheme.metrics.hairline, LuxTheme.colors.border, flagShape)
+    } else {
+        Modifier
+    }
+
+    Canvas(
+        modifier = semModifier
+            .size(width = widthDp, height = heightDp)
+            .then(flagBorderModifier)
+    ) {
         drawLuxVectorPaths(
             compiled = compiled,
             vb = vb,

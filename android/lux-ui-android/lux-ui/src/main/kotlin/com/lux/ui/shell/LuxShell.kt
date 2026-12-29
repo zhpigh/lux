@@ -15,9 +15,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.tappableElement
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -71,6 +72,7 @@ fun LuxShell(
     subtitle: String? = null,
     showPhoneHeader: Boolean = true,
     hidePhoneBottomBar: Boolean = false,
+    hideTabletRail: Boolean = false,
     tabletDefaultCollapsed: Boolean = true,
     topBarActions: @Composable () -> Unit = {},
     content: @Composable (LuxDeviceFormFactor) -> Unit
@@ -96,6 +98,14 @@ fun LuxShell(
                 topBarActions = topBarActions,
                 content = { content(formFactor) }
             )
+        } else if (hideTabletRail) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(colors.bgCanvas)
+            ) {
+                content(formFactor)
+            }
         } else {
             LuxTabletShell(
                 product = product,
@@ -210,51 +220,62 @@ private fun LuxPhoneShell(
             content()
         }
 
-        // SSOT Phone Bottom Tab Bar: 52.dp height + nav bar inset, 22.dp icons, 10.5.sp labels, 3.dp gap
-        // Auto-hides on push/sheet/soft-keyboard!
+        // SSOT Phone Bottom Tab Bar: 52.dp inner tab row strictly ABOVE outer system nav bar inset.
+        // Guards 3-button nav bars (tappableElement > 0 -> >= 48.dp) while preserving compact gestural inset.
         if (!hideBottomBar && !imeVisible && navItems.isNotEmpty()) {
+            val navBottomPx = WindowInsets.navigationBars.getBottom(density)
+            val tappableBottomPx = WindowInsets.tappableElement.getBottom(density)
+            val bottomInsetDp = with(density) {
+                val raw = maxOf(navBottomPx, tappableBottomPx).toDp()
+                if (navBottomPx > 0 || tappableBottomPx > 0) maxOf(raw, GenMetrics.orbDiameter.dp) else raw
+            }
             LuxDivider()
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(if (colors.isDark) colors.bgSidebar else colors.bgCard)
-                    .navigationBarsPadding()
-                    .height(LuxFormFactors.Phone.tabBarHeight.dp)
-                    .padding(horizontal = LuxTheme.metrics.s2),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceAround
+                    .padding(bottom = bottomInsetDp)
             ) {
-                navItems.forEach { item ->
-                    val isSelected = item.id == selectedNavId
-                    val fg = if (isSelected) colors.textPrimary else colors.textMuted
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .semantics {
-                                role = Role.Tab
-                                selected = isSelected
-                            }
-                            .clickable { onSelectNav(item.id) },
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        LuxIcon(
-                            glyph = item.icon,
-                            size = LuxFormFactors.Phone.tabIconOptical.dp,
-                            tint = fg
-                        )
-                        Spacer(modifier = Modifier.height(LuxFormFactors.Phone.tabItemGap.dp))
-                        BasicText(
-                            text = item.label,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            style = typography.micro.copy(
-                                fontSize = LuxFormFactors.Phone.tabLabelSize.sp,
-                                lineHeight = (LuxFormFactors.Phone.tabLabelSize * 1.25f).sp,
-                                color = fg
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(LuxFormFactors.Phone.tabBarHeight.dp)
+                        .padding(horizontal = LuxTheme.metrics.s2),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceAround
+                ) {
+                    navItems.forEach { item ->
+                        val isSelected = item.id == selectedNavId
+                        val fg = if (isSelected) colors.textPrimary else colors.textMuted
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .semantics {
+                                    role = Role.Tab
+                                    selected = isSelected
+                                }
+                                .clickable { onSelectNav(item.id) },
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            LuxIcon(
+                                glyph = item.icon,
+                                size = LuxFormFactors.Phone.tabIconOptical.dp,
+                                tint = fg
                             )
-                        )
+                            Spacer(modifier = Modifier.height(LuxFormFactors.Phone.tabItemGap.dp))
+                            BasicText(
+                                text = item.label,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                style = typography.micro.copy(
+                                    fontSize = LuxFormFactors.Phone.tabLabelSize.sp,
+                                    lineHeight = (LuxFormFactors.Phone.tabLabelSize * 1.25f).sp,
+                                    color = fg
+                                )
+                            )
+                        }
                     }
                 }
             }

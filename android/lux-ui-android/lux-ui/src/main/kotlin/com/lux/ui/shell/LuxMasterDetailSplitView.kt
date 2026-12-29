@@ -32,9 +32,9 @@ fun LuxMasterDetailSplitView(
     master: @Composable () -> Unit,
     detail: @Composable () -> Unit,
     modifier: Modifier = Modifier,
-    defaultMasterWidthDp: Float = 340f,
-    minMasterWidthDp: Float = 260f,
-    maxMasterWidthDp: Float = 480f,
+    defaultMasterWidthDp: Float = 420f,
+    minMasterWidthDp: Float = 300f,
+    maxMasterWidthDp: Float = 540f,
     showDetailOnCompact: Boolean = false
 ) {
     val colors = LuxTheme.colors

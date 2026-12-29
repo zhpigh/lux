@@ -243,15 +243,15 @@ fun LuxComponentsShowcase(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(LuxTheme.metrics.s2),
+                            horizontalArrangement = Arrangement.spacedBy(LuxTheme.metrics.s1 + 2.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            LuxAvatar(initials = "LY", channelIconName = "thirdParty.feishu")
-                            LuxAvatar(initials = "AI", statusTone = LuxStatusTone.SUCCESS)
+                            LuxAvatar(initials = "LY", size = 32.dp, channelIconName = "thirdParty.feishu")
+                            LuxAvatar(initials = "AI", size = 32.dp, statusTone = LuxStatusTone.SUCCESS)
                             LuxBadge(text = luxString("tvConnected"), tone = LuxBadgeTone.SUCCESS_SOFT)
                         }
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(LuxTheme.metrics.s2),
+                            horizontalArrangement = Arrangement.spacedBy(LuxTheme.metrics.s1 + 2.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             LuxKeycap(label = "Ctrl+K")
