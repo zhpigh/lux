@@ -160,21 +160,16 @@ def extract_palette_block(tokens_src: str, const_name: str) -> Dict[str, str]:
     match = pattern.search(tokens_src)
     if not match:
         return {}
-    block = match.group(1)
-    result: Dict[str, str] = {}
-    for key, val in re.findall(r"(\w+)\s*:\s*'([^']+)'", block):
-        result[key] = val
-    return result
+    return dict(re.findall(r"(\w+)\s*:\s*'([^']+)'", match.group(1)))
 
 
 def extract_numeric_constants(tokens_src: str) -> Dict[str, float]:
-    result: Dict[str, float] = {}
-    for key, val in re.findall(
-        r"static\s+readonly\s+(\w+)\s*:\s*number\s*=\s*(-?\d+(?:\.\d+)?);",
-        tokens_src,
-    ):
-        result[key] = float(val)
-    return result
+    return {
+        key: float(val)
+        for key, val in re.findall(
+            r"static\s+readonly\s+(\w+)\s*:\s*number\s*=\s*(-?\d+(?:\.\d+)?);", tokens_src
+        )
+    }
 
 
 def run_checks() -> Tuple[int, List[str]]:
@@ -218,25 +213,16 @@ def run_checks() -> Tuple[int, List[str]]:
             checks_passed += 1
 
         code_only = strip_comments(raw)
-
-        if FORBIDDEN_FRAMEWORK_RE.search(code_only):
-            errors.append(f"Forbidden non-native UI framework reference in {rel}")
-        else:
-            checks_passed += 1
-
-        if FORBIDDEN_LICENSE_RE.search(code_only):
-            errors.append(f"Forbidden GPL/AGPL reference in code of {rel}")
-        else:
-            checks_passed += 1
-
+        for label, pattern in (("Forbidden non-native UI framework reference", FORBIDDEN_FRAMEWORK_RE),
+                               ("Forbidden GPL/AGPL reference in code", FORBIDDEN_LICENSE_RE)):
+            if pattern.search(code_only):
+                errors.append(f"{label} in {rel}")
+            else:
+                checks_passed += 1
         if ets_path.name not in ("LuxTokens.ets", "LuxPalettes.ets"):
-            hex_hits = HEX_COLOR_RE.findall(code_only)
-            rgba_hits = RGBA_COLOR_RE.findall(code_only)
-            if hex_hits or rgba_hits:
-                errors.append(
-                    f"Layer 0 violation (hardcoded color literal) in {rel}: "
-                    f"hex={hex_hits}, rgba={rgba_hits}"
-                )
+            hits = HEX_COLOR_RE.findall(code_only) + RGBA_COLOR_RE.findall(code_only)
+            if hits:
+                errors.append(f"Layer 0 violation (hardcoded color literal) in {rel}: {hits}")
             else:
                 checks_passed += 1
 
@@ -254,17 +240,12 @@ def run_checks() -> Tuple[int, List[str]]:
     hc_dark_palette = extract_palette_block(palettes_src, "LUX_HIGH_CONTRAST_DARK_PALETTE")
     hc_light_palette = extract_palette_block(palettes_src, "LUX_HIGH_CONTRAST_LIGHT_PALETTE")
 
-    for palette_name, expected, actual in (
-        ("LUX_DARK_PALETTE", EXPECTED_DARK_COLORS, dark_palette),
-        ("LUX_LIGHT_PALETTE", EXPECTED_LIGHT_COLORS, light_palette),
-    ):
+    for palette_name, expected, actual in (("LUX_DARK_PALETTE", EXPECTED_DARK_COLORS, dark_palette),
+                                           ("LUX_LIGHT_PALETTE", EXPECTED_LIGHT_COLORS, light_palette)):
         for key, expected_val in expected.items():
             actual_val = actual.get(key)
             if actual_val is None or actual_val.upper() != expected_val.upper():
-                errors.append(
-                    f"Token mismatch in {palette_name}.{key}: "
-                    f"expected {expected_val}, got {actual_val}"
-                )
+                errors.append(f"Token mismatch in {palette_name}.{key}: expected {expected_val}, got {actual_val}")
             else:
                 checks_passed += 1
 
@@ -277,53 +258,35 @@ def run_checks() -> Tuple[int, List[str]]:
     for key, expected_num in EXPECTED_NUMERIC_TOKENS.items():
         actual_num = numeric_consts.get(key)
         if actual_num is None or abs(actual_num - expected_num) > 1e-6:
-            errors.append(
-                f"Metric mismatch in LuxTokens.{key}: expected {expected_num}, got {actual_num}"
-            )
+            errors.append(f"Metric mismatch in LuxTokens.{key}: expected {expected_num}, got {actual_num}")
         else:
             checks_passed += 1
 
     # Optional cross-check with repo tokens/lux-tokens.json if present
     lux_tokens_json = REPO_ROOT / "tokens" / "lux-tokens.json"
     if lux_tokens_json.is_file():
-        data = json.loads(lux_tokens_json.read_text(encoding="utf-8"))
-        if isinstance(data, dict):
+        if isinstance(json.loads(lux_tokens_json.read_text(encoding="utf-8")), dict):
             checks_passed += 1
 
     # 4. Verify required components (14), settings (7), slots (7), shell, showcase & exports
     index_src = index_path.read_text(encoding="utf-8") if index_path.is_file() else ""
 
-    for comp in REQUIRED_COMPONENTS:
-        path = SRC_ROOT / "components" / f"{comp}.ets"
-        if not path.is_file():
-            errors.append(f"Missing core component: {path.relative_to(HAR_ROOT)}")
-        elif comp not in index_src:
-            errors.append(f"Core component not exported from Index.ets: {comp}")
-        else:
-            checks_passed += 1
-
-    for page in REQUIRED_SETTINGS:
-        path = SRC_ROOT / "settings" / f"{page}.ets"
-        if not path.is_file():
-            errors.append(f"Missing settings template: {path.relative_to(HAR_ROOT)}")
-        elif page not in index_src:
-            errors.append(f"Settings template not exported from Index.ets: {page}")
-        else:
-            checks_passed += 1
-
-    for slot in REQUIRED_SLOTS:
-        path = SRC_ROOT / "slots" / f"{slot}.ets"
-        if not path.is_file():
-            errors.append(f"Missing native slot: {path.relative_to(HAR_ROOT)}")
-        elif slot not in index_src:
-            errors.append(f"Native slot not exported from Index.ets: {slot}")
-        else:
-            checks_passed += 1
-
-    for extra_rel, symbol in (
-        ("shell/LuxShell.ets", "LuxShell"),
-        ("showcase/LuxShowcasePage.ets", "LuxShowcasePage"),
+    for kind, names, subdir, label in (
+        ("core component", REQUIRED_COMPONENTS, "components", "Core component"),
+        ("settings template", REQUIRED_SETTINGS, "settings", "Settings template"),
+        ("native slot", REQUIRED_SLOTS, "slots", "Native slot"),
     ):
+        for name in names:
+            path = SRC_ROOT / subdir / f"{name}.ets"
+            if not path.is_file():
+                errors.append(f"Missing {kind}: {path.relative_to(HAR_ROOT)}")
+            elif name not in index_src:
+                errors.append(f"{label} not exported from Index.ets: {name}")
+            else:
+                checks_passed += 1
+
+    for extra_rel, symbol in (("shell/LuxShell.ets", "LuxShell"),
+                              ("showcase/LuxShowcasePage.ets", "LuxShowcasePage")):
         extra_path = SRC_ROOT / extra_rel
         if not extra_path.is_file():
             errors.append(f"Missing required module: {extra_rel}")
@@ -340,18 +303,10 @@ def run_checks() -> Tuple[int, List[str]]:
         else:
             checks_passed += 1
 
-    shell_src = (
-        (SRC_ROOT / "shell" / "LuxShell.ets").read_text(encoding="utf-8")
-        + "\n"
-        + (SRC_ROOT / "shell" / "LuxShellChrome.ets").read_text(encoding="utf-8")
-    )
-    for shell_marker in (
-        "LUX_THEME_SEGMENTS",
-        "cycleLuxThemeMode",
-        "LuxMetrics.sidebarExpandedWidth",
-        "LuxMetrics.settingsSidebarDefaultWidth",
-        "LuxHarmonyOptics.topBandOpaqueGuardHeight",
-    ):
+    shell_src = "\n".join((SRC_ROOT / "shell" / name).read_text(encoding="utf-8")
+                          for name in ("LuxShell.ets", "LuxShellChrome.ets"))
+    for shell_marker in ("LUX_THEME_SEGMENTS", "cycleLuxThemeMode", "LuxMetrics.sidebarExpandedWidth",
+                         "LuxMetrics.settingsSidebarDefaultWidth", "LuxHarmonyOptics.topBandOpaqueGuardHeight"):
         if shell_marker not in shell_src:
             errors.append(f"LuxShell missing required adaptive/optical invariant: {shell_marker}")
         else:
@@ -367,6 +322,53 @@ def run_checks() -> Tuple[int, List[str]]:
     video_src = (SRC_ROOT / "slots" / "HardwareVideoSlot.ets").read_text(encoding="utf-8")
     if "XComponentType.SURFACE" not in video_src:
         errors.append("HardwareVideoSlot must use native XComponentType.SURFACE")
+    else:
+        checks_passed += 1
+
+    # 6. Real-device HarmonyOS NEXT 3.5x DPR invariants (3-HVD fixes):
+    # Path.commands coordinates are raw px while Shape.viewPort/vp defaults to vp,
+    # so viewport and stroke must both be expressed in viewBox px units.
+    geometry_src = (SRC_ROOT / "components" / "LuxShapeGeometry.ets").read_text(encoding="utf-8")
+    for geometry_marker in ("export interface LuxShapeViewPort", "export function buildLuxShapeViewPort",
+                            "export function toLuxViewBoxPx", "width: `${viewBoxSize}px`",
+                            "height: `${viewBoxSize}px`"):
+        if geometry_marker not in geometry_src:
+            errors.append(f"LuxShapeGeometry missing px viewBox invariant: {geometry_marker}")
+        else:
+            checks_passed += 1
+
+    for icon_file in ("LuxIcon.ets", "LuxBrandMotion.ets"):
+        icon_src = (SRC_ROOT / "components" / icon_file).read_text(encoding="utf-8")
+        viewbox_token = "LuxIconMetrics.viewBoxSize" if icon_file == "LuxIcon.ets" else "LuxIconMetrics.brandViewBoxSize"
+        for marker in ("Shape() {", ".commands(", ".viewPort(buildLuxShapeViewPort(", viewbox_token):
+            if marker not in icon_src:
+                errors.append(f"{icon_file} missing 3.5x DPR invariant: {marker}")
+            else:
+                checks_passed += 1
+
+    if ".strokeWidth(toLuxViewBoxPx(" not in (SRC_ROOT / "components" / "LuxIcon.ets").read_text(encoding="utf-8"):
+        errors.append("LuxIcon strokeWidth must be expressed in viewBox px units")
+    else:
+        checks_passed += 1
+
+    # Every Scroll() container must top-align its content on Tablet/PC.
+    scroll_count = 0
+    for ets_path in ets_files:
+        lines = ets_path.read_text(encoding="utf-8").splitlines()
+        for idx, line in enumerate(lines):
+            if "Scroll()" not in line:
+                continue
+            scroll_count += 1
+            indent = len(line) - len(line.lstrip())
+            closing = next((pos for pos in range(idx + 1, len(lines))
+                            if lines[pos].strip() == "}" and (len(lines[pos]) - len(lines[pos].lstrip())) == indent), None)
+            tail = "\n".join(lines[closing + 1:closing + 8]) if closing is not None else ""
+            if ".align(Alignment.TopStart)" not in tail:
+                errors.append(f"{ets_path.relative_to(HAR_ROOT)}:{idx + 1} Scroll() missing .align(Alignment.TopStart)")
+            else:
+                checks_passed += 1
+    if scroll_count < 7:
+        errors.append(f"Expected at least 7 Scroll() containers, found {scroll_count}")
     else:
         checks_passed += 1
 

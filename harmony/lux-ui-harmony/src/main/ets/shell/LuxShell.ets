@@ -205,6 +205,7 @@ export struct LuxShell {
             .width('100%')
             .padding({ left: LuxMetrics.space2, right: LuxMetrics.space2 })
           }
+          .align(Alignment.TopStart)
           .layoutWeight(1)
           .scrollBar(BarState.Off)
         }
@@ -302,6 +303,7 @@ export struct LuxShell {
               right: this.isCollapsedVisual() ? LuxMetrics.space0 : LuxMetrics.space2
             })
           }
+          .align(Alignment.TopStart)
           .layoutWeight(1)
           .scrollBar(BarState.Off)
 

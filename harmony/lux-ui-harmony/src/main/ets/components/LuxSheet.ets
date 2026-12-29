@@ -106,6 +106,7 @@ export struct LuxSheet {
               })
               .alignItems(HorizontalAlign.Start)
             }
+            .align(Alignment.TopStart)
             .constraintSize({ maxHeight: '72%' })
             .scrollBar(BarState.Off)
           }
@@ -180,6 +181,7 @@ export struct LuxSheet {
               .padding(LuxMetrics.space5)
               .alignItems(HorizontalAlign.Start)
             }
+            .align(Alignment.TopStart)
             .layoutWeight(1)
             .scrollBar(BarState.Off)
           }

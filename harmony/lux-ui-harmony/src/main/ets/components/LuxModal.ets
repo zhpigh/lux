@@ -115,6 +115,7 @@ export struct LuxModal {
               bottom: LuxMetrics.space5
             })
           }
+          .align(Alignment.TopStart)
           .constraintSize({ maxHeight: LuxMetrics.modalMdWidth })
           .scrollBar(BarState.Off)
 

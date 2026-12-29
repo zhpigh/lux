@@ -193,6 +193,7 @@ export struct OpLogSettingsPage {
       .padding(LuxMetrics.space6)
       .alignItems(HorizontalAlign.Start)
     }
+    .align(Alignment.TopStart)
     .width('100%')
     .height('100%')
     .scrollBar(BarState.Off)

@@ -8,6 +8,7 @@
  */
 
 import { LuxIconMetrics } from '../tokens/LuxTokens';
+import { buildLuxShapeViewPort, toLuxViewBoxPx } from './LuxShapeGeometry';
 
 export type LuxIconName =
   | 'feedback'
@@ -126,16 +127,11 @@ export struct LuxIcon {
         .commands(resolveIconPath(this.name))
         .fillOpacity(0)
         .stroke(this.iconColor)
-        .strokeWidth(resolveIconStrokeWidth(this.name, this.strokeWidth))
+        .strokeWidth(toLuxViewBoxPx(resolveIconStrokeWidth(this.name, this.strokeWidth)))
         .strokeLineCap(LineCapStyle.Round)
         .strokeLineJoin(LineJoinStyle.Round)
     }
-    .viewPort({
-      x: 0,
-      y: 0,
-      width: LuxIconMetrics.viewBoxSize,
-      height: LuxIconMetrics.viewBoxSize
-    })
+    .viewPort(buildLuxShapeViewPort(LuxIconMetrics.viewBoxSize))
     .width(this.iconSize)
     .height(this.iconSize)
   }

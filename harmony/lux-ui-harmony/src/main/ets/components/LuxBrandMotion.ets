@@ -19,6 +19,7 @@ import {
   LuxMetrics,
   LuxMotion
 } from '../tokens/LuxTokens';
+import { buildLuxShapeViewPort } from './LuxShapeGeometry';
 
 // Exact official 2-path geometry from assets/logos/jvs/mark-mono.svg (viewBox 0 0 512 512)
 export const LUX_JVS_MANE_PATH: string =
@@ -136,12 +137,7 @@ export struct LuxBrandMotion {
           .fill(this.palette.textPrimary)
           .fillOpacity(LuxMotion.brandManeOpacity)
       }
-      .viewPort({
-        x: 0,
-        y: 0,
-        width: LuxIconMetrics.brandViewBoxSize,
-        height: LuxIconMetrics.brandViewBoxSize
-      })
+      .viewPort(buildLuxShapeViewPort(LuxIconMetrics.brandViewBoxSize))
       .width(this.brandSize)
       .height(this.brandSize)
       .rotate({
@@ -157,12 +153,7 @@ export struct LuxBrandMotion {
           .commands(LUX_JVS_BODY_PATH)
           .fill(this.palette.textPrimary)
       }
-      .viewPort({
-        x: 0,
-        y: 0,
-        width: LuxIconMetrics.brandViewBoxSize,
-        height: LuxIconMetrics.brandViewBoxSize
-      })
+      .viewPort(buildLuxShapeViewPort(LuxIconMetrics.brandViewBoxSize))
       .width(this.brandSize)
       .height(this.brandSize)
       .translate({ x: 0, y: this.bodyTranslateY })
