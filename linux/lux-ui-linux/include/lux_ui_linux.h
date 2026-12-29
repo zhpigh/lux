@@ -2,7 +2,7 @@
  * Copyright (c) 2026 Lux UI Contributors
  *
  * lux_ui_linux.h — Clean C11 ABI v2.0 for the Linux GTK4 UI Framework.
- * Consumes single-source generated tokens, 195 SVG icons, and 30-locale i18n.
+ * Consumes single-source generated tokens, 251 SVG icons, and 30-locale i18n.
  */
 
 #ifndef LUX_UI_LINUX_H

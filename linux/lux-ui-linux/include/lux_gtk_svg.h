@@ -3,7 +3,7 @@
  *
  * lux_gtk_svg.h — Pure-C11 SVG Path Parser (M/L/H/V/C/S/Q/T/A/Z) &
  * Cairo / GTK4 Vector Renderer consuming tokens/generated/linux/lux_icon_tokens.h.
- * Supports all 195 icons, mirror_in_rtl flipping, and per-path color_argb flags.
+ * Supports all 251 icons, mirror_in_rtl flipping, and per-path color_argb flags.
  */
 
 #ifndef LUX_GTK_SVG_H

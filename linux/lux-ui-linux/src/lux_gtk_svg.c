@@ -2,7 +2,7 @@
  * Copyright (c) 2026 Lux UI Contributors
  *
  * lux_gtk_svg.c — Pure-C11 SVG Path Parser (M/L/H/V/C/S/Q/T/A/Z) & viewBox
- * parser consuming tokens/generated/linux/lux_icon_tokens.h (all 195 icons).
+ * parser consuming tokens/generated/linux/lux_icon_tokens.h (all 251 icons).
  */
 
 #include "lux_gtk_svg.h"
