@@ -28,6 +28,7 @@ public struct LuxIcon: View {
 
     @Environment(\.luxTheme) private var theme
     @Environment(\.layoutDirection) private var layoutDirection
+    @Environment(\.displayScale) private var displayScale
 
     private let iconKey: String?
     private let explicitVector: LuxVectorIcon?
@@ -67,6 +68,12 @@ public struct LuxIcon: View {
         return LuxIconCatalog.uiLux
     }
 
+    private var isFlagIcon: Bool {
+        if case .flag = role { return true }
+        if let iconKey, iconKey.hasPrefix("flag.") { return true }
+        return resolvedVector.paths.contains { $0.colorHex != nil }
+    }
+
     public var body: some View {
         let vector = resolvedVector
         let vb = LuxViewBox.parse(vector.viewBox)
@@ -76,6 +83,14 @@ public struct LuxIcon: View {
         let frameH = aspect >= 1.0 ? size : size / max(0.001, aspect)
         let baseTint = color ?? theme.palette.textSecondary
         let shouldMirror = (layoutDirection == .rightToLeft) && vector.mirrorInRtl
+        let flagMode = isFlagIcon
+        let flagShape = RoundedRectangle(cornerRadius: 2.0, style: .continuous)
+        let flagHairline = LuxHairline.strokeWidth(
+            displayScale: displayScale,
+            contrast: theme.contrastMode,
+            surfaceProfile: theme.surfaceProfile
+        )
+        let flagBorderColor = theme.palette.border.withAlpha(0.12).swiftUIColor
 
         Canvas { context, canvasSize in
             let rect = CGRect(origin: .zero, size: canvasSize)
@@ -113,6 +128,12 @@ public struct LuxIcon: View {
             }
         }
         .frame(width: frameW, height: frameH)
+        .clipShape(RoundedRectangle(cornerRadius: flagMode ? 2.0 : 0.0, style: .continuous))
+        .overlay {
+            if flagMode {
+                flagShape.strokeBorder(flagBorderColor, lineWidth: flagHairline)
+            }
+        }
         .accessibilityHidden(true)
     }
 

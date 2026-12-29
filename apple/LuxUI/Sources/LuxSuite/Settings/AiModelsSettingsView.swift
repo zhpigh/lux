@@ -125,10 +125,10 @@ public struct AiModelsSettingsView: View {
                                 .foregroundStyle(p.textSecondary.swiftUIColor)
                         }
                         Spacer()
-                        if let first = account.quotas.first {
+                        if let bottleneck = account.bottleneckQuota {
                             LuxBadge(
-                                "\(locale.string(first.labelKey)) \(locale.bidiIsolateLtr("\(first.remainingPercent)%"))",
-                                tone: first.isRateLimited ? .danger : (first.remainingPercent <= 25 ? .warning : .neutral)
+                                "\(locale.string(bottleneck.labelKey)) \(locale.bidiIsolateLtr("\(bottleneck.remainingPercent)%"))",
+                                tone: bottleneck.isRateLimited ? .danger : (bottleneck.remainingPercent <= 25 ? .warning : .neutral)
                             )
                         }
                     }

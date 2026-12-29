@@ -205,12 +205,14 @@ public struct LuxFloatingOrbView: View {
                         .font(LuxTypography.caption.font())
                         .foregroundStyle(p.textPrimary.swiftUIColor)
                         .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
                     if let onPauseWorking {
                         LuxButton(locale.string("wristPause"), variant: .secondary, size: .xs, action: onPauseWorking)
                     }
                 }
                 .padding(.horizontal, CGFloat(LuxMetrics.space3))
                 .frame(height: CGFloat(LuxMetrics.buttonMdHeight))
+                .fixedSize(horizontal: true, vertical: false)
                 .luxOpaqueOverlay(cornerRadius: CGFloat(LuxMetrics.radiusMd))
             }
         }
