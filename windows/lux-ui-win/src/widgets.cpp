@@ -27,7 +27,8 @@ void LuxKeycap::emit(RenderList& out, const Palette& pal, float dpi_scale) const
     RenderCmd txt{};
     txt.kind = CmdKind::Text;
     txt.rect = r;
-    txt.text = keys;
+    constexpr std::string_view kLri = "\xE2\x81\xA6";
+    txt.text = keys.starts_with(kLri) ? keys : LuxLocaleEnv::bidi_isolate_ltr(keys);
     txt.font_size = kKeycapFontSize;
     txt.font_weight = FontWeight::Medium;
     txt.text_align = TextAlign::Center;
