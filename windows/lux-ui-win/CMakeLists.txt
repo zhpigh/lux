@@ -34,7 +34,7 @@ set(LUX_WIN32_SOURCES
 
 if(WIN32)
     add_library(lux_ui_win STATIC ${LUX_CORE_SOURCES} ${LUX_WIN32_SOURCES})
-    target_compile_definitions(lux_ui_win PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
+    target_compile_definitions(lux_ui_win PUBLIC UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
     target_link_libraries(lux_ui_win PUBLIC
         d2d1
         dwrite
@@ -84,10 +84,14 @@ if(LUX_UI_WIN_BUILD_SHOWCASE)
     endif()
     target_link_libraries(lux_showcase_win PRIVATE lux_ui_win)
     target_include_directories(lux_showcase_win PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/include
         src
         ../lux-ui-win-suite/include
         ../lux-ui-win-suite/src
     )
+    if(WIN32)
+        target_compile_definitions(lux_showcase_win PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
+    endif()
     if(MINGW)
         target_link_options(lux_showcase_win PRIVATE -municode)
     endif()
@@ -130,9 +134,13 @@ if(LUX_UI_WIN_BUILD_TESTS)
     )
     target_link_libraries(test_lux_win_v2 PRIVATE lux_ui_win)
     target_include_directories(test_lux_win_v2 PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/include
         ../lux-ui-win-suite/include
         ../lux-ui-win-suite/src
     )
+    if(WIN32)
+        target_compile_definitions(test_lux_win_v2 PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
+    endif()
     if(MSVC)
         target_compile_options(test_lux_win_v2 PRIVATE /W4 /WX /permissive- /utf-8)
     else()

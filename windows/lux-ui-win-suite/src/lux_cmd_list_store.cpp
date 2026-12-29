@@ -54,7 +54,7 @@ void append_cmd_view(LuxCmdList* list, const LuxD2DCmdView& v) {
     c.bold = v.bold;
     c.tabular_nums = v.tabular_nums;
     c.dashed = v.dashed;
-    c.color = lux::tokens::ColorRgba{v.color.r, v.color.g, v.color.b, v.color.a};
+    c.color = lux::suite_tokens::ColorRgba{v.color.r, v.color.g, v.color.b, v.color.a};
     if (v.text) c.text = v.text;
     if (v.tag) c.tag = v.tag;
     list->commands.push_back(std::move(c));

@@ -8,6 +8,12 @@
 #include <string_view>
 
 #ifdef _WIN32
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
 #include <windows.h>
 #endif
 
@@ -32,7 +38,7 @@ LuxSettingsSuite* lux_settings_create(const char* app_id, bool is_dark, float dp
     auto* s = new LuxSettingsSuite{};
     s->app_id = app_id ? app_id : "lux";
     s->is_dark = is_dark;
-    s->dpi_scale = std::max(1.0f, dpi_scale);
+    s->dpi_scale = (std::max)(1.0f, dpi_scale);
     s->init_defaults();
     return s;
 }
@@ -95,7 +101,8 @@ LuxCursorKind lux_settings_hit_test_resizer(const LuxSettingsSuite* suite, float
     const float seam = suite->is_rtl ? (viewport_w - suite->sidebar_width) : suite->sidebar_width;
     if (x >= seam - kResizerHalfOverlapW && x <= seam + kResizerHalfOverlapW) {
 #ifdef _WIN32
-        (void)LoadCursorW(nullptr, IDC_SIZEWE);
+        // MAKEINTRESOURCEW(32644) == IDC_SIZEWE wide literal, safe regardless of UNICODE macro state.
+        (void)LoadCursorW(nullptr, MAKEINTRESOURCEW(32644));
 #endif
         return LUX_CURSOR_SIZEWE;
     }

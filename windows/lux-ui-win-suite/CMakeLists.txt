@@ -55,7 +55,7 @@ else()
 endif()
 
 if(WIN32)
-    target_compile_definitions(lux_win_suite PRIVATE
+    target_compile_definitions(lux_win_suite PUBLIC
         UNICODE
         _UNICODE
         WIN32_LEAN_AND_MEAN
