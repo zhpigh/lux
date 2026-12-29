@@ -11,19 +11,31 @@ Reads the 8 read-only `<app>-design.html` drafts and parses JS icon functions,
 from __future__ import annotations
 
 import json
+import os
 import pathlib
 import re
 from typing import Any
 
+
+def _default_draft_path(app: str, fallback: str) -> str:
+    env_key = f"LUX_DRAFT_{app.upper()}_HTML"
+    if env_key in os.environ and os.environ[env_key].strip():
+        return os.environ[env_key].strip()
+    drafts_dir = os.environ.get("LUX_DRAFTS_DIR", "").strip()
+    if drafts_dir:
+        return str(pathlib.Path(drafts_dir) / f"{app}-design.html")
+    return fallback
+
+
 DEFAULT_DRAFTS: dict[str, str] = {
-    "jvs": "/Users/zhanping/Library/Application Support/orca/chat-scratch/82aa584aef126be4aa7a92dbabe269b3/jvs-design.html",
-    "flx": "/Users/zhanping/Library/Application Support/orca/chat-scratch/2198e2e5c176fa2cd00a84d94aa77ea9/flx-design.html",
-    "ori": "/Users/zhanping/Library/Application Support/orca/chat-scratch/09cfa51abd41309c9b0a49af74a3bd0f/ori-design.html",
-    "emo": "/Users/zhanping/Library/Application Support/orca/chat-scratch/7c642c92eb5b2663c95fa1c77a995568/emo-design.html",
-    "mgo": "/Users/zhanping/Library/Application Support/orca/chat-scratch/61ca4a2faaa5e84c57301b8a5fa09e08/mgo-design.html",
-    "sen": "/Users/zhanping/Library/Application Support/orca/chat-scratch/168953aff8cbe8b776db586eb253512f/sen-design.html",
-    "neo": "/Users/zhanping/Projects/neo/docs/neo-design.html",
-    "lux": "design/lux-design.html",
+    "jvs": _default_draft_path("jvs", "../jvs/docs/jvs-design.html"),
+    "flx": _default_draft_path("flx", "../flx/docs/flx-design.html"),
+    "ori": _default_draft_path("ori", "../ori/docs/ori-design.html"),
+    "emo": _default_draft_path("emo", "../emo/docs/emo-design.html"),
+    "mgo": _default_draft_path("mgo", "../mgo/docs/mgo-design.html"),
+    "sen": _default_draft_path("sen", "../sen/docs/sen-design.html"),
+    "neo": _default_draft_path("neo", "../neo/docs/neo-design.html"),
+    "lux": _default_draft_path("lux", "design/lux-design.html"),
 }
 
 SVG_DEFAULTS = {
