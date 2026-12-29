@@ -153,8 +153,11 @@ static void lux_shell_on_theme_col(GtkButton *btn, gpointer data) {
     lux_linux_shell_cycle_theme(b->shell);
     if (b->cbs.on_theme_change) b->cbs.on_theme_change(b->shell->theme_mode, b->cbs.user_data);
 }
+#endif
 
-static GtkWidget *lux_build_caption_bar(const LuxEnv *env) {
+void *lux_gtk_caption_bar_new(const LuxEnv *env) {
+#ifdef LUX_HAS_GTK4
+    if (env == NULL || env->theme.palette == NULL) return NULL;
     GtkWidget *handle = gtk_window_handle_new();
     GtkWidget *bar = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, (int)LUX_METRIC_SPACE1);
     gtk_widget_add_css_class(bar, "lux-titlebar");
@@ -177,8 +180,11 @@ static GtkWidget *lux_build_caption_bar(const LuxEnv *env) {
     gtk_box_append(GTK_BOX(bar), btns[2]);
     gtk_window_handle_set_child(GTK_WINDOW_HANDLE(handle), bar);
     return handle;
-}
+#else
+    (void)env;
+    return NULL;
 #endif
+}
 
 void *lux_linux_shell_create_gtk(LuxShellState *shell, const LuxEnv *env,
                                  const char *brand_icon_key, const char *brand_title,
@@ -269,7 +275,7 @@ void *lux_linux_shell_create_gtk(LuxShellState *shell, const LuxEnv *env,
     gtk_widget_add_css_class(main_box, "main");
     gtk_widget_set_hexpand(main_box, TRUE);
     gtk_widget_set_vexpand(main_box, TRUE);
-    gtk_box_append(GTK_BOX(main_box), lux_build_caption_bar(env));
+    gtk_box_append(GTK_BOX(main_box), (GtkWidget *)lux_gtk_caption_bar_new(env));
     if (main_content != NULL) gtk_box_append(GTK_BOX(main_box), GTK_WIDGET(main_content));
 
     gtk_box_append(GTK_BOX(root), sidebar);
