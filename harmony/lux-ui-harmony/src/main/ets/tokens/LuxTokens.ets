@@ -91,6 +91,7 @@ export class LuxFormFactorMetrics {
   static readonly pcModalWidth: number = GenMetrics.modalWidth;
   static readonly pcCmdkWidth: number = GenMetrics.cmdkWidth;
   static readonly pcTitlebarHeight: number = 38;
+  static readonly pcSystemButtonsInset: number = 140;
 }
 
 export interface LuxFormFactorMetricsData {
@@ -117,6 +118,7 @@ export interface LuxFormFactorMetricsData {
   readonly pcModalWidth: number;
   readonly pcCmdkWidth: number;
   readonly pcTitlebarHeight: number;
+  readonly pcSystemButtonsInset: number;
 }
 
 const FORM_FACTORS_DATA: LuxFormFactorMetricsData = {
@@ -142,7 +144,8 @@ const FORM_FACTORS_DATA: LuxFormFactorMetricsData = {
   pcSettingsSidebarWidth: LuxFormFactorMetrics.pcSettingsSidebarWidth,
   pcModalWidth: LuxFormFactorMetrics.pcModalWidth,
   pcCmdkWidth: LuxFormFactorMetrics.pcCmdkWidth,
-  pcTitlebarHeight: LuxFormFactorMetrics.pcTitlebarHeight
+  pcTitlebarHeight: LuxFormFactorMetrics.pcTitlebarHeight,
+  pcSystemButtonsInset: LuxFormFactorMetrics.pcSystemButtonsInset
 };
 
 export class LuxTokens {

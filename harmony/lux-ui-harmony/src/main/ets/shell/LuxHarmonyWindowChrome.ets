@@ -17,7 +17,6 @@ import ConfigurationConstant from '@ohos.app.ability.ConfigurationConstant';
 import pointer from '@ohos.multimodalInput.pointer';
 import window from '@ohos.window';
 import { LuxKeycap } from '../components/LuxBadge';
-import { LuxButton } from '../components/LuxButton';
 import { LuxIcon } from '../components/LuxIcon';
 import { luxUiText } from '../tokens/LuxHarmonyI18n';
 import { isLuxLocaleRtl, LUX_LOCALE_CODE_KEY, luxStr } from '../tokens/LuxLocale';
@@ -173,95 +172,72 @@ export struct LuxPcTitlebar {
   }
 
   build() {
-    Row({ space: LuxMetrics.space3 }) {
-      Text(this.title)
-        .fontSize(LuxTypography.captionSize)
-        .fontWeight(FontWeight.Medium)
-        .fontFamily(LuxTypography.fontFamilySans)
-        .fontColor(this.palette.textSecondary)
+    // Outer Row stays physical LTR so pcSystemButtonsInset ALWAYS reserves the
+    // physical top-right corner for HarmonyOS 2in1 native floating [max][min][close].
+    Row() {
+      Row({ space: LuxMetrics.space3 }) {
+        Text(this.title)
+          .fontSize(LuxTypography.captionSize)
+          .fontWeight(FontWeight.Medium)
+          .fontFamily(LuxTypography.fontFamilySans)
+          .fontColor(this.palette.textSecondary)
 
-      Blank()
+        Blank()
 
-      if (this.onOpenCommandPalette) {
-        Row({ space: LuxMetrics.space2 }) {
-          LuxIcon({
-            name: 'search',
-            iconSize: LuxIconMetrics.backIconSize,
-            iconColor: this.palette.textMuted
+        if (this.onOpenCommandPalette) {
+          Row({ space: LuxMetrics.space2 }) {
+            LuxIcon({
+              name: 'search',
+              iconSize: LuxIconMetrics.backIconSize,
+              iconColor: this.palette.textMuted
+            })
+            Text(luxStr(this.activeLocale(), 'search'))
+              .fontSize(LuxTypography.captionSize)
+              .fontFamily(LuxTypography.fontFamilySans)
+              .fontColor(this.palette.textMuted)
+            LuxKeycap({
+              label: 'Ctrl+K',
+              palette: this.palette,
+              hairlineWidth: this.hairlineWidth
+            })
+          }
+          .direction(this.isRtl() ? Direction.Rtl : Direction.Ltr)
+          .height(LuxMetrics.controlSmHeight)
+          .padding({ left: LuxMetrics.space3, right: LuxMetrics.space2 })
+          .backgroundColor(this.searchHovered ? this.palette.navHover : this.palette.bgCard)
+          .borderRadius(LuxMetrics.radiusControl)
+          .border({
+            width: this.hairlineWidth,
+            color: this.palette.border,
+            radius: LuxMetrics.radiusControl
           })
-          Text(luxStr(this.activeLocale(), 'search'))
-            .fontSize(LuxTypography.captionSize)
-            .fontFamily(LuxTypography.fontFamilySans)
-            .fontColor(this.palette.textMuted)
-          LuxKeycap({
-            label: 'Ctrl+K',
-            palette: this.palette,
-            hairlineWidth: this.hairlineWidth
+          .accessibilityText(luxUiText(this.activeLocale(), 'openCmdk'))
+          .onHover((hovering: boolean) => {
+            this.searchHovered = hovering;
+          })
+          .onClick(() => {
+            if (this.onOpenCommandPalette) {
+              this.onOpenCommandPalette();
+            }
           })
         }
-        .direction(this.isRtl() ? Direction.Rtl : Direction.Ltr)
-        .height(LuxMetrics.controlSmHeight)
-        .padding({ left: LuxMetrics.space3, right: LuxMetrics.space2 })
-        .backgroundColor(this.searchHovered ? this.palette.navHover : this.palette.bgCard)
-        .borderRadius(LuxMetrics.radiusControl)
-        .border({
-          width: this.hairlineWidth,
-          color: this.palette.border,
-          radius: LuxMetrics.radiusControl
-        })
-        .accessibilityText(luxUiText(this.activeLocale(), 'openCmdk'))
-        .onHover((hovering: boolean) => {
-          this.searchHovered = hovering;
-        })
-        .onClick(() => {
-          if (this.onOpenCommandPalette) {
-            this.onOpenCommandPalette();
-          }
-        })
-      }
 
-      Blank()
-
-      // Native PC 2in1 window caption controls (trailing end: right in LTR, left in RTL)
-      Row({ space: LuxMetrics.space1 }) {
-        LuxButton({
-          icon: 'minus',
-          iconOnly: true,
-          variant: 'ghost',
-          buttonSize: 'xs',
-          palette: this.palette,
-          onAction: () => {
-            minimizeLuxWindow(getContext(this));
-          }
-        })
-        LuxButton({
-          icon: this.windowMaximized ? 'collapse' : 'expand',
-          iconOnly: true,
-          variant: 'ghost',
-          buttonSize: 'xs',
-          palette: this.palette,
-          onAction: () => {
-            this.windowMaximized = toggleMaximizeLuxWindow(getContext(this), this.windowMaximized);
-          }
-        })
-        LuxButton({
-          icon: 'close',
-          iconOnly: true,
-          variant: 'ghost',
-          buttonSize: 'xs',
-          palette: this.palette,
-          onAction: () => {
-            closeLuxWindow(getContext(this));
-          }
-        })
+        Blank()
       }
+      .layoutWeight(1)
+      .height('100%')
+      .padding({ left: LuxMetrics.space4, right: LuxMetrics.space2 })
       .direction(this.isRtl() ? Direction.Rtl : Direction.Ltr)
       .alignItems(VerticalAlign.Center)
+
+      // Physical top-right safe reserve for HarmonyOS 2in1 native floating caption buttons
+      Row()
+        .width(LuxFormFactorMetrics.pcSystemButtonsInset)
+        .height('100%')
     }
     .width('100%')
-    .direction(this.isRtl() ? Direction.Rtl : Direction.Ltr)
+    .direction(Direction.Ltr)
     .height(LuxFormFactorMetrics.pcTitlebarHeight)
-    .padding({ left: LuxMetrics.space4, right: LuxMetrics.space3 })
     .backgroundColor(this.palette.bgSidebar)
     .opacity(LuxHarmonyOptics.solidAlpha)
     .border({
