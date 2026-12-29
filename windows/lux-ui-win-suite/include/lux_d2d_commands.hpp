@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 #pragma once
 
-#include "lux_tokens.hpp"
+#include "lux_suite_tokens.hpp"
 
 #include <algorithm>
 #include <cstdint>
@@ -11,8 +11,8 @@
 namespace lux::d2d {
 
 constexpr float clamp_corner_radius(float r, float width, float height) noexcept {
-    const float max_r = std::min(width, height) * 0.5f;
-    return std::max(0.0f, std::min(r, max_r));
+    const float max_r = (std::min)(width, height) * 0.5f;
+    return (std::max)(0.0f, (std::min)(r, max_r));
 }
 
 enum class CmdKind : uint8_t {
@@ -44,7 +44,7 @@ struct Command {
     bool bold = false;
     bool tabular_nums = false;
     bool dashed = false;
-    tokens::ColorRgba color{};
+    suite_tokens::ColorRgba color{};
     std::string text;
     std::string tag;
 };
@@ -55,7 +55,7 @@ public:
     [[nodiscard]] const std::vector<Command>& commands() const { return cmds_; }
     [[nodiscard]] size_t size() const { return cmds_.size(); }
 
-    void fill_rect(float x, float y, float w, float h, tokens::ColorRgba color, std::string tag = {}) {
+    void fill_rect(float x, float y, float w, float h, suite_tokens::ColorRgba color, std::string tag = {}) {
         Command c{};
         c.kind = CmdKind::FillRect;
         c.x = x; c.y = y; c.w = w; c.h = h;
@@ -64,7 +64,7 @@ public:
         cmds_.push_back(std::move(c));
     }
 
-    void fill_rounded(float x, float y, float w, float h, float r, tokens::ColorRgba color, std::string tag = {}) {
+    void fill_rounded(float x, float y, float w, float h, float r, suite_tokens::ColorRgba color, std::string tag = {}) {
         Command c{};
         c.kind = CmdKind::FillRoundedRect;
         c.x = x; c.y = y; c.w = w; c.h = h;
@@ -74,7 +74,7 @@ public:
         cmds_.push_back(std::move(c));
     }
 
-    void stroke_rounded(float x, float y, float w, float h, float r, float sw, tokens::ColorRgba color, std::string tag = {}) {
+    void stroke_rounded(float x, float y, float w, float h, float r, float sw, suite_tokens::ColorRgba color, std::string tag = {}) {
         Command c{};
         c.kind = CmdKind::StrokeRoundedRect;
         c.x = x; c.y = y; c.w = w; c.h = h;
@@ -85,7 +85,7 @@ public:
         cmds_.push_back(std::move(c));
     }
 
-    void line(float x1, float y1, float x2, float y2, float sw, tokens::ColorRgba color, bool dashed = false, std::string tag = {}) {
+    void line(float x1, float y1, float x2, float y2, float sw, suite_tokens::ColorRgba color, bool dashed = false, std::string tag = {}) {
         Command c{};
         c.kind = CmdKind::Line;
         c.x = x1; c.y = y1; c.w = x2; c.h = y2;
@@ -96,7 +96,7 @@ public:
         cmds_.push_back(std::move(c));
     }
 
-    void circle(float cx, float cy, float r, float sw, tokens::ColorRgba color, std::string tag = {}) {
+    void circle(float cx, float cy, float r, float sw, suite_tokens::ColorRgba color, std::string tag = {}) {
         Command c{};
         c.kind = CmdKind::Circle;
         c.x = cx; c.y = cy; c.radius = r;
@@ -106,7 +106,7 @@ public:
         cmds_.push_back(std::move(c));
     }
 
-    void arc(float cx, float cy, float r, float start_deg, float sweep_deg, float sw, tokens::ColorRgba color, std::string tag = {}) {
+    void arc(float cx, float cy, float r, float start_deg, float sweep_deg, float sw, suite_tokens::ColorRgba color, std::string tag = {}) {
         Command c{};
         c.kind = CmdKind::Arc;
         c.x = cx; c.y = cy; c.radius = r;
@@ -118,7 +118,7 @@ public:
     }
 
     void draw_text(float x, float y, float w, float h, std::string text, float font_size,
-                   tokens::ColorRgba color, bool bold = false, bool tabular = false, std::string tag = {}) {
+                   suite_tokens::ColorRgba color, bool bold = false, bool tabular = false, std::string tag = {}) {
         Command c{};
         c.kind = CmdKind::DrawText;
         c.x = x; c.y = y; c.w = w; c.h = h;
@@ -131,7 +131,7 @@ public:
         cmds_.push_back(std::move(c));
     }
 
-    void halo_layer(float x, float y, float w, float h, float spread, float stroke_w, tokens::ColorRgba color, std::string tag = {}) {
+    void halo_layer(float x, float y, float w, float h, float spread, float stroke_w, suite_tokens::ColorRgba color, std::string tag = {}) {
         Command c{};
         c.kind = CmdKind::HaloLayer;
         c.x = x; c.y = y; c.w = w; c.h = h;
@@ -151,9 +151,9 @@ public:
     }
 
     void draw_card(float x, float y, float w, float h, bool is_dark, float dpi_scale, std::string tag = {}) {
-        const auto p = tokens::LuxTokens::palette(is_dark);
-        const float bw = tokens::LuxTokens::hairline(dpi_scale);
-        const float r = clamp_corner_radius(tokens::Metrics::kRadiusCard, w, h);
+        const auto p = suite_tokens::LuxTokens::palette(is_dark);
+        const float bw = suite_tokens::LuxTokens::hairline(dpi_scale);
+        const float r = clamp_corner_radius(suite_tokens::Metrics::kRadiusCard, w, h);
         fill_rounded(x, y, w, h, r, p.bg_card, tag);
         stroke_rounded(x, y, w, h, r, bw, p.border, tag + ".border");
         if (is_dark && w > r * 2.0f) {

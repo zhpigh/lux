@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 #include "lux_d2d_commands.hpp"
-#include "lux_tokens.hpp"
+#include "lux_suite_tokens.hpp"
 #include "lux_win_suite.h"
 
 #include <algorithm>
@@ -9,11 +9,17 @@
 #include <vector>
 
 #ifdef _WIN32
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
 #include <dwmapi.h>
 #include <windows.h>
 #endif
 
-using namespace lux::tokens;
+using namespace lux::suite_tokens;
 using namespace lux::d2d;
 
 namespace {

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 #include "lux_d2d_commands.hpp"
-#include "lux_tokens.hpp"
+#include "lux_suite_tokens.hpp"
 #include "lux_win_suite.h"
 
 #include <algorithm>
@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-using namespace lux::tokens;
+using namespace lux::suite_tokens;
 using namespace lux::d2d;
 
 namespace {
