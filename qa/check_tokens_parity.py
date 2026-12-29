@@ -234,9 +234,12 @@ def discover_platform_files(root: Path) -> dict[str, list[Path]]:
             keywords, exts = PLATFORM_GEN_RULES[plat]
             matched: list[Path] = []
             for fp in all_gen:
+                stem_low = fp.stem.lower()
+                if "string" in stem_low or "icon" in stem_low:
+                    continue
                 rel_lower = fp.relative_to(gen_dir).as_posix().lower()
                 parts_lower = [p.lower() for p in fp.relative_to(gen_dir).parts]
-                has_kw = any(kw in parts_lower[:-1] or kw in fp.stem.lower() for kw in keywords)
+                has_kw = any(kw in parts_lower[:-1] or kw in stem_low for kw in keywords)
                 if has_kw and fp.suffix.lower() in exts:
                     matched.append(fp)
                 elif len(parts_lower) == 1 and fp.suffix.lower() in exts:

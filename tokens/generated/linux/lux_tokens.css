@@ -40,6 +40,14 @@
 @define-color lux-dark-shadow-ambient rgba(0, 0, 0, 0.28);
 @define-color lux-dark-switch-off-track rgba(255, 255, 255, 0.22);
 @define-color lux-dark-switch-off-knob #9A9A9A;
+@define-color lux-dark-switch-mono-on-track #F5F5F5;
+@define-color lux-dark-switch-mono-on-knob #0A0A0A;
+@define-color lux-dark-switch-mono-off-track rgba(255, 255, 255, 0.22);
+@define-color lux-dark-switch-mono-off-knob #9A9A9A;
+@define-color lux-dark-switch-green-on-track #30D158;
+@define-color lux-dark-switch-green-on-knob #FFFFFF;
+@define-color lux-dark-switch-green-off-track rgba(255, 255, 255, 0.22);
+@define-color lux-dark-switch-green-off-knob #9A9A9A;
 @define-color lux-dark-pill-active-bg #F5F5F5;
 @define-color lux-dark-pill-active-hover #FFFFFF;
 @define-color lux-dark-pill-active-active #DCDCDC;
@@ -92,6 +100,14 @@
 @define-color lux-light-shadow-ambient rgba(15, 23, 42, 0.045);
 @define-color lux-light-switch-off-track rgba(15, 23, 42, 0.18);
 @define-color lux-light-switch-off-knob #FFFFFF;
+@define-color lux-light-switch-mono-on-track #111318;
+@define-color lux-light-switch-mono-on-knob #FFFFFF;
+@define-color lux-light-switch-mono-off-track rgba(15, 23, 42, 0.18);
+@define-color lux-light-switch-mono-off-knob #FFFFFF;
+@define-color lux-light-switch-green-on-track #30D158;
+@define-color lux-light-switch-green-on-knob #FFFFFF;
+@define-color lux-light-switch-green-off-track rgba(15, 23, 42, 0.18);
+@define-color lux-light-switch-green-off-knob #FFFFFF;
 @define-color lux-light-pill-active-bg #111318;
 @define-color lux-light-pill-active-hover #252932;
 @define-color lux-light-pill-active-active #0A0B0E;
@@ -105,7 +121,7 @@
 @define-color lux-light-status-warning-soft rgba(178, 80, 0, 0.12);
 @define-color lux-light-status-danger-soft rgba(215, 0, 21, 0.12);
 
-/* Theme: highContrastDark */
+/* Theme: darkHighContrast */
 @define-color lux-hc-dark-transparent rgba(0, 0, 0, 0.0);
 @define-color lux-hc-dark-bg-canvas #000000;
 @define-color lux-hc-dark-bg-canvas-mobile-group #000000;
@@ -144,6 +160,14 @@
 @define-color lux-hc-dark-shadow-ambient rgba(0, 0, 0, 0.56);
 @define-color lux-hc-dark-switch-off-track rgba(255, 255, 255, 0.45);
 @define-color lux-hc-dark-switch-off-knob #D4D4D4;
+@define-color lux-hc-dark-switch-mono-on-track #FFFFFF;
+@define-color lux-hc-dark-switch-mono-on-knob #000000;
+@define-color lux-hc-dark-switch-mono-off-track rgba(255, 255, 255, 0.45);
+@define-color lux-hc-dark-switch-mono-off-knob #D4D4D4;
+@define-color lux-hc-dark-switch-green-on-track #30D158;
+@define-color lux-hc-dark-switch-green-on-knob #FFFFFF;
+@define-color lux-hc-dark-switch-green-off-track rgba(255, 255, 255, 0.45);
+@define-color lux-hc-dark-switch-green-off-knob #D4D4D4;
 @define-color lux-hc-dark-pill-active-bg #FFFFFF;
 @define-color lux-hc-dark-pill-active-hover #E8E8E8;
 @define-color lux-hc-dark-pill-active-active #D0D0D0;
@@ -157,7 +181,7 @@
 @define-color lux-hc-dark-status-warning-soft rgba(255, 230, 32, 0.24);
 @define-color lux-hc-dark-status-danger-soft rgba(255, 105, 97, 0.26);
 
-/* Theme: highContrastLight */
+/* Theme: lightHighContrast */
 @define-color lux-hc-light-transparent rgba(0, 0, 0, 0.0);
 @define-color lux-hc-light-bg-canvas #FFFFFF;
 @define-color lux-hc-light-bg-canvas-mobile-group #F5F5F7;
@@ -196,6 +220,14 @@
 @define-color lux-hc-light-shadow-ambient rgba(15, 23, 42, 0.14);
 @define-color lux-hc-light-switch-off-track rgba(15, 23, 42, 0.42);
 @define-color lux-hc-light-switch-off-knob #FFFFFF;
+@define-color lux-hc-light-switch-mono-on-track #000000;
+@define-color lux-hc-light-switch-mono-on-knob #FFFFFF;
+@define-color lux-hc-light-switch-mono-off-track rgba(15, 23, 42, 0.42);
+@define-color lux-hc-light-switch-mono-off-knob #FFFFFF;
+@define-color lux-hc-light-switch-green-on-track #30D158;
+@define-color lux-hc-light-switch-green-on-knob #FFFFFF;
+@define-color lux-hc-light-switch-green-off-track rgba(15, 23, 42, 0.42);
+@define-color lux-hc-light-switch-green-off-knob #FFFFFF;
 @define-color lux-hc-light-pill-active-bg #000000;
 @define-color lux-hc-light-pill-active-hover #1F232B;
 @define-color lux-hc-light-pill-active-active #000000;
@@ -208,6 +240,66 @@
 @define-color lux-hc-light-status-info-soft rgba(0, 76, 158, 0.18);
 @define-color lux-hc-light-status-warning-soft rgba(138, 60, 0, 0.18);
 @define-color lux-hc-light-status-danger-soft rgba(168, 0, 15, 0.18);
+
+/* Theme: oledWatch */
+@define-color lux-oled-watch-transparent rgba(0, 0, 0, 0.0);
+@define-color lux-oled-watch-bg-canvas #000000;
+@define-color lux-oled-watch-bg-canvas-mobile-group #000000;
+@define-color lux-oled-watch-bg-sidebar #000000;
+@define-color lux-oled-watch-bg-sidebar-mica-ref #000000;
+@define-color lux-oled-watch-bg-sidebar-vibrancy-ref #000000;
+@define-color lux-oled-watch-bg-card #161616;
+@define-color lux-oled-watch-bg-card-secondary #1F1F1F;
+@define-color lux-oled-watch-bg-card-secondary-hover #2A2A2A;
+@define-color lux-oled-watch-bg-track #0D0D0D;
+@define-color lux-oled-watch-bg-expand #0D0D0D;
+@define-color lux-oled-watch-bg-elevated #222224;
+@define-color lux-oled-watch-bg-input #1A1A1A;
+@define-color lux-oled-watch-btn-secondary-bg #1F1F1F;
+@define-color lux-oled-watch-btn-secondary-hover #2A2A2A;
+@define-color lux-oled-watch-seg-thumb #2A2A2A;
+@define-color lux-oled-watch-orb-surface #000000;
+@define-color lux-oled-watch-bg-oled #000000;
+@define-color lux-oled-watch-text-primary #F5F5F5;
+@define-color lux-oled-watch-text-secondary #B5B5B5;
+@define-color lux-oled-watch-text-muted #8A8A8A;
+@define-color lux-oled-watch-text-disabled #555555;
+@define-color lux-oled-watch-text-on-oled #FFFFFF;
+@define-color lux-oled-watch-border rgba(255, 255, 255, 0.14);
+@define-color lux-oled-watch-border-strong rgba(255, 255, 255, 0.24);
+@define-color lux-oled-watch-seg-border rgba(255, 255, 255, 0.12);
+@define-color lux-oled-watch-card-catchlight rgba(255, 255, 255, 0.04);
+@define-color lux-oled-watch-seg-thumb-catchlight rgba(255, 255, 255, 0.08);
+@define-color lux-oled-watch-orb-border rgba(255, 255, 255, 0.18);
+@define-color lux-oled-watch-nav-hover rgba(255, 255, 255, 0.08);
+@define-color lux-oled-watch-nav-active rgba(255, 255, 255, 0.16);
+@define-color lux-oled-watch-focus-ring rgba(245, 245, 245, 0.42);
+@define-color lux-oled-watch-resizer-hover rgba(128, 128, 128, 0.18);
+@define-color lux-oled-watch-resizer-active rgba(128, 128, 128, 0.28);
+@define-color lux-oled-watch-scrim rgba(0, 0, 0, 0.72);
+@define-color lux-oled-watch-shadow-ambient rgba(0, 0, 0, 0.0);
+@define-color lux-oled-watch-switch-off-track rgba(255, 255, 255, 0.24);
+@define-color lux-oled-watch-switch-off-knob #9A9A9A;
+@define-color lux-oled-watch-switch-mono-on-track #F5F5F5;
+@define-color lux-oled-watch-switch-mono-on-knob #0A0A0A;
+@define-color lux-oled-watch-switch-mono-off-track rgba(255, 255, 255, 0.24);
+@define-color lux-oled-watch-switch-mono-off-knob #9A9A9A;
+@define-color lux-oled-watch-switch-green-on-track #30D158;
+@define-color lux-oled-watch-switch-green-on-knob #FFFFFF;
+@define-color lux-oled-watch-switch-green-off-track rgba(255, 255, 255, 0.24);
+@define-color lux-oled-watch-switch-green-off-knob #9A9A9A;
+@define-color lux-oled-watch-pill-active-bg #F5F5F5;
+@define-color lux-oled-watch-pill-active-hover #FFFFFF;
+@define-color lux-oled-watch-pill-active-active #DCDCDC;
+@define-color lux-oled-watch-pill-active-text #000000;
+@define-color lux-oled-watch-status-success #30D158;
+@define-color lux-oled-watch-status-info #64D2FF;
+@define-color lux-oled-watch-status-warning #FFD60A;
+@define-color lux-oled-watch-status-danger #FF453A;
+@define-color lux-oled-watch-status-success-soft rgba(48, 209, 88, 0.18);
+@define-color lux-oled-watch-status-info-soft rgba(100, 210, 255, 0.18);
+@define-color lux-oled-watch-status-warning-soft rgba(255, 214, 10, 0.18);
+@define-color lux-oled-watch-status-danger-soft rgba(255, 69, 58, 0.22);
 
 /* Default Dark Semantic Aliases */
 @define-color lux-bg-canvas @lux-dark-bg-canvas;
@@ -238,26 +330,17 @@
 .lux-sidebar.collapsed { min-width: 72.0px; }
 .lux-settings-sidebar { min-width: 184.0px; background-color: @lux-bg-sidebar; border-right: 0.5px solid @lux-border; }
 .lux-card { background-color: @lux-bg-card; border: 0.5px solid @lux-border; border-radius: 12.0px; }
-.lux-card-secondary { background-color: @lux-bg-card-secondary; border: 0.5px solid @lux-border; border-radius: 8.0px; }
 .lux-seg { min-height: 28.0px; padding: 2.0px; border-radius: 7.0px; background-color: @lux-bg-track; border: 0.5px solid @lux-seg-border; }
 .lux-seg-thumb { border: 0.0px none transparent; border-radius: 5.0px; background-color: @lux-seg-thumb; color: @lux-text-primary; }
 .lux-btn-xs { min-height: 24.0px; border-radius: 6.0px; padding: 0 8.0px; }
 .lux-btn-sm { min-height: 28.0px; border-radius: 7.0px; padding: 0 10.0px; }
 .lux-btn-md { min-height: 32.0px; border-radius: 7.0px; padding: 0 12.0px; }
-.lux-btn-primary { background-color: @lux-pill-active-bg; color: @lux-pill-active-text; border: none; }
-.lux-btn-secondary { background-color: @lux-bg-card-secondary; color: @lux-text-primary; border: 0.5px solid @lux-border; }
 .lux-nav-item { min-height: 36.0px; border-radius: 7.0px; padding: 0 10.0px; }
-.lux-nav-item:hover { background-color: @lux-nav-hover; }
-.lux-nav-item.active { background-color: @lux-nav-active; }
-.lux-switch { min-width: 36.0px; min-height: 20.0px; border-radius: 9999.0px; }
-.lux-switch.compact { min-width: 28.0px; min-height: 16.0px; }
 .lux-pop-menu, .lux-modal, .lux-sheet, .lux-toast { background-color: @lux-bg-elevated; border: 0.5px solid @lux-border-strong; opacity: 1.0; }
-.lux-status-dot { min-width: 6.0px; min-height: 6.0px; border-radius: 9999.0px; }
 
-/* Form-Factor Density & Focus-Ring Tiers */
-.lux-ff-watch { font-size: 12.6px; min-height: 44.0px; outline-width: 2.0px; }
-.lux-ff-phone { font-size: 14.7px; min-height: 44.0px; outline-width: 2.0px; }
-.lux-ff-tablet { font-size: 14.0px; min-height: 40.0px; outline-width: 2.0px; }
 .lux-ff-desktop { font-size: 14.0px; min-height: 28.0px; outline-width: 2.0px; }
-.lux-ff-tv { font-size: 21.0px; min-height: 64.0px; outline-width: 3.0px; }
-.lux-ff-extension-menubar { font-size: 12.88px; min-height: 24.0px; outline-width: 1.5px; }
+.lux-ff-tablet { font-size: 14.0px; min-height: 44.0px; outline-width: 2.0px; }
+.lux-ff-phone { font-size: 14.7px; min-height: 44.0px; outline-width: 2.0px; }
+.lux-ff-watch { font-size: 12.6px; min-height: 44.0px; outline-width: 2.0px; }
+.lux-ff-tv { font-size: 21.0px; min-height: 72.0px; outline-width: 2.0px; }
+.lux-ff-browser { font-size: 14.0px; min-height: 28.0px; outline-width: 2.0px; }

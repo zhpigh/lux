@@ -24,8 +24,11 @@ REPO_ROOT = QA_DIR.parent
 if str(QA_DIR) not in sys.path:
     sys.path.insert(0, str(QA_DIR))
 
+import check_no_hardcoded_ui_strings  # noqa: E402
+import check_no_stick_figure_icons  # noqa: E402
 import check_repo_hygiene  # noqa: E402
 import check_tokens_parity  # noqa: E402
+import check_visual_proof_matrix  # noqa: E402
 import check_zero_magic_numbers  # noqa: E402
 import run_all_gates  # noqa: E402
 
@@ -358,6 +361,20 @@ class TestLuxUIQAGates(unittest.TestCase):
             zrep = check_zero_magic_numbers.audit(root)
             self.assertEqual(zrep["status"], "FAIL")
             self.assertEqual(zrep["violation_count"], 2)
+
+    def test_v2_readiness_gates_block_violations(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            build_compliant_repo(root)
+            _write(root / "apple" / "Sources" / "BadUi.swift", 'let t = "设置"\nlet j = "Named Pipe"\nlet i = Image(systemName: "gear")\n')
+            _write(root / "android" / "src" / "LuxIconDrawings.kt", "fun d() { drawLine(); drawCircle(); drawArc() }\n")
+            s_rep = check_no_hardcoded_ui_strings.audit(root)
+            i_rep = check_no_stick_figure_icons.audit(root)
+            v_rep = check_visual_proof_matrix.audit(root)
+            self.assertEqual(s_rep["status"], "FAIL")
+            self.assertEqual(i_rep["status"], "FAIL")
+            self.assertEqual(v_rep["status"], "FAIL")
+            self.assertEqual(v_rep["required_total"], 60)
 
     def test_real_qa_directory_self_hygiene(self) -> None:
         rep = check_repo_hygiene.audit(REPO_ROOT)
