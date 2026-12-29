@@ -50,12 +50,13 @@ import com.lux.ui.shell.LuxMasterDetailSplitView
 import com.lux.ui.theme.LuxTheme
 import com.lux.ui.theme.luxBidiLtr
 import com.lux.ui.theme.luxString
+import dev.luxui.tokens.LuxIconCatalog
 import dev.luxui.tokens.LuxMetrics as GenMetrics
 import dev.luxui.tokens.LuxSwitchTone
 
 /**
  * Interactive v2 gallery demonstrating all 22 shared adaptive Compose components,
- * 195 SVG vector icons, dual-semantic switches, and Tablet Master-Detail SplitView (>= 900.dp).
+ * generated SSOT SVG vector icons, dual-semantic switches, and Tablet Master-Detail SplitView (>= 900.dp).
  */
 @Composable
 fun LuxComponentsShowcase(
@@ -95,7 +96,7 @@ fun LuxComponentsShowcase(
                             text = luxString("appearance"),
                             style = LuxTheme.typography.captionMedium.copy(color = LuxTheme.colors.textSecondary)
                         )
-                        LuxBadge(text = luxBidiLtr("v2.0 · 195 SVG"))
+                        LuxBadge(text = luxBidiLtr("v2.0 · ${LuxIconCatalog.TOTAL_COUNT} SVG"))
                     }
                     Row(
                         modifier = Modifier.fillMaxWidth(),

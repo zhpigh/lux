@@ -39,6 +39,7 @@ import com.lux.ui.slots.OriImeCandidateSlot
 import com.lux.ui.slots.SenNativeHostGlowSlot
 import com.lux.ui.theme.LuxTheme
 import com.lux.ui.theme.luxString
+import dev.luxui.tokens.LuxIconCatalog
 
 /** Interactive showcase of all 8 exclusive native business slots across the 7 apps. */
 @Composable
@@ -75,7 +76,7 @@ fun LuxSlotsShowcase(
                 id = "n1",
                 title = "lux-ui v2.0",
                 author = "Sovereign Suite",
-                summary = "Pure native optical design tokens, 195 SVG vectors, and 120Hz springs.",
+                summary = "Pure native optical design tokens, ${LuxIconCatalog.TOTAL_COUNT} SVG vectors, and 120Hz springs.",
                 metricLabel = "Weekly installs",
                 metricValue = "12,480",
                 sparkline = listOf(12f, 18f, 15f, 24f, 29f, 34f, 41f)

@@ -190,7 +190,7 @@ fun LuxIcon(
     }
 }
 
-/** Renders any of the 195 icons from generated [LuxIconCatalog] by canonical key. */
+/** Renders any icon from generated [LuxIconCatalog] by canonical key. */
 @Composable
 fun LuxIcon(
     name: String,
